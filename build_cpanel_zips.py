@@ -2,7 +2,7 @@ import os
 import zipfile
 import shutil
 
-base_dir = "/Users/macbookairm1/Downloads/Mirfashion"
+base_dir = os.path.dirname(os.path.abspath(__file__))
 frontend_out = os.path.join(base_dir, "frontend", "out")
 backend_dir = os.path.join(base_dir, "backend")
 
