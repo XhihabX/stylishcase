@@ -34,6 +34,7 @@ import {
   ShoppingCart,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useId, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -66,6 +67,7 @@ const DELIVERY_TAGS = [
 ];
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const { items, clearCart, setIsCartOpen } = useCart();
   const checkout = useCheckout();
   const validateCoupon = useValidateCoupon();
@@ -532,9 +534,15 @@ export default function CheckoutPage() {
         {/* ── Header Section ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <Link href="/products" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#57547A] hover:text-[#050315] mb-2 uppercase tracking-wider transition-colors">
+            <button 
+              onClick={() => {
+                router.push("/");
+                setTimeout(() => setIsCartOpen(true), 100);
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#57547A] hover:text-[#050315] mb-2 uppercase tracking-wider transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
               <ArrowLeft className="w-4 h-4" /> Back to Bag
-            </Link>
+            </button>
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif font-extrabold tracking-tight text-[#050315]">
               Checkout &amp; Fast Delivery
             </h1>
@@ -874,9 +882,13 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     value={promoCode}
-                    onChange={e => setPromoCode(e.target.value)}
+                    onChange={e => { setPromoCode(e.target.value); if(promoError) setPromoError(null); }}
                     placeholder="Promo Code"
-                    className="flex-1 bg-white border border-[#C7C2F5] rounded-xl px-3.5 py-2 text-xs text-[#050315] uppercase tracking-wider outline-none focus:border-[#050315]"
+                    className={`flex-1 bg-white border rounded-xl px-3.5 py-2 text-xs text-[#050315] uppercase tracking-wider outline-none transition-colors ${
+                      promoError 
+                        ? "border-red-400 focus:border-red-500 bg-red-50 text-red-900" 
+                        : "border-[#C7C2F5] focus:border-[#050315]"
+                    }`}
                   />
                   <button
                     type="button"

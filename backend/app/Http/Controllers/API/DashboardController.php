@@ -94,25 +94,42 @@ class DashboardController extends Controller
 
         // 1. Finance & Revenue (Filtered by Period + Standard Totals)
         // Includes paid, delivered, shipped, or active non-cancelled COD orders
-        $validOrderQuery = Order::where('status', '!=', 'cancelled');
+        $validOrderQuery = Order::where('status', '!=', 'cancelled')
+            ->when($request->channel, function ($q, $ch) {
+                if ($ch === 'online') {
+                    return $q->where(function($sq) {
+                        $sq->whereNull('channel')->orWhere('channel', '!=', 'pos');
+                    });
+                }
+                return $q->where('channel', $ch);
+            });
 
-        $revenue = Order::where('status', '!=', 'cancelled')
-            ->select(
+        $revenueQuery = (clone $validOrderQuery);
+        $revenue = $revenueQuery->select(
                 DB::raw("SUM(CASE WHEN created_at >= '{$todayStart}' THEN grand_total ELSE 0 END) as today"),
                 DB::raw("SUM(CASE WHEN created_at >= '{$monthStart}' THEN grand_total ELSE 0 END) as month"),
                 DB::raw("SUM(CASE WHEN created_at >= '{$startDate}' AND created_at <= '{$endDate}' THEN grand_total ELSE 0 END) as filtered"),
                 DB::raw("SUM(CASE WHEN channel = 'pos' THEN grand_total ELSE 0 END) as pos"),
-                DB::raw("SUM(CASE WHEN channel != 'pos' THEN grand_total ELSE 0 END) as online"),
+                DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN grand_total ELSE 0 END) as online"),
                 DB::raw("SUM(grand_total) as lifetime")
             )->first();
 
         // Calculate gross profit for non-cancelled orders
+        $profitQuery = (clone $validOrderQuery)->whereBetween('created_at', [$startDate, $endDate]);
         $profit = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
             ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
             ->where('orders.status', '!=', 'cancelled')
             ->whereBetween('orders.created_at', [$startDate, $endDate])
+            ->when($request->channel, function ($q, $ch) {
+                if ($ch === 'online') {
+                    return $q->where(function($sq) {
+                        $sq->whereNull('orders.channel')->orWhere('orders.channel', '!=', 'pos');
+                    });
+                }
+                return $q->where('orders.channel', $ch);
+            })
             ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(product_variants.cost_price, products.cost_price, 0))'));
 
         if ($profit == 0) {
@@ -124,7 +141,7 @@ class DashboardController extends Controller
                 ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(product_variants.cost_price, products.cost_price, 0))'));
         }
 
-        $totalExpenses = \App\Models\Expense::whereBetween('expense_date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
+        $totalExpenses = \App\Models\Expense::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
         if ($totalExpenses == 0) {
             $totalExpenses = \App\Models\Expense::sum('amount');
         }
@@ -134,7 +151,9 @@ class DashboardController extends Controller
         // Effective Revenue Value with Fallback if Period (Today) has 0 sales
         $effectiveFilteredRevenue = (float) ($revenue->filtered ?? 0);
         if ($effectiveFilteredRevenue == 0) {
-            $effectiveFilteredRevenue = (float) ($revenue->month ?? $revenue->lifetime ?? 0);
+            $monthRev = (float) ($revenue->month ?? 0);
+            $lifeRev = (float) ($revenue->lifetime ?? 0);
+            $effectiveFilteredRevenue = $monthRev > 0 ? $monthRev : $lifeRev;
         }
 
         // Calculate actual daily average sales for the selected period
@@ -165,8 +184,9 @@ class DashboardController extends Controller
         }
 
         // Material Valuation
-        $materialValuation = DB::table('materials')
-            ->select(DB::raw('SUM(quantity * standard_cost) as total'))
+        $materialValuation = DB::table('material_stock')
+            ->join('materials', 'material_stock.material_id', '=', 'materials.id')
+            ->select(DB::raw('SUM(material_stock.quantity * materials.standard_cost) as total'))
             ->value('total') ?? 0;
 
         // 2. Sales & Orders
@@ -252,12 +272,14 @@ class DashboardController extends Controller
         $unitsInProgress = $this->workOrderService->getUnitsInProgress();
 
         $todayProductionUnits = DB::table('daily_production_entries')
+            ->join('daily_production_entry_items', 'daily_production_entries.id', '=', 'daily_production_entry_items.entry_id')
             ->where('entry_date', '>=', $todayStart->toDateString())
-            ->sum('total_units');
+            ->sum('daily_production_entry_items.quantity');
 
         $periodProductionUnits = DB::table('daily_production_entries')
+            ->join('daily_production_entry_items', 'daily_production_entries.id', '=', 'daily_production_entry_items.entry_id')
             ->whereBetween('entry_date', [$startDate->toDateString(), $endDate->toDateString()])
-            ->sum('total_units');
+            ->sum('daily_production_entry_items.quantity');
 
         // 5. Human Resources
         $totalWorkers = \App\Models\Worker::count();
@@ -278,7 +300,7 @@ class DashboardController extends Controller
                 'finance' => [
                     'revenue_today'     => (float) ($revenue->today ?? 0),
                     'revenue_month'     => (float) ($revenue->month ?? 0),
-                    'revenue_filtered'  => (float) ($effectiveFilteredRevenue > 0 ? $effectiveFilteredRevenue : ($revenue->month ?? $revenue->lifetime ?? 0)),
+                    'revenue_filtered'  => (float) $effectiveFilteredRevenue,
                     'daily_avg_revenue' => (float) $dailyAvgRevenue,
                     'profit'            => (float) $profit,
                     'expenses'          => (float) $totalExpenses,

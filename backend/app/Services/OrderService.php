@@ -33,6 +33,34 @@ class OrderService
             // Generate Order Number
             $orderNumber = 'ORD-' . strtoupper(Str::random(8));
 
+            // Auto-resolve or create Customer for guest checkouts & POS
+            if (empty($data['customer_id']) && (!empty($data['guest_phone']) || !empty($data['guest_email']))) {
+                $searchPhone = $data['guest_phone'] ?? 'XXX';
+                $searchEmail = $data['guest_email'] ?? 'XXX';
+
+                $customer = \App\Models\Customer::where(function($q) use ($searchPhone, $searchEmail) {
+                    if ($searchPhone !== 'XXX') $q->orWhere('phone', $searchPhone);
+                    if ($searchEmail !== 'XXX') $q->orWhere('email', $searchEmail);
+                })->first();
+
+                if (!$customer) {
+                    $customer = \App\Models\Customer::create([
+                        'name' => $data['guest_name'] ?? 'Guest Customer',
+                        'phone' => $data['guest_phone'] ?? null,
+                        'email' => $data['guest_email'] ?? null,
+                    ]);
+                } else if (empty($customer->name) && !empty($data['guest_name'])) {
+                    $customer->update(['name' => $data['guest_name']]);
+                }
+
+                $data['customer_id'] = $customer->id;
+            } else if (empty($data['customer_id']) && !empty($data['guest_name']) && $data['guest_name'] !== 'Walk-in Customer') {
+                 $customer = \App\Models\Customer::create([
+                    'name' => $data['guest_name'],
+                 ]);
+                 $data['customer_id'] = $customer->id;
+            }
+
             // Calculate totals and validate stock loosely (strict validation happens on confirm)
             $subtotal = 0;
             $items = [];

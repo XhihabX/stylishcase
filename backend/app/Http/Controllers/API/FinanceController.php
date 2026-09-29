@@ -158,12 +158,12 @@ class FinanceController extends Controller
 
         // E-Commerce (Online) vs Offline (POS) Revenue Breakdown
         $onlineQuery = (clone $ordersQuery)->where(function($q) {
-            $q->whereNull('order_type')->orWhere('order_type', 'online');
+            $q->whereNull('channel')->orWhere('channel', 'online');
         });
         $onlineRevenue = (float) $onlineQuery->sum('grand_total');
         $onlineCount = $onlineQuery->count();
 
-        $posQuery = (clone $ordersQuery)->where('order_type', 'pos');
+        $posQuery = (clone $ordersQuery)->where('channel', 'pos');
         $posRevenue = (float) $posQuery->sum('grand_total');
         $posCount = $posQuery->count();
 
@@ -227,7 +227,7 @@ class FinanceController extends Controller
         if ($type === 'ecommerce') {
             $sales = \App\Models\Order::where('payment_status', 'paid')
                 ->where(function($q) {
-                    $q->whereNull('order_type')->orWhere('order_type', 'online');
+                    $q->whereNull('channel')->orWhere('channel', 'online');
                 })
                 ->select(
                     \Illuminate\Support\Facades\DB::raw('DATE(created_at) as date'),
@@ -250,7 +250,7 @@ class FinanceController extends Controller
             ]);
         } elseif ($type === 'pos') {
             $sales = \App\Models\Order::where('payment_status', 'paid')
-                ->where('order_type', 'pos')
+                ->where('channel', 'pos')
                 ->select(
                     \Illuminate\Support\Facades\DB::raw('DATE(created_at) as date'),
                     \Illuminate\Support\Facades\DB::raw('COUNT(*) as total_orders'),

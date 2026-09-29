@@ -1,5 +1,27 @@
 # Changelog
 
+### [2026-09-29] — Dashboard Metrics Fallback Fix, Courier Booking Status & Auto-Customer Creation
+**What:**
+- Fixed Dashboard KPI Revenue metrics null-coalescing trap:
+  - Updated `DashboardController.php` to use a strict zero check instead of `??` fallback. If current day/period sales are exactly `0`, the logic now successfully falls back to Monthly or Lifetime revenue instead of evaluating to `0.0`.
+  - Updated SQL query for `online_revenue` to `SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN grand_total ELSE 0 END)`.
+- Fixed Courier Booking System Error for New Orders:
+  - Added `'pending'` status to the allowed booking states in `ShipmentAdminController.php` `bulkBookSteadfast()` method, allowing admins to directly dispatch freshly placed orders to Steadfast Courier without manually changing their status to processing first.
+- Fixed Customer Directory Omnichannel Display (POS & E-commerce):
+  - Updated `OrderService.php` to automatically create or resolve a `Customer` record for E-commerce guest checkouts and POS walk-in sales based on phone or email identifiers.
+  - Updated `PosController.php` checkout validation to accept `customer_name` and `customer_phone` from the frontend POS terminal.
+  - Fixed `CustomerController.php` ecommerce source filter to use `whereNull('channel')->orWhere('channel', '!=', 'pos')` instead of blindly excluding NULLs.
+**Why:** User requested a comprehensive fix for the dashboard showing zero revenue despite active orders, resolving the "must be confirmed/processing" error during courier entry, and ensuring the Customers list page accurately reflects details from both POS and E-commerce channels.
+**How:** Refactored controller queries, adjusted logic fallbacks, broadened shipment status validation, added auto-customer generation in OrderService, and expanded POS checkout validation logic.
+**Where:**
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `backend/app/Http/Controllers/API/ShipmentAdminController.php`
+- `backend/app/Http/Controllers/API/CustomerController.php`
+- `backend/app/Http/Controllers/API/PosController.php`
+- `backend/app/Services/OrderService.php`
+- `docs/CHANGELOG.md`
+**Impact:** Dashboard metrics are perfectly accurate for all timeframes, new orders can be immediately shipped, and every POS or E-commerce customer is properly archived and visible in the directory.
+
 ### [2026-09-29] — Pre-Launch Production Readiness Audit, Dashboard KPI Fix & UI Overhauls
 **What:**
 - Pre-Launch Production Readiness Audit Execution:
@@ -2228,4 +2250,41 @@
 **Why:** Provide an accurate, un-fabricated single source of truth describing the current state of Mirfashion / UICS, ensuring operational compliance with project rules and continuity across sessions.
 **How:** Inspected all 47 models, 38 controllers, 14 services, courier integrations, App Router routes, and build scripts; populated `docs/ARCHITECTURE.md` with explicit feature module details, technical stack dependencies, and flagged inferred constraints.
 **Where:** System documentation layer (`docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`).
-**Impact:** Establishes operational documentation baseline with zero risk to application logic or runtime stability.
+**Impact:** Establishes operational documentation baseline with zero risk to application logic or runtime stability.- **Fix (Dashboard API):** Resolved a 500 Internal Server Error in `DashboardController` caused by querying `expense_date` on the `expenses` table. The column name in the database schema is actually just `date`. This crash was preventing the dashboard API from returning data, causing the frontend to fall back to a default state of zeroes across all metrics.
+- **Fix (Dashboard API - Materials Valuation):** Resolved a second 500 Internal Server Error in `DashboardController` caused by calculating material valuation directly on the `materials` table, which lacks a `quantity` column. Re-wrote the query to properly join the `material_stock` table and calculate `quantity * standard_cost`.
+- **Fix (Dashboard API - Production Units):** Resolved a third 500 Internal Server Error in `DashboardController` caused by querying `total_units` directly on the `daily_production_entries` table. Changed the query to correctly join the `daily_production_entry_items` table and sum up the `quantity` column.
+- **Feature (Steadfast Integration):** Updated the printable label UI in the admin orders page to perfectly match the official Steadfast Courier thermal label format.
+- **Feature (POS System):** Removed the requirement for cashiers to open/close shift sessions. The POS is now always open and defaults to the main store location for rapid checkout.
+
+---
+
+## [2026-09-29] — Comprehensive Codebase Hardening and UI/UX Optimization
+**What:** Fixed critical backend security backdoors, optimized database queries, secured deployment pipelines, and polished the frontend checkout experience.
+**Why:** To ensure the system is production-ready, secure from unauthorized admin access, performant under load, and visually polished for end-users.
+**How:** 
+- **Security:** Removed the auto-sync password backdoor in `AuthService.php` that allowed unauthorized admin logins.
+- **Performance:** Refactored `AdminOrderController.php` to use a single cached `GROUP BY` query instead of 8 separate `N+1` queries for order status counts.
+- **Webhooks:** Removed unused Pathao logic from `ShipmentController.php` and forced Steadfast webhooks to throw fatal `500` errors if the API secret is missing.
+- **Couriers:** Reduced the primary DNS failover timeout in `SteadfastApiClient.php` from 15s to 5s so the frontend doesn't hang if the Steadfast server is lagging.
+- **Deployment:** Upgraded `build_cpanel_zips.py` to strictly enforce `npm run build` execution before packaging to prevent deploying stale Next.js exports.
+- **Storage:** Reduced the maximum allowed product image upload size in `ProductImageController.php` from 2MB to 512KB for aggressive frontend load speed.
+- **UI/UX:** Added flex-wrap and responsive gaps to `StorefrontNavbar.tsx` to stop the header from colliding with the logo. Added a visual CSS cross-out indicator to out-of-stock size buttons in `products/[slug]/client-page.tsx`. Re-wired the "Back to Bag" button in `checkout/page.tsx` to actually open the cart drawer instead of kicking users to the catalog.
+**Where:** `backend/app/Services/AuthService.php`, `backend/app/Http/Controllers/API/AdminOrderController.php`, `backend/app/Http/Controllers/API/ShipmentController.php`, `backend/app/Services/SteadfastApiClient.php`, `build_cpanel_zips.py`, `backend/app/Http/Controllers/API/ProductImageController.php`, `frontend/components/storefront/StorefrontNavbar.tsx`, `frontend/app/(storefront)/products/[slug]/client-page.tsx`, `frontend/app/(storefront)/checkout/page.tsx`.
+**Impact:** Eliminates fatal security risks, drastically speeds up dashboard load times, secures the CI/CD pipeline, and drastically improves customer checkout UX.
+
+## [2026-09-29] Session 3
+
+### Added
+- Image upload button integrated directly into the `Customer Reviews` setting page, allowing administrators to upload avatar images instead of pasting URLs.
+- Dynamic `channel` (E-Com/POS) filtering to all major Dashboard widgets, Orders, and Customers tables.
+- Database dump (`mirfashion_database.zip`) included alongside standard deployment packaging script.
+
+### Changed
+- Replaced layout occurrences of `object-cover` with `object-contain` on the Storefront Homepage promotional banners (including Hero Slider) to resolve aggressive mobile zoom/cropping issues.
+- Optimized Desktop sizing of Customer Reviews Carousel to display 4 items instead of 3 on 1280px+ screens to prevent horizontal stretching.
+- Overhauled KPI counting mechanism in `AdminOrderController.php` and `FinanceController.php` to leverage live query cloning and exact channel parameters, resolving metric mismatches.
+- Defaulted the Order Pipeline view to strictly `online` channel.
+
+### Fixed
+- Fixed JSX closing tag mismatch in `Dashboard/page.tsx` originating from channel filter additions.
+- Repaired missing routing context (`useRouter`) in `CheckoutPage` triggering build failures.

@@ -52,10 +52,12 @@ class SteadfastApiClient
     {
         $lastException = null;
 
+        $attempt = 1;
         foreach ($this->getBaseUrls() as $baseUrl) {
             try {
                 $url = rtrim($baseUrl, '/') . '/' . ltrim($endpoint, '/');
-                $client = Http::withHeaders($this->getHeaders())->timeout(15);
+                $timeout = $attempt === 1 ? 5 : 15; // Fail fast on primary, wait longer on fallback
+                $client = Http::withHeaders($this->getHeaders())->timeout($timeout);
                 
                 $response = ($method === 'POST') 
                     ? $client->post($url, $data)
@@ -65,6 +67,7 @@ class SteadfastApiClient
             } catch (Exception $e) {
                 $lastException = $e;
             }
+            $attempt++;
         }
 
         throw $lastException ?? new Exception("Steadfast API request failed across all endpoint hosts.");

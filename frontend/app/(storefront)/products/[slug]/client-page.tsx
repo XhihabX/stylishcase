@@ -142,6 +142,16 @@ export default function ProductDetailPage() {
     }) || product.variants[0] || null;
   }, [product, selectedSize, selectedColor, sizes, colors]);
 
+  const getSizeStock = (size: string) => {
+    if (!product?.variants?.length) return 0;
+    const variant = product.variants.find((v: any) => {
+      const colorMatch = colors.length === 0 || v.color === selectedColor;
+      return v.size === size && colorMatch;
+    });
+    if (!variant || !Array.isArray((variant as any).stocks)) return 0;
+    return (variant as any).stocks.reduce((acc: number, s: any) => acc + Number(s.quantity || 0), 0);
+  };
+
   const totalStock = useMemo(() => {
     if (!selectedVariant) return 0;
     if (Array.isArray((selectedVariant as any).stocks)) {
@@ -401,19 +411,30 @@ export default function ProductDetailPage() {
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {sizes.map(size => (
-                    <button
-                      key={size}
-                      onClick={() => setSelectedSize(size)}
-                      className={`min-w-[46px] h-10 px-3.5 rounded-xl text-xs font-bold uppercase transition-all cursor-pointer ${
-                        selectedSize === size
-                          ? "bg-[#050315] text-[#DEDCFF] shadow-sm scale-[1.02]"
-                          : "bg-[#F5F4FF] text-[#050315] border border-[#C7C2F5]/60 hover:border-[#050315]"
-                      }`}
-                    >
-                      {size}
-                    </button>
-                  ))}
+                  {sizes.map(size => {
+                    const stockForSize = getSizeStock(size);
+                    const isSizeOutOfStock = stockForSize <= 0;
+                    
+                    return (
+                      <button
+                        key={size}
+                        onClick={() => setSelectedSize(size)}
+                        className={`relative min-w-[46px] h-10 px-3.5 rounded-xl text-xs font-bold uppercase transition-all cursor-pointer ${
+                          selectedSize === size
+                            ? "bg-[#050315] text-[#DEDCFF] shadow-sm scale-[1.02]"
+                            : "bg-[#F5F4FF] text-[#050315] border border-[#C7C2F5]/60 hover:border-[#050315]"
+                        } ${isSizeOutOfStock ? "opacity-50 overflow-hidden" : ""}`}
+                      >
+                        {size}
+                        {isSizeOutOfStock && (
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div className="w-full h-[1.5px] bg-red-500/60 rotate-[-15deg] absolute transform origin-center shadow-sm"></div>
+                            <span className="sr-only">Out of Stock</span>
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

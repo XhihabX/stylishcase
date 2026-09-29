@@ -2,7 +2,7 @@ import sqlite3
 import os
 import re
 
-base_dir = r"C:\Users\acer\MY PROJECTS\Mirfashion"
+base_dir = "/Users/macbookairm1/Downloads/Mirfashion"
 sqlite_path = os.path.join(base_dir, "backend", "database", "database.sqlite")
 sql_out_path = os.path.join(base_dir, "mirfashion_database.sql")
 

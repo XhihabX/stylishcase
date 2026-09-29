@@ -40,6 +40,7 @@ const PERIOD_OPTIONS = [
 export default function DashboardPage() {
   const { user } = useAuth();
   const [period, setPeriod] = useState<string>("today");
+  const [channelFilter, setChannelFilter] = useState<string>("online");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [tableTab, setTableTab] = useState<"orders" | "work_orders">("orders");
@@ -50,11 +51,14 @@ export default function DashboardPage() {
   const [isSubmittingExpense, setIsSubmittingExpense] = useState<boolean>(false);
 
   const { data: summary, isLoading, refetch, isFetching } = useQuery<any>({
-    queryKey: ["dashboard-summary", period, startDate, endDate],
+    queryKey: ["dashboard-summary", period, startDate, endDate, channelFilter],
     queryFn: async () => {
       let url = `/dashboard/summary?period=${period}`;
       if (startDate && endDate) {
         url += `&start_date=${startDate}&end_date=${endDate}`;
+      }
+      if (channelFilter) {
+        url += `&channel=${channelFilter}`;
       }
       const { data } = await apiClient.get(url);
       return data.data;
@@ -278,6 +282,27 @@ export default function DashboardPage() {
               )}
             </div>
           )}
+        </div>
+
+        {/* Channel Selector */}
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-2xs">
+          {[
+            { id: "", label: "All" },
+            { id: "online", label: "E-Com" },
+            { id: "pos", label: "POS" },
+          ].map((channel) => (
+            <button
+              key={channel.id}
+              onClick={() => setChannelFilter(channel.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                channelFilter === channel.id
+                  ? "bg-[#6366F1] text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/50"
+              }`}
+            >
+              {channel.label}
+            </button>
+          ))}
         </div>
 
           <Link

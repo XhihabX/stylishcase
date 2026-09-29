@@ -65,11 +65,11 @@ export default function HomePromoShowcase({
       <div className="w-full rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden bg-white dark:bg-[#0b1329] grid grid-cols-1 lg:grid-cols-12 items-stretch">
         
         {/* ── LEFT COLUMN: Image Flush to Left Edge (Zero Margin/Padding) ── */}
-        <div className="lg:col-span-4 relative overflow-hidden group h-64 sm:h-80 lg:h-auto lg:min-h-[440px] bg-slate-900 flex flex-col justify-end p-0 m-0">
+        <div className="lg:col-span-4 relative overflow-hidden group min-h-[300px] lg:min-h-[440px] bg-slate-900 flex flex-col justify-end p-0 m-0">
           <img
             src={resolvedLeftImage}
             alt="Mirfashion Luxury Collection"
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
+            className="absolute inset-0 w-full h-full object-contain lg:object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
             onError={(e) => {
               (e.target as HTMLImageElement).src = defaultLeftImg;
             }}
@@ -127,11 +127,11 @@ export default function HomePromoShowcase({
         </div>
 
         {/* ── RIGHT COLUMN: Image Flush to Right Edge (Zero Margin/Padding) ── */}
-        <div className="lg:col-span-4 relative overflow-hidden group h-64 sm:h-80 lg:h-auto lg:min-h-[440px] bg-slate-900 flex flex-col justify-end p-0 m-0">
+        <div className="lg:col-span-4 relative overflow-hidden group min-h-[300px] lg:min-h-[440px] bg-slate-900 flex flex-col justify-end p-0 m-0">
           <img
             src={resolvedRightImage}
             alt="Mirfashion Campaign Banner"
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
+            className="absolute inset-0 w-full h-full object-contain lg:object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
             onError={(e) => {
               (e.target as HTMLImageElement).src = defaultRightImg;
             }}

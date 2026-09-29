@@ -2,7 +2,7 @@ import os
 import zipfile
 import shutil
 
-base_dir = r"C:\Users\acer\MY PROJECTS\Mirfashion"
+base_dir = "/Users/macbookairm1/Downloads/Mirfashion"
 frontend_out = os.path.join(base_dir, "frontend", "out")
 backend_dir = os.path.join(base_dir, "backend")
 
@@ -14,6 +14,7 @@ backend_zip_path = os.path.join(base_dir, "backend.zip")
 backend_cpanel_zip_path = os.path.join(base_dir, "mirfashion_backend_cpanel.zip")
 
 print("--- Starting cPanel Deployment Zip Packaging ---")
+
 
 # 1. Zip Frontend (frontend/out)
 if os.path.exists(frontend_out):

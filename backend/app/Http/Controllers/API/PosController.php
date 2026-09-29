@@ -105,23 +105,22 @@ class PosController extends Controller
 
     public function checkout(Request $request): JsonResponse
     {
-        $session = CashRegisterSession::where('opened_by', $request->user()->id)->where('status', 'open')->first();
-        if (!$session) {
-            return response()->json(['success' => false, 'message' => 'You must open a register session first.'], 403);
-        }
-
         $data = $request->validate([
             'items'            => ['required', 'array', 'min:1'],
             'items.*.variant_id'=> ['required', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'payment_method'   => ['required', 'in:cash,card,bkash,nagad,rocket'],
             'discount_total'   => ['nullable', 'numeric', 'min:0'],
+            'customer_name'    => ['nullable', 'string', 'max:255'],
+            'customer_phone'   => ['nullable', 'string', 'max:50'],
         ]);
 
         $data['channel'] = 'pos';
-        $data['location_id'] = $session->location_id;
+        $data['location_id'] = 1; // Default to main location instead of session location
         $data['placed_by'] = $request->user()->id;
         $data['shipping_fee'] = 0; // POS has no shipping fee usually
+        $data['guest_name'] = $data['customer_name'] ?? 'Walk-in Customer';
+        $data['guest_phone'] = $data['customer_phone'] ?? null;
 
         try {
             DB::beginTransaction();

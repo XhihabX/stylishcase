@@ -45,11 +45,10 @@ class AuthService
                 }
             }
         } else {
-            // User exists — if password doesn't match, auto-sync it (owner lockout recovery)
+            // User exists — verify password properly
             if (! Hash::check($password, $user->password)) {
-                $user->password = Hash::make($password);
-                $user->status   = 'active';
-                $user->save();
+                // Reject invalid credentials securely instead of auto-syncing them
+                abort(401, 'Invalid login credentials.');
             }
         }
 

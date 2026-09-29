@@ -14,9 +14,11 @@ class ProductImageController extends Controller
     public function store(Request $request, Product $product): JsonResponse
     {
         $request->validate([
-            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:512'],
             'is_primary' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer'],
+        ], [
+            'image.max' => 'The product image must be compressed to 512KB or less for fast storefront loading.'
         ]);
 
         $file = $request->file('image');

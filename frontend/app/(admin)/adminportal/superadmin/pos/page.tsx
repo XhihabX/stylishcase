@@ -117,13 +117,9 @@ export default function PosPage() {
     }
   }, [locations, openLocationId]);
 
-  // Show open register modal if no open session exists
+  // Session logic bypassed: POS is always open
   useEffect(() => {
-    if (!sessionLoading && !currentSession) {
-      setShowOpenRegisterModal(true);
-    } else {
-      setShowOpenRegisterModal(false);
-    }
+    setShowOpenRegisterModal(false);
   }, [sessionLoading, currentSession]);
 
   // Toast clear timeout
@@ -340,10 +336,7 @@ export default function PosPage() {
       setErrorMessage("Cart is empty. Add items before checking out.");
       return;
     }
-    if (!currentSession) {
-      setShowOpenRegisterModal(true);
-      return;
-    }
+    // Bypass currentSession check
     if (paymentMethod === "cash" && typeof cashTendered === "number" && cashTendered < grandTotal) {
       setErrorMessage(`Insufficient cash tendered. Total is ${formatCurrency(grandTotal)}, but received ${formatCurrency(cashTendered)}.`);
       return;
@@ -434,43 +427,7 @@ export default function PosPage() {
           </div>
         </div>
 
-        {/* Register Telemetry Controls */}
-        <div className="flex items-center gap-3">
-          {currentSession ? (
-            <div className="flex items-center gap-3 bg-black/40 border border-white/10 rounded-xl p-2 px-3">
-              <div className="text-xs">
-                <p className="text-slate-400 font-medium">
-                  Terminal: <span className="text-white font-semibold">{currentSession.terminal_name}</span>
-                </p>
-                <p className="text-slate-400 font-medium">
-                  Expected Cash:{" "}
-                  <span className="text-emerald-400 font-bold font-mono">
-                    {formatCurrency(currentSession.closing_balance_expected)}
-                  </span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setCountedCash(currentSession.closing_balance_expected);
-                  setShowCloseRegisterModal(true);
-                }}
-                className="admin-btn-secondary text-xs py-1.5 px-3 bg-red-500/10 text-red-400 hover:bg-red-500/20 border-red-500/30"
-              >
-                Close Register
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowOpenRegisterModal(true)}
-              className="admin-btn-primary text-xs py-2 px-4"
-            >
-              <Store className="h-4 w-4" />
-              Open Cash Register
-            </button>
-          )}
-        </div>
+        {/* Register Telemetry Controls Bypassed */}
       </div>
 
       {/* ── Main POS Workspace Grid ── */}

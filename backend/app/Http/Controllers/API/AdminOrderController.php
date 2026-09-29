@@ -45,16 +45,24 @@ class AdminOrderController extends Controller
 
         $orders = (clone $query)->orderBy('created_at', 'desc')->paginate($request->per_page ?? 20);
 
-        // 6 Core Order Status Counts with Legacy Aliases Supported
+        // 6 Core Order Status Counts dynamically calculated from the filtered view
+        $rawStatusCounts = (clone $query)
+            ->select('status', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->toArray();
+
+        $totalRevenue = (float) (clone $query)->whereNotIn('status', ['cancelled', 'returned', 'refunded'])->sum('grand_total');
+
         $statusCounts = [
-            'all'           => Order::count(),
-            'pending'       => Order::where('status', 'pending')->count(),
-            'processing'    => Order::whereIn('status', ['processing', 'confirmed', 'packed'])->count(),
-            'on_hold'       => Order::where('status', 'on_hold')->count(),
-            'shipped'       => Order::where('status', 'shipped')->count(),
-            'delivered'     => Order::whereIn('status', ['delivered', 'completed'])->count(),
-            'cancelled'     => Order::whereIn('status', ['cancelled', 'returned', 'refunded'])->count(),
-            'total_revenue' => (float) Order::whereNotIn('status', ['cancelled', 'returned', 'refunded'])->sum('grand_total'),
+            'all'           => array_sum($rawStatusCounts),
+            'pending'       => $rawStatusCounts['pending'] ?? 0,
+            'processing'    => ($rawStatusCounts['processing'] ?? 0) + ($rawStatusCounts['confirmed'] ?? 0) + ($rawStatusCounts['packed'] ?? 0),
+            'on_hold'       => $rawStatusCounts['on_hold'] ?? 0,
+            'shipped'       => $rawStatusCounts['shipped'] ?? 0,
+            'delivered'     => ($rawStatusCounts['delivered'] ?? 0) + ($rawStatusCounts['completed'] ?? 0),
+            'cancelled'     => ($rawStatusCounts['cancelled'] ?? 0) + ($rawStatusCounts['returned'] ?? 0) + ($rawStatusCounts['refunded'] ?? 0),
+            'total_revenue' => $totalRevenue,
         ];
 
         $orderItems = collect($orders->items())->map(function ($order) {

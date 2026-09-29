@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { EditOrderModal } from "./edit-order-modal";
 import { BdCourierModal } from "./bd-courier-modal";
+import { SteadfastLabel } from "./SteadfastLabel";
 import {
   ChevronLeft,
   ChevronRight,
@@ -63,7 +64,7 @@ const TAB_OPTIONS = [
 
 export default function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<string>("");
-  const [channelFilter, setChannelFilter] = useState<string>("");
+  const [channelFilter, setChannelFilter] = useState<string>("online");
   const [search, setSearch] = useState<string>("");
 
   // Table Scroll Slider Control Reference
@@ -450,16 +451,33 @@ export default function AdminOrdersPage() {
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          {/* Channel Selector */}
-          <select 
-            value={channelFilter} 
-            onChange={e => setChannelFilter(e.target.value)}
-            className="admin-input py-2"
-          >
-            <option value="">All Channels</option>
-            <option value="online">Online Webstore</option>
-            <option value="pos">POS Terminal</option>
-          </select>
+          {/* Channel Tab Toggle */}
+          <div className="flex bg-[#1E1C2E] p-1 rounded-xl border border-white/10">
+            <button
+              onClick={() => setChannelFilter("online")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                channelFilter === "online" ? "bg-[#6366F1] text-white shadow-sm" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              E-Commerce
+            </button>
+            <button
+              onClick={() => setChannelFilter("pos")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                channelFilter === "pos" ? "bg-[#6366F1] text-white shadow-sm" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              POS Terminal
+            </button>
+            <button
+              onClick={() => setChannelFilter("")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                channelFilter === "" ? "bg-[#6366F1] text-white shadow-sm" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              All
+            </button>
+          </div>
 
           {/* Reset Filters */}
           {(statusFilter || channelFilter || search) && (
@@ -885,39 +903,9 @@ export default function AdminOrdersPage() {
               </button>
             </div>
 
-            {/* 3" x 3" Printable Sticker Frame */}
-            <div className="w-[300px] h-[300px] bg-white text-black p-4 border-2 border-black rounded-lg shadow-inner flex flex-col justify-between font-sans leading-tight overflow-hidden select-none">
-              <div className="border-b-2 border-black pb-2 text-center">
-                <h4 className="text-lg font-black tracking-tighter uppercase">MIR FASHION</h4>
-                <p className="text-[10px] font-bold tracking-widest text-slate-700">STEADFAST EXPRESS COURIER</p>
-              </div>
-
-              <div className="my-1 py-1 border-b border-dashed border-black">
-                <div className="flex justify-between items-center text-xs font-mono font-bold">
-                  <span>TRACKING:</span>
-                  <span className="text-sm font-black">{(printableLabelOrder.shipment as any)?.tracking_code || (printableLabelOrder.shipment as any)?.tracking_number || printableLabelOrder.order_number}</span>
-                </div>
-                <div className="mt-1 text-center font-mono text-[9px] tracking-widest bg-slate-100 py-1 font-bold border border-black">
-                  ||||||||||||||||||||||||||||||||||||||
-                </div>
-              </div>
-
-              <div className="text-[11px] space-y-1 flex-1 py-1">
-                <p><strong>RECIPIENT:</strong> {printableLabelOrder.customer?.name || printableLabelOrder.guest_name || "Valued Customer"}</p>
-                <p><strong>PHONE:</strong> {printableLabelOrder.customer?.phone || printableLabelOrder.guest_phone || (printableLabelOrder.shipping_address as any)?.phone || "N/A"}</p>
-                <p className="text-[10px] line-clamp-2"><strong>ADDRESS:</strong> {(printableLabelOrder.shipping_address as any)?.address_line1 || (printableLabelOrder.shipping_address as any)?.address || "Dhaka, Bangladesh"}</p>
-              </div>
-
-              <div className="border-t-2 border-black pt-2 flex justify-between items-center text-xs font-mono font-bold bg-slate-50 -mx-4 -mb-4 p-3">
-                <div>
-                  <span className="text-[9px] block text-slate-600">ORDER NO:</span>
-                  <span>{printableLabelOrder.order_number}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[9px] block text-slate-600">COD AMOUNT:</span>
-                  <span className="text-sm font-black">{formatCurrency(printableLabelOrder.grand_total)}</span>
-                </div>
-              </div>
+            {/* Exact Steadfast 3x3 Label */}
+            <div className="w-[300px] h-[300px] flex items-center justify-center bg-white rounded-lg shadow-inner overflow-hidden select-none print:w-full print:h-full print:p-0 print:rounded-none print:shadow-none print:border-none print:overflow-visible">
+                <SteadfastLabel printableLabelOrder={printableLabelOrder} />
             </div>
 
             {/* Action Bar */}

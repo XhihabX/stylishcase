@@ -34,7 +34,9 @@ class CustomerController extends Controller
                 });
             } elseif ($source === 'ecommerce' || $source === 'online') {
                 $query->whereHas('orders', function($q) {
-                    $q->where('channel', '!=', 'pos');
+                    $q->where(function($sq) {
+                        $sq->whereNull('channel')->orWhere('channel', '!=', 'pos');
+                    });
                 });
             }
         }

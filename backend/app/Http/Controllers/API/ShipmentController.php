@@ -15,7 +15,7 @@ class ShipmentController extends Controller
     public function store(Request $request, Order $order): JsonResponse
     {
         $request->validate([
-            'courier' => ['required', 'string', 'in:manual,pathao,steadfast'],
+            'courier' => ['required', 'string', 'in:manual,steadfast'],
         ]);
 
         try {
@@ -37,20 +37,24 @@ class ShipmentController extends Controller
     public function webhook(Request $request, string $provider): JsonResponse
     {
         $providerKey = strtolower($provider);
-        $expectedSecret = match ($providerKey) {
-            'steadfast' => env('STEADFAST_WEBHOOK_SECRET', env('STEADFAST_SECRET_KEY')),
-            'pathao'    => env('PATHAO_WEBHOOK_SECRET', env('PATHAO_CLIENT_SECRET')),
-            default     => env(strtoupper($providerKey) . '_WEBHOOK_SECRET'),
-        };
+        if ($providerKey !== 'steadfast') {
+            return response()->json(['success' => false, 'message' => 'Unsupported courier provider.'], 400);
+        }
+
+        $expectedSecret = env('STEADFAST_WEBHOOK_SECRET', env('STEADFAST_SECRET_KEY'));
+        
+        if (empty($expectedSecret)) {
+            \Illuminate\Support\Facades\Log::critical("FATAL: Steadfast webhook secret is missing in .env!");
+            abort(500, 'Server configuration error: Missing webhook secret.');
+        }
 
         $providedSecret = $request->header('X-Webhook-Secret') 
             ?? $request->header('X-Steadfast-Secret') 
-            ?? $request->header('X-Pathao-Signature')
             ?? $request->input('token')
             ?? $request->input('secret');
 
-        if (empty($expectedSecret) || !hash_equals((string)$expectedSecret, (string)$providedSecret)) {
-            \Illuminate\Support\Facades\Log::warning("Unauthorized courier webhook attempt for provider '{$provider}' from IP {$request->ip()}");
+        if (!hash_equals((string)$expectedSecret, (string)$providedSecret)) {
+            \Illuminate\Support\Facades\Log::warning("Unauthorized steadfast webhook attempt from IP {$request->ip()}");
             return response()->json([
                 'success' => false, 
                 'message' => 'Unauthorized webhook execution. Provide valid signature/secret.'

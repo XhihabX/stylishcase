@@ -137,7 +137,7 @@ class ShipmentAdminController extends Controller
             }
 
             // Ensure order is confirmed, processing or shipped to book
-            if (!in_array($order->status, ['shipped', 'confirmed', 'processing'])) {
+            if (!in_array($order->status, ['pending', 'shipped', 'confirmed', 'processing'])) {
                 $errors[] = "Order #{$order->order_number}: Must be confirmed/processing to book.";
                 continue;
             }

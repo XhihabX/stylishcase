@@ -66,13 +66,13 @@ export default function StorefrontNavbar() {
             </div>
 
             {/* Center — Desktop Nav */}
-            <nav className="hidden md:flex space-x-6 lg:space-x-8">
+            <nav className="hidden md:flex flex-wrap justify-center flex-1 mx-4 gap-x-4 gap-y-2 lg:gap-x-8">
               {navLinks.map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}
                   style={{ color: "#050315" }}
-                  className="text-[11px] lg:text-xs font-bold tracking-[0.15em] hover:text-[#57547A] transition-colors uppercase"
+                  className="text-[11px] lg:text-xs font-bold tracking-[0.10em] lg:tracking-[0.15em] hover:text-[#57547A] transition-colors uppercase whitespace-nowrap"
                 >
                   {l.label}
                 </Link>

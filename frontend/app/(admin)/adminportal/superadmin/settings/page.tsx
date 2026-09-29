@@ -1369,7 +1369,41 @@ function SettingsFormContent() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-400">Circular Avatar Photo URL</label>
+                        <div className="flex items-center justify-between">
+                          <label className="text-[10px] font-bold text-slate-400">Circular Avatar Photo URL</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              id={`upload-rev-${index}`}
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                setUploadingImageKey(`rev_${index}`);
+                                try {
+                                  const formData = new FormData();
+                                  formData.append("image", file);
+                                  const { adminClient } = await import("@/lib/api/adminClient");
+                                  const res = await adminClient.post("/settings/upload-image", formData);
+                                  if (res.data?.image_url) {
+                                    const updated = [...homepageReviews];
+                                    updated[index].avatar_url = res.data.image_url;
+                                    setHomepageReviews(updated);
+                                  }
+                                } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
+                                finally { setUploadingImageKey(null); }
+                              }}
+                            />
+                            <label
+                              htmlFor={`upload-rev-${index}`}
+                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition-all cursor-pointer"
+                            >
+                              {uploadingImageKey === `rev_${index}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <UploadCloud className="h-3 w-3" />}
+                              <span>Upload</span>
+                            </label>
+                          </div>
+                        </div>
                         <input
                           className={fc}
                           placeholder="https://images.unsplash.com/... or relative storage path"

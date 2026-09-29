@@ -207,7 +207,7 @@ export default function StorefrontHomePage() {
                 }`}
               >
                 <Link href={slide.link} className="block w-full h-full">
-                  <img src={slide.image} alt={`Banner ${index + 1}`} className="w-full h-full object-cover" />
+                  <img src={slide.image} alt={`Banner ${index + 1}`} className="w-full h-full object-contain sm:object-cover" />
                 </Link>
               </div>
             ))}
