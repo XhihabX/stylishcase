@@ -1,0 +1,16 @@
+# ============================================================
+# Mirfashion API Subfolder Routing (.htaccess)
+# ============================================================
+Options -Indexes
+
+# Force PHP 8.2 / PHP 8.3 on cPanel LiteSpeed / Apache
+<IfModule mime_module>
+    AddHandler application/x-httpd-ea-php82 .php .php8 .phtml
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>

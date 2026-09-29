@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\ProductImage;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class ProductImageController extends Controller
+{
+    public function store(Request $request, Product $product): JsonResponse
+    {
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'is_primary' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer'],
+        ]);
+
+        $file = $request->file('image');
+        
+        // Store in storage/app/public/products
+        $path = $this->storeFileSafely($file, 'products', 'public');
+
+        // If this is set as primary, unmark others
+        $isPrimary = $request->boolean('is_primary', false);
+        if ($isPrimary) {
+            $product->images()->update(['is_primary' => false]);
+        }
+
+        // If no images exist yet, make it primary automatically
+        if ($product->images()->count() === 0) {
+            $isPrimary = true;
+        }
+
+        $productImage = $product->images()->create([
+            'url'        => $path,
+            'is_primary' => $isPrimary,
+            'sort_order' => $request->sort_order ?? 0,
+        ]);
+
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Image uploaded successfully.',
+            'data'    => $productImage,
+        ], 201);
+    }
+
+    public function destroy(Product $product, ProductImage $image): JsonResponse
+    {
+        // Ensure image belongs to product
+        if ($image->product_id !== $product->id) {
+            return response()->json(['success' => false, 'message' => 'Image not found.'], 404);
+        }
+
+        // Remove from storage (extract path from url)
+        $path = preg_replace('/^.*\/storage\//', '', $image->url);
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+
+        $image->delete();
+
+        // If we deleted the primary, make the first remaining one primary
+        if ($image->is_primary) {
+            $nextImage = $product->images()->first();
+            if ($nextImage) {
+                $nextImage->update(['is_primary' => true]);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Image deleted successfully.',
+        ]);
+    }
+
+    private function storeFileSafely($file, string $folder = 'products', string $disk = 'public'): string
+    {
+        $extension = $file->getClientOriginalExtension() ?: 'jpg';
+        $filename = \Illuminate\Support\Str::random(40) . '.' . strtolower($extension);
+        $relativePath = $folder . '/' . $filename;
+
+        $targetDir = storage_path('app/public/' . $folder);
+        if (!file_exists($targetDir)) {
+            @mkdir($targetDir, 0755, true);
+        }
+
+        // 1. Primary: Use Laravel's native UploadedFile move method
+        try {
+            $file->move($targetDir, $filename);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("File move fallback triggered for {$relativePath}: " . $e->getMessage());
+            $srcPath = $file->getRealPath();
+            if ($srcPath && file_exists($srcPath)) {
+                @file_put_contents($targetDir . '/' . $filename, file_get_contents($srcPath));
+            }
+        }
+
+        $fullPath = $targetDir . '/' . $filename;
+
+        // 2. Mirror file to public_html/storage and public/storage if directories exist
+        $mirrorDirs = [
+            public_path('storage/' . $folder),
+            base_path('../public_html/storage/' . $folder),
+        ];
+
+        foreach ($mirrorDirs as $mDir) {
+            try {
+                if (file_exists(dirname($mDir)) || str_contains($mDir, 'public_html')) {
+                    if (!file_exists($mDir)) {
+                        @mkdir($mDir, 0755, true);
+                    }
+                    if (file_exists($fullPath)) {
+                        @copy($fullPath, $mDir . '/' . $filename);
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Ignore secondary mirror exceptions
+            }
+        }
+
+        return $relativePath;
+    }
+}

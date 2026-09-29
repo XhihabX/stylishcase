@@ -1,0 +1,438 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Models\ProductVariant;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class ReportController extends Controller
+{
+    public function sales(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+
+        // Daily aggregated sales
+        $daily = Order::whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->where('payment_status', 'paid')
+            ->select(
+                DB::raw('DATE(created_at) as date'),
+                DB::raw('SUM(grand_total) as revenue'),
+                DB::raw('COUNT(id) as orders')
+            )
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        // Channel summary
+        $channels = Order::whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->where('payment_status', 'paid')
+            ->select('channel', DB::raw('SUM(grand_total) as revenue'), DB::raw('COUNT(id) as orders'))
+            ->groupBy('channel')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'daily' => $daily,
+                'channels' => $channels,
+                'summary' => [
+                    'total_revenue' => $daily->sum('revenue'),
+                    'total_orders'  => $daily->sum('orders'),
+                ]
+            ]
+        ]);
+    }
+
+    public function inventoryValuation(): JsonResponse
+    {
+        // Simple valuation: total stock * price (ideally cost price, but we use price if cost isn't strictly maintained)
+        // We'll use base_price from product, unless variant has price.
+        // For accurate valuation, you'd typically track moving average cost, but this is a simplified version.
+
+        $variants = ProductVariant::with(['product', 'stockBalances'])->get();
+        
+        $totalStockValue = 0;
+        $totalItems = 0;
+
+        foreach ($variants as $variant) {
+            $qty = $variant->stockBalances->sum('quantity');
+            $price = $variant->price ?? ($variant->product->base_price ?? 0);
+            
+            if ($qty > 0) {
+                $totalStockValue += ($qty * $price);
+                $totalItems += $qty;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'total_value' => $totalStockValue,
+                'total_items' => $totalItems,
+            ]
+        ]);
+    }
+
+    public function productionCost(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+
+        $workOrders = \App\Models\WorkOrder::with(['consumptions.material', 'productVariant.product'])
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->where('status', 'completed')
+            ->get();
+
+        $data = $workOrders->map(function($wo) {
+            $materialCost = $wo->consumptions->sum(function($c) {
+                return $c->quantity * ($c->material->cost_price ?? 0);
+            });
+            return [
+                'work_order_id' => $wo->id,
+                'product' => $wo->productVariant->product->name . ' - ' . $wo->productVariant->sku,
+                'quantity_produced' => $wo->actual_quantity,
+                'material_cost' => $materialCost,
+                'total_cost' => $materialCost, // Add labor cost if tracked per WO
+                'cost_per_unit' => $wo->actual_quantity > 0 ? ($materialCost / $wo->actual_quantity) : 0
+            ];
+        });
+
+        if ($request->query('export') === 'csv') {
+            return $this->exportCsv($data->toArray(), 'production_cost.csv');
+        }
+
+        return response()->json(['success' => true, 'data' => $data]);
+    }
+
+    public function wastage(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+
+        $wastage = \App\Models\MaterialWastage::with(['material', 'user'])
+            ->whereBetween('date', [$startDate, $endDate])
+            ->get()
+            ->map(function($w) {
+                return [
+                    'date' => $w->date,
+                    'material' => $w->material->name,
+                    'quantity' => $w->quantity,
+                    'cost' => $w->quantity * ($w->material->cost_price ?? 0),
+                    'reason' => $w->reason,
+                    'recorded_by' => $w->user->name
+                ];
+            });
+
+        if ($request->query('export') === 'csv') {
+            return $this->exportCsv($wastage->toArray(), 'wastage_report.csv');
+        }
+
+        return response()->json(['success' => true, 'data' => $wastage]);
+    }
+
+    public function payroll(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+
+        $payroll = \App\Models\WorkerSalaryRecord::with('worker')
+            ->whereBetween('period_start', [$startDate, $endDate])
+            ->get()
+            ->map(function($p) {
+                return [
+                    'worker' => $p->worker->name,
+                    'period' => $p->period_start . ' to ' . $p->period_end,
+                    'base_salary' => $p->base_salary,
+                    'piece_rate_earnings' => $p->piece_rate_earnings,
+                    'deductions' => $p->deductions,
+                    'net_salary' => $p->net_salary,
+                    'status' => $p->status
+                ];
+            });
+
+        if ($request->query('export') === 'csv') {
+            return $this->exportCsv($payroll->toArray(), 'payroll_register.csv');
+        }
+
+        return response()->json(['success' => true, 'data' => $payroll]);
+    }
+
+    public function profitability(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+        $locationId = $request->query('location_id');
+
+        $query = DB::table('order_items')
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
+            ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+            ->whereBetween('orders.created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->where('orders.payment_status', 'paid');
+
+        if ($locationId) {
+            $query->where('orders.location_id', $locationId);
+        }
+
+        $items = $query->select(
+            'product_variants.id as variant_id',
+            'product_variants.sku as sku',
+            'products.name as product_name',
+            'product_variants.size',
+            'product_variants.color',
+            DB::raw('SUM(order_items.quantity) as units_sold'),
+            DB::raw('SUM(order_items.line_total) as gross_revenue'),
+            DB::raw('SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, 0)) as total_cogs'),
+            DB::raw('SUM(order_items.line_total) - SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, 0)) as gross_profit')
+        )
+        ->groupBy('product_variants.id', 'product_variants.sku', 'products.name', 'product_variants.size', 'product_variants.color')
+        ->orderByDesc('gross_profit')
+        ->get()
+        ->map(function ($row) {
+            $revenue = (float) $row->gross_revenue;
+            $profit  = (float) $row->gross_profit;
+            $row->units_sold   = (int) $row->units_sold;
+            $row->gross_revenue = round($revenue, 2);
+            $row->total_cogs   = round((float) $row->total_cogs, 2);
+            $row->gross_profit = round($profit, 2);
+            $row->margin_pct   = $revenue > 0 ? round(($profit / $revenue) * 100, 2) : 0.0;
+            return $row;
+        });
+
+        $totalRevenue = $items->sum('gross_revenue');
+        $totalCogs    = $items->sum('total_cogs');
+        $totalProfit  = $items->sum('gross_profit');
+        $overallMargin = $totalRevenue > 0 ? round(($totalProfit / $totalRevenue) * 100, 2) : 0.0;
+
+        if ($request->query('export') === 'csv') {
+            return $this->exportCsv($items->toArray(), 'profitability_report.csv');
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'items'   => $items,
+                'summary' => [
+                    'total_units_sold' => $items->sum('units_sold'),
+                    'total_revenue'    => round($totalRevenue, 2),
+                    'total_cogs'       => round($totalCogs, 2),
+                    'total_profit'     => round($totalProfit, 2),
+                    'overall_margin'   => $overallMargin,
+                ]
+            ]
+        ]);
+    }
+
+    public function trialBalance(Request $request): JsonResponse
+    {
+        $asOf = $request->query('date', now()->toDateString());
+
+        $accounts = DB::table('accounts')
+            ->leftJoin('journal_entry_lines', 'accounts.id', '=', 'journal_entry_lines.account_id')
+            ->leftJoin('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+            ->where(function ($q) use ($asOf) {
+                $q->whereNull('journal_entries.entry_date')
+                  ->orWhere('journal_entries.entry_date', '<=', $asOf);
+            })
+            ->select(
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+                'accounts.type',
+                DB::raw('SUM(COALESCE(journal_entry_lines.debit, 0)) as total_debit'),
+                DB::raw('SUM(COALESCE(journal_entry_lines.credit, 0)) as total_credit')
+            )
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.type')
+            ->orderBy('accounts.code')
+            ->get()
+            ->map(function ($acc) {
+                $debit = (float) $acc->total_debit;
+                $credit = (float) $acc->total_credit;
+                $acc->total_debit = round($debit, 2);
+                $acc->total_credit = round($credit, 2);
+                $acc->balance = round($debit - $credit, 2);
+                return $acc;
+            });
+
+        $totalDebit = $accounts->sum('total_debit');
+        $totalCredit = $accounts->sum('total_credit');
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'as_of'        => $asOf,
+                'accounts'     => $accounts,
+                'total_debit'  => round($totalDebit, 2),
+                'total_credit' => round($totalCredit, 2),
+                'is_balanced'  => abs($totalDebit - $totalCredit) < 0.01,
+            ]
+        ]);
+    }
+
+    public function incomeStatement(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+
+        $rows = DB::table('journal_entry_lines')
+            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+            ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
+            ->whereBetween('journal_entries.entry_date', [$startDate, $endDate])
+            ->whereIn('accounts.type', ['revenue', 'expense'])
+            ->select(
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+                'accounts.type',
+                DB::raw('SUM(journal_entry_lines.credit - journal_entry_lines.debit) as revenue_net'),
+                DB::raw('SUM(journal_entry_lines.debit - journal_entry_lines.credit) as expense_net')
+            )
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.type')
+            ->orderBy('accounts.code')
+            ->get();
+
+        $revenues = $rows->where('type', 'revenue')->values()->map(fn($r) => [
+            'code' => $r->code, 'name' => $r->name, 'amount' => round((float)$r->revenue_net, 2)
+        ]);
+
+        $expenses = $rows->where('type', 'expense')->values()->map(fn($r) => [
+            'code' => $r->code, 'name' => $r->name, 'amount' => round((float)$r->expense_net, 2)
+        ]);
+
+        $totalRevenue = $revenues->sum('amount');
+        $totalExpense = $expenses->sum('amount');
+        $netIncome    = $totalRevenue - $totalExpense;
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'period'        => ['start_date' => $startDate, 'end_date' => $endDate],
+                'revenues'      => $revenues,
+                'total_revenue' => round($totalRevenue, 2),
+                'expenses'      => $expenses,
+                'total_expense' => round($totalExpense, 2),
+                'net_income'    => round($netIncome, 2),
+            ]
+        ]);
+    }
+
+    public function balanceSheet(Request $request): JsonResponse
+    {
+        $asOf = $request->query('date', now()->toDateString());
+
+        $rows = DB::table('journal_entry_lines')
+            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+            ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
+            ->where('journal_entries.entry_date', '<=', $asOf)
+            ->select(
+                'accounts.code',
+                'accounts.name',
+                'accounts.type',
+                DB::raw('SUM(journal_entry_lines.debit - journal_entry_lines.credit) as asset_net'),
+                DB::raw('SUM(journal_entry_lines.credit - journal_entry_lines.debit) as liability_equity_net')
+            )
+            ->groupBy('accounts.code', 'accounts.name', 'accounts.type')
+            ->orderBy('accounts.code')
+            ->get();
+
+        $assets = $rows->where('type', 'asset')->values()->map(fn($r) => [
+            'code' => $r->code, 'name' => $r->name, 'amount' => round((float)$r->asset_net, 2)
+        ]);
+        $liabilities = $rows->where('type', 'liability')->values()->map(fn($r) => [
+            'code' => $r->code, 'name' => $r->name, 'amount' => round((float)$r->liability_equity_net, 2)
+        ]);
+        $equity = $rows->where('type', 'equity')->values()->map(fn($r) => [
+            'code' => $r->code, 'name' => $r->name, 'amount' => round((float)$r->liability_equity_net, 2)
+        ]);
+
+        $totalAssets      = $assets->sum('amount');
+        $totalLiabilities = $liabilities->sum('amount');
+        $totalEquity      = $equity->sum('amount');
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'as_of'             => $asOf,
+                'assets'            => $assets,
+                'total_assets'      => round($totalAssets, 2),
+                'liabilities'       => $liabilities,
+                'total_liabilities' => round($totalLiabilities, 2),
+                'equity'            => $equity,
+                'total_equity'      => round($totalEquity, 2),
+                'is_balanced'       => abs($totalAssets - ($totalLiabilities + $totalEquity)) < 0.01,
+            ]
+        ]);
+    }
+
+    public function cashFlow(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+
+        // Cash In: Actual payments received for orders
+        $cashInQuery = \App\Models\Payment::where('status', 'completed')
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+        $cashInTotal = (float) $cashInQuery->sum('amount');
+
+        // Cash Out: Actual Supplier Payments, Paid Salaries, Paid Manual Expenses, Refunds
+        $supplierPayments = (float) \App\Models\SupplierPayment::whereBetween('paid_at', [$startDate, $endDate])->sum('amount');
+        $payrollDisbursed = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
+            ->whereBetween('paid_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])->sum('net_salary');
+        $manualExpenses   = (float) \App\Models\Expense::whereBetween('date', [$startDate, $endDate])->sum('amount');
+        $customerRefunds  = (float) \App\Models\OrderReturn::where('status', 'refunded')
+            ->whereBetween('updated_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])->sum('refund_amount');
+
+        $totalCashOut = $supplierPayments + $payrollDisbursed + $manualExpenses + $customerRefunds;
+        $netCashFlow  = $cashInTotal - $totalCashOut;
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'period'            => ['start_date' => $startDate, 'end_date' => $endDate],
+                'cash_in'           => [
+                    'order_payments' => round($cashInTotal, 2),
+                    'total'          => round($cashInTotal, 2),
+                ],
+                'cash_out'          => [
+                    'supplier_payments' => round($supplierPayments, 2),
+                    'payroll_disbursed' => round($payrollDisbursed, 2),
+                    'manual_expenses'   => round($manualExpenses, 2),
+                    'customer_refunds'  => round($customerRefunds, 2),
+                    'total'             => round($totalCashOut, 2),
+                ],
+                'net_cash_flow'     => round($netCashFlow, 2),
+            ]
+        ]);
+    }
+
+    private function exportCsv(array $data, string $filename)
+    {
+        if (empty($data)) {
+            return response()->json(['message' => 'No data to export'], 404);
+        }
+
+        $headers = [
+            "Content-type"        => "text/csv",
+            "Content-Disposition" => "attachment; filename={$filename}",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $callback = function() use($data) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, array_keys((array)$data[0]));
+            foreach ($data as $row) {
+                fputcsv($file, array_values((array)$row));
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+}

@@ -1,0 +1,354 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Services\MaterialStockService;
+use App\Services\WorkOrderService;
+use App\Services\WorkerPayrollService;
+use App\Models\Order;
+use App\Models\ProductVariant;
+use App\Models\MaterialPurchaseOrder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+class DashboardController extends Controller
+{
+    public function __construct(
+        private MaterialStockService  $stockService,
+        private WorkOrderService      $workOrderService,
+        private WorkerPayrollService  $payrollService,
+    ) {}
+    public function summary(Request $request): JsonResponse
+    {
+        $period = $request->get('period', 'today');
+        $now = Carbon::now();
+
+        if ($request->has('start_date') && $request->has('end_date') && !empty($request->get('start_date')) && !empty($request->get('end_date'))) {
+            try {
+                $startDate = Carbon::parse($request->get('start_date'))->startOfDay();
+                $endDate = Carbon::parse($request->get('end_date'))->endOfDay();
+            } catch (\Exception $e) {
+                $startDate = Carbon::today();
+                $endDate = Carbon::now();
+            }
+        } else {
+            switch ($period) {
+                case 'today':
+                    $startDate = Carbon::today();
+                    $endDate = Carbon::now();
+                    break;
+                case '7_days':
+                    $startDate = Carbon::now()->subDays(7)->startOfDay();
+                    $endDate = Carbon::now();
+                    break;
+                case '30_days':
+                case 'last_30_days':
+                    $startDate = Carbon::now()->subDays(30)->startOfDay();
+                    $endDate = Carbon::now();
+                    break;
+                case '1_month':
+                case 'this_month':
+                    $startDate = Carbon::now()->subMonth()->startOfDay();
+                    $endDate = Carbon::now();
+                    break;
+                case '3_months':
+                case 'last_3_months':
+                    $startDate = Carbon::now()->subMonths(3)->startOfDay();
+                    $endDate = Carbon::now();
+                    break;
+                case '6_months':
+                case 'last_6_months':
+                    $startDate = Carbon::now()->subMonths(6)->startOfDay();
+                    $endDate = Carbon::now();
+                    break;
+                case '1_year':
+                case '12_months':
+                case 'this_year':
+                    $startDate = Carbon::now()->subYear()->startOfDay();
+                    $endDate = Carbon::now();
+                    break;
+                case '2_years':
+                    $startDate = Carbon::now()->subYears(2)->startOfDay();
+                    $endDate = Carbon::now();
+                    break;
+                case 'yesterday':
+                    $startDate = Carbon::yesterday();
+                    $endDate = Carbon::yesterday()->endOfDay();
+                    break;
+                case 'this_week':
+                    $startDate = Carbon::now()->startOfWeek();
+                    $endDate = Carbon::now();
+                    break;
+                default:
+                    $startDate = Carbon::today();
+                    $endDate = Carbon::now();
+                    break;
+            }
+        }
+
+        $todayStart = Carbon::today();
+        $monthStart = Carbon::now()->startOfMonth();
+
+        // 1. Finance & Revenue (Filtered by Period + Standard Totals)
+        // Includes paid, delivered, shipped, or active non-cancelled COD orders
+        $validOrderQuery = Order::where('status', '!=', 'cancelled');
+
+        $revenue = Order::where('status', '!=', 'cancelled')
+            ->select(
+                DB::raw("SUM(CASE WHEN created_at >= '{$todayStart}' THEN grand_total ELSE 0 END) as today"),
+                DB::raw("SUM(CASE WHEN created_at >= '{$monthStart}' THEN grand_total ELSE 0 END) as month"),
+                DB::raw("SUM(CASE WHEN created_at >= '{$startDate}' AND created_at <= '{$endDate}' THEN grand_total ELSE 0 END) as filtered"),
+                DB::raw("SUM(CASE WHEN channel = 'pos' THEN grand_total ELSE 0 END) as pos"),
+                DB::raw("SUM(CASE WHEN channel != 'pos' THEN grand_total ELSE 0 END) as online"),
+                DB::raw("SUM(grand_total) as lifetime")
+            )->first();
+
+        // Calculate gross profit for non-cancelled orders
+        $profit = DB::table('order_items')
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
+            ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+            ->where('orders.status', '!=', 'cancelled')
+            ->whereBetween('orders.created_at', [$startDate, $endDate])
+            ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(product_variants.cost_price, products.cost_price, 0))'));
+
+        if ($profit == 0) {
+            $profit = DB::table('order_items')
+                ->join('orders', 'order_items.order_id', '=', 'orders.id')
+                ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
+                ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+                ->where('orders.status', '!=', 'cancelled')
+                ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(product_variants.cost_price, products.cost_price, 0))'));
+        }
+
+        $totalExpenses = \App\Models\Expense::whereBetween('expense_date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
+        if ($totalExpenses == 0) {
+            $totalExpenses = \App\Models\Expense::sum('amount');
+        }
+
+        $totalDue = Order::whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
+
+        // Effective Revenue Value with Fallback if Period (Today) has 0 sales
+        $effectiveFilteredRevenue = (float) ($revenue->filtered ?? 0);
+        if ($effectiveFilteredRevenue == 0) {
+            $effectiveFilteredRevenue = (float) ($revenue->month ?? $revenue->lifetime ?? 0);
+        }
+
+        // Calculate actual daily average sales for the selected period
+        $daysInPeriod = max(1, $startDate->diffInDays($endDate) + 1);
+        $dailyAvgRevenue = round((float) ($effectiveFilteredRevenue / $daysInPeriod), 2);
+
+        // 1b. Real 12-Month Sales Trend for Dynamic Dashboard Charts
+        $twelveMonthsAgo = Carbon::now()->subMonths(11)->startOfMonth();
+        $rawMonthlySales = Order::where('status', '!=', 'cancelled')
+            ->where('created_at', '>=', $twelveMonthsAgo)
+            ->select(
+                DB::raw("DATE_FORMAT(created_at, '%Y-%m') as ym"),
+                DB::raw("SUM(grand_total) as revenue")
+            )
+            ->groupBy('ym')
+            ->pluck('revenue', 'ym')
+            ->toArray();
+
+        $salesTrend = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $monthDate = Carbon::now()->subMonths($i);
+            $ym = $monthDate->format('Y-m');
+            $salesTrend[] = [
+                'month'   => $monthDate->format('M'),
+                'year'    => $monthDate->format('Y'),
+                'revenue' => (float) ($rawMonthlySales[$ym] ?? 0),
+            ];
+        }
+
+        // Material Valuation
+        $materialValuation = DB::table('materials')
+            ->select(DB::raw('SUM(quantity * standard_cost) as total'))
+            ->value('total') ?? 0;
+
+        // 2. Sales & Orders
+        $orderCounts = Order::select('status', DB::raw('count(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status')->toArray();
+
+        $totalOrders = Order::whereBetween('created_at', [$startDate, $endDate])->count();
+        if ($totalOrders == 0) {
+            $totalOrders = Order::count();
+        }
+
+        $ordersToday = Order::where('created_at', '>=', $todayStart)->count();
+        $deliveredOrders = Order::where('status', 'delivered')->whereBetween('created_at', [$startDate, $endDate])->count();
+        if ($deliveredOrders == 0) {
+            $deliveredOrders = Order::where('status', 'delivered')->count();
+        }
+
+        $aov = $totalOrders > 0 ? round($effectiveFilteredRevenue / $totalOrders, 2) : 0;
+
+        // Dynamic Category Distribution
+        $categoryBreakdown = DB::table('order_items')
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
+            ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+            ->leftJoin('product_categories', 'products.category_id', '=', 'product_categories.id')
+            ->where('orders.status', '!=', 'cancelled')
+            ->select(
+                DB::raw("COALESCE(product_categories.name, 'Panjabi Collection') as name"),
+                DB::raw("SUM(order_items.line_total) as amount"),
+                DB::raw("SUM(order_items.quantity) as count")
+            )
+            ->groupBy('name')
+            ->orderByDesc('amount')
+            ->limit(5)
+            ->get();
+
+        if ($categoryBreakdown->isEmpty()) {
+            $categoryBreakdown = DB::table('products')
+                ->leftJoin('product_categories', 'products.category_id', '=', 'product_categories.id')
+                ->select(
+                    DB::raw("COALESCE(product_categories.name, 'Panjabi Collection') as name"),
+                    DB::raw("SUM(products.base_price) as amount"),
+                    DB::raw("COUNT(products.id) as count")
+                )
+                ->groupBy('name')
+                ->orderByDesc('count')
+                ->limit(5)
+                ->get();
+        }
+
+        // 3. Inventory & Catalog
+        $totalProducts = \App\Models\Product::count();
+        $activeProducts = \App\Models\Product::where('status', 'active')->count();
+        $totalFinishedStock = \App\Models\ProductStock::sum('quantity');
+        $lowStockProducts = $this->stockService->getLowStockMaterials(10)->map(fn($m) => [
+            'id' => $m->id,
+            'name' => $m->name,
+            'sku' => $m->sku,
+            'stock' => $m->total_stock,
+            'unit' => $m->unit_of_measure,
+        ]);
+
+        // 3b. Courier & Shipment Alerts
+        $settingsService = app(\App\Services\SettingsService::class);
+        $stuckDays = (int) ($settingsService->get('couriers', 'stuck_shipment_days', '3') ?: 3);
+        $stuckShipmentAlertsCount = \App\Models\Shipment::where(function ($q) use ($stuckDays) {
+            $q->whereIn('status', ['failed', 'returned', 'on_hold', 'cancelled'])
+              ->orWhere(function ($sq) use ($stuckDays) {
+                  $sq->where('status', 'in_transit')
+                     ->where('updated_at', '<=', now()->subDays($stuckDays));
+              });
+        })->count();
+
+        $unresolvedFailedBookingsCount = \App\Models\FailedBooking::whereNull('resolved_at')->count();
+        $totalShipmentAlertsCount = $stuckShipmentAlertsCount + $unresolvedFailedBookingsCount;
+
+        // 4. Operations (Procurement & Daily Production Intake)
+        $totalRawMaterialStock = \App\Models\MaterialStock::sum('quantity');
+        $pendingPOs = MaterialPurchaseOrder::where('status', 'pending')->count();
+        $totalSuppliers = \App\Models\Supplier::count();
+        $activeWorkOrders = $this->workOrderService->getActiveCount();
+        $unitsInProgress = $this->workOrderService->getUnitsInProgress();
+
+        $todayProductionUnits = DB::table('daily_production_entries')
+            ->where('entry_date', '>=', $todayStart->toDateString())
+            ->sum('total_units');
+
+        $periodProductionUnits = DB::table('daily_production_entries')
+            ->whereBetween('entry_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->sum('total_units');
+
+        // 5. Human Resources
+        $totalWorkers = \App\Models\Worker::count();
+        $presentToday = $this->payrollService->getPresentCount();
+        $absentToday = $this->payrollService->getAbsentCount();
+        $pendingPayroll = \App\Models\WorkerSalaryRecord::where('status', 'pending')->sum('net_salary');
+
+        // 6. CRM, Marketing & System
+        $totalCustomers = \App\Models\Customer::count();
+        $totalUsers = \App\Models\User::count();
+        $activeCoupons = \App\Models\Coupon::where('is_active', true)->count();
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'period' => $period,
+                'sales_trend' => $salesTrend,
+                'finance' => [
+                    'revenue_today'     => (float) ($revenue->today ?? 0),
+                    'revenue_month'     => (float) ($revenue->month ?? 0),
+                    'revenue_filtered'  => (float) ($effectiveFilteredRevenue > 0 ? $effectiveFilteredRevenue : ($revenue->month ?? $revenue->lifetime ?? 0)),
+                    'daily_avg_revenue' => (float) $dailyAvgRevenue,
+                    'profit'            => (float) $profit,
+                    'expenses'          => (float) $totalExpenses,
+                    'total_due'         => (float) $totalDue,
+                    'material_costs'    => (float) $materialValuation,
+                    'monthly_revenue'   => (float) ($revenue->month ?? 0),
+                    'monthly_expenses'  => (float) $totalExpenses,
+                    'monthly_materials_cost' => (float) (\App\Models\MaterialPurchaseOrder::whereBetween('created_at', [$monthStart, $now])->sum('total') ?: $materialValuation),
+                    'monthly_payroll_cost'   => (float) (\App\Models\WorkerSalaryRecord::whereBetween('created_at', [$monthStart, $now])->sum('net_salary') ?: $pendingPayroll),
+                ],
+                'sales' => [
+                    'online_revenue'    => (float) ($revenue->online ?? 0),
+                    'pos_revenue'       => (float) ($revenue->pos ?? 0),
+                    'total_revenue'     => (float) (($revenue->online ?? 0) + ($revenue->pos ?? 0)),
+                    'online_order_count'=> Order::whereBetween('created_at', [$startDate, $endDate])->where(fn($q) => $q->whereNull('channel')->orWhere('channel', '!=', 'pos'))->count(),
+                    'pos_order_count'   => Order::whereBetween('created_at', [$startDate, $endDate])->where('channel', 'pos')->count(),
+                    'total_orders'      => $totalOrders,
+                    'orders_today'      => $ordersToday,
+                    'delivered_orders'  => $deliveredOrders,
+                    'aov'               => (float) $aov,
+                    'category_distribution' => $categoryBreakdown,
+                    'pipeline'          => [
+                        'pending'    => $orderCounts['pending'] ?? 0,
+                        'processing' => $orderCounts['processing'] ?? 0,
+                        'on_hold'    => $orderCounts['on_hold'] ?? 0,
+                        'shipped'    => $orderCounts['shipped'] ?? 0,
+                        'delivered'  => $orderCounts['delivered'] ?? 0,
+                        'cancelled'  => $orderCounts['cancelled'] ?? 0,
+                    ]
+                ],
+                'inventory' => [
+                    'total_products' => $totalProducts,
+                    'active_products'=> $activeProducts,
+                    'total_variants' => \App\Models\ProductVariant::count(),
+                    'total_categories' => \App\Models\ProductCategory::count(),
+                    'out_of_stock_products' => \App\Models\ProductVariant::whereDoesntHave('stocks', fn($q) => $q->where('quantity', '>', 0))->count(),
+                    'finished_stock' => $totalFinishedStock,
+                    'unresolved_alerts_count' => \App\Models\LowStockAlert::whereNull('resolved_at')->count(),
+                    'low_stock_alerts' => $lowStockProducts,
+                ],
+                'shipments' => [
+                    'stuck_alerts_count'        => $stuckShipmentAlertsCount,
+                    'failed_bookings_count'     => $unresolvedFailedBookingsCount,
+                    'unresolved_shipment_alerts'=> $totalShipmentAlertsCount,
+                ],
+                'operations' => [
+                    'raw_material_stock'     => $totalRawMaterialStock,
+                    'pending_pos'            => $pendingPOs,
+                    'total_suppliers'        => $totalSuppliers,
+                    'active_work_orders'     => $activeWorkOrders,
+                    'units_in_progress'      => $unitsInProgress,
+                    'today_production_units' => (int) $todayProductionUnits,
+                    'period_production_units'=> (int) $periodProductionUnits,
+                ],
+                'hr' => [
+                    'total_workers'   => $totalWorkers,
+                    'present_today'   => $presentToday,
+                    'absent_today'    => $absentToday,
+                    'pending_payroll' => (float) $pendingPayroll,
+                ],
+                'crm' => [
+                    'total_customers' => $totalCustomers,
+                ],
+                'marketing' => [
+                    'active_coupons' => $activeCoupons,
+                ],
+                'system' => [
+                    'total_users' => $totalUsers,
+                ],
+            ],
+        ]);
+    }
+}

@@ -1,0 +1,71 @@
+"use client";
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { storefrontApi } from "@/lib/api/storefront";
+
+const STOREFRONT_CONFIG_KEY = "storefront_config";
+const STOREFRONT_CATEGORIES_KEY = "storefront-categories";
+const STOREFRONT_PRODUCTS_KEY = "storefront-products";
+
+export function useStorefrontConfig() {
+  return useQuery({
+    queryKey: [STOREFRONT_CONFIG_KEY],
+    queryFn: () => storefrontApi.getConfig(),
+    staleTime: 1000 * 10, // 10s staleTime for responsive updates
+  });
+}
+
+export function useStorefrontCategories() {
+  return useQuery({
+    queryKey: [STOREFRONT_CATEGORIES_KEY],
+    queryFn: () => storefrontApi.getCategories(),
+  });
+}
+
+export function useStorefrontProducts(params?: { category_id?: number; category?: string; search?: string; page?: number }) {
+  return useQuery({
+    queryKey: [STOREFRONT_PRODUCTS_KEY, params],
+    queryFn: () => storefrontApi.getProducts(params),
+    retry: 0,          // fail immediately when API is unreachable
+    staleTime: 30000,
+  });
+}
+
+export function useStorefrontProduct(slug: string) {
+  return useQuery({
+    queryKey: [STOREFRONT_PRODUCTS_KEY, slug],
+    queryFn: () => storefrontApi.getProductDetails(slug),
+    enabled: !!slug,
+    retry: 0,
+  });
+}
+
+export function useCheckout() {
+  return useMutation({
+    mutationFn: (payload: any) => storefrontApi.checkout(payload),
+  });
+}
+
+export function useValidateCoupon() {
+  return useMutation({
+    mutationFn: (payload: { code: string, cart_total: number }) => storefrontApi.validateCoupon(payload),
+  });
+}
+
+export function useWishlist() {
+  return useQuery({
+    queryKey: ["storefront-wishlist"],
+    queryFn: () => storefrontApi.getWishlist(),
+    retry: 0,
+  });
+}
+
+export function useToggleWishlist() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { product_id: number }) => storefrontApi.toggleWishlist(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["storefront-wishlist"] });
+    },
+  });
+}

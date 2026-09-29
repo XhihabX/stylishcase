@@ -1,0 +1,584 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import {
+  useProductStock,
+  useProductMovements,
+  useAdjustProductStock,
+  useBulkAdjustProductStock,
+} from "@/lib/hooks/useProducts";
+import { useAuth } from "@/lib/hooks/useAuth";
+import type { ProductStock } from "@/lib/api/products";
+import Link from "next/link";
+import {
+  ChevronLeft, Settings2, Layers, Loader2, X, Activity, Grid, Check, Sparkles
+} from "lucide-react";
+
+// Single Stock Adjustment Dialog
+function AdjustStockDialog({ stock, onClose }: { stock: ProductStock; onClose: () => void }) {
+  const adjust = useAdjustProductStock();
+  const [qty, setQty] = useState(stock.quantity.toString());
+  const [reason, setReason] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    try {
+      await adjust.mutateAsync({
+        product_variant_id: stock.product_variant_id,
+        location_id: stock.location?.id || 1,
+        new_quantity: Number(qty),
+        reason
+      });
+      onClose();
+    } catch (e: any) {
+      setErr(e.response?.data?.message || "Adjustment failed");
+    }
+  };
+
+  const diff = Number(qty) - stock.quantity;
+  const isPending = adjust.isPending;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div className="w-full max-w-sm bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl shadow-2xl animate-fade-in">
+        <div className="flex items-center justify-between p-5 border-b border-border">
+          <h2 className="text-base font-semibold text-foreground">Adjust Stock</h2>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent transition-colors">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {err && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">{err}</div>}
+          
+          <div className="bg-accent/20 rounded-lg p-3 text-sm text-center">
+            <p className="font-semibold text-foreground">{stock.sku}</p>
+            <p className="text-muted-foreground text-xs mt-0.5">{stock.location.name}</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 items-end">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Current Stock</label>
+              <input disabled value={stock.quantity} className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground outline-none" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">New Target Stock</label>
+              <input type="number" step="0.001" required value={qty} onChange={e => setQty(e.target.value)} className="w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+          </div>
+
+          {diff !== 0 && !isNaN(diff) && (
+            <p className={`text-xs text-center font-medium ${diff > 0 ? "text-emerald-500" : "text-amber-500"}`}>
+              {diff > 0 ? `+${diff} units will be added` : `${diff} units will be deducted`}
+            </p>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Reason for Adjustment</label>
+            <input required value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Physical count correction" className="w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50" />
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-accent transition-colors">Cancel</button>
+            <button type="submit" disabled={isPending || diff === 0 || isNaN(diff)} className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// International 2D Matrix (Size x Color) Batch Stock Input Dialog
+function BatchMatrixStockDialog({
+  allStock,
+  onClose,
+}: {
+  allStock: ProductStock[];
+  onClose: () => void;
+}) {
+  const bulkAdjust = useBulkAdjustProductStock();
+
+  // Group items by Product Name
+  const products = useMemo(() => {
+    const map = new Map<string, ProductStock[]>();
+    allStock.forEach((item) => {
+      const name = item.product_name || "Unknown Product";
+      if (!map.has(name)) map.set(name, []);
+      map.get(name)!.push(item);
+    });
+    return Array.from(map.entries());
+  }, [allStock]);
+
+  const [selectedProductName, setSelectedProductName] = useState<string>(
+    products[0]?.[0] || ""
+  );
+
+  const currentProductItems = useMemo(() => {
+    return products.find(([name]) => name === selectedProductName)?.[1] || [];
+  }, [products, selectedProductName]);
+
+  // Extract unique Colors (Rows) and Sizes (Columns)
+  const { colors, sizes, matrixMap } = useMemo(() => {
+    const colorSet = new Set<string>();
+    const sizeSet = new Set<string>();
+    const map = new Map<string, ProductStock>();
+
+    currentProductItems.forEach((item) => {
+      // Parse Color and Size from variant_details or SKU
+      const parts = item.variant_details
+        ? item.variant_details.split(" - ")
+        : [];
+      const size = parts[0] || "Default Size";
+      const color = parts[1] || "Default Color";
+
+      colorSet.add(color);
+      sizeSet.add(size);
+      map.set(`${color}__${size}`, item);
+    });
+
+    return {
+      colors: Array.from(colorSet),
+      sizes: Array.from(sizeSet),
+      matrixMap: map,
+    };
+  }, [currentProductItems]);
+
+  // State to hold local matrix edits
+  const [edits, setEdits] = useState<Record<number, number>>({});
+  const [reason, setReason] = useState("Bulk Size x Color Matrix Stock Update");
+  const [fillValue, setFillValue] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  const getStockForCell = (color: string, size: string) => {
+    const item = matrixMap.get(`${color}__${size}`);
+    if (!item) return null;
+    const currentVal = item.quantity;
+    const editedVal = edits[item.product_variant_id];
+    return {
+      item,
+      currentVal,
+      displayVal: editedVal !== undefined ? editedVal : currentVal,
+      isEdited: editedVal !== undefined && editedVal !== currentVal,
+    };
+  };
+
+  const handleCellChange = (variantId: number, val: string) => {
+    const num = parseFloat(val);
+    if (isNaN(num)) return;
+    setEdits((prev) => ({ ...prev, [variantId]: num }));
+  };
+
+  const handleFillAll = () => {
+    const num = parseFloat(fillValue);
+    if (isNaN(num)) return;
+    const newEdits: Record<number, number> = { ...edits };
+    currentProductItems.forEach((item) => {
+      newEdits[item.product_variant_id] = num;
+    });
+    setEdits(newEdits);
+  };
+
+  const changedCount = useMemo(() => {
+    let count = 0;
+    Object.entries(edits).forEach(([varIdStr, newQty]) => {
+      const item = currentProductItems.find(
+        (i) => i.product_variant_id === Number(varIdStr)
+      );
+      if (item && item.quantity !== newQty) {
+        count++;
+      }
+    });
+    return count;
+  }, [edits, currentProductItems]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+
+    const updates: { product_variant_id: number; new_quantity: number }[] = [];
+    Object.entries(edits).forEach(([varIdStr, newQty]) => {
+      const item = currentProductItems.find(
+        (i) => i.product_variant_id === Number(varIdStr)
+      );
+      if (item && item.quantity !== newQty) {
+        updates.push({
+          product_variant_id: Number(varIdStr),
+          new_quantity: newQty,
+        });
+      }
+    });
+
+    if (updates.length === 0) {
+      setErr("No stock changes detected in the matrix grid.");
+      return;
+    }
+
+    try {
+      const locationId = currentProductItems[0]?.location?.id || 1;
+      await bulkAdjust.mutateAsync({
+        location_id: locationId,
+        reason,
+        updates,
+      });
+      onClose();
+    } catch (e: any) {
+      setErr(e?.response?.data?.message || "Failed to update bulk matrix stock.");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+      <div className="w-full max-w-4xl bg-black/80 backdrop-blur-3xl border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.8)] rounded-2xl shadow-2xl animate-fade-in flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="flex items-center justify-between p-5 border-b border-border">
+          <div className="flex items-center gap-2">
+            <Grid className="h-5 w-5 text-primary" />
+            <h2 className="text-base font-bold text-foreground">
+              Batch Matrix Stock Entry (Size × Color Grid)
+            </h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Content Body */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-6 overflow-y-auto flex-1">
+          {err && (
+            <div className="rounded-xl bg-destructive/10 border border-destructive/20 p-3.5 text-xs text-destructive font-medium">
+              {err}
+            </div>
+          )}
+
+          {/* Controls Bar */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-accent/20 p-4 rounded-xl border border-border/50">
+            {/* Product Selector */}
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Select Product</label>
+              <select
+                value={selectedProductName}
+                onChange={(e) => {
+                  setSelectedProductName(e.target.value);
+                  setEdits({});
+                }}
+                className="w-full rounded-xl border border-border bg-input px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
+              >
+                {products.map(([name]) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Adjustment Reason */}
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Adjustment Note</label>
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. Physical inventory count"
+                className="w-full rounded-xl border border-border bg-input px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
+                required
+              />
+            </div>
+
+            {/* Quick Fill Tool */}
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Batch Quick Fill (All Cells)</label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  placeholder="Qty"
+                  value={fillValue}
+                  onChange={(e) => setFillValue(e.target.value)}
+                  className="w-20 rounded-xl border border-border bg-input px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50 font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={handleFillAll}
+                  className="px-3 py-2 rounded-xl bg-accent hover:bg-accent/80 text-xs font-semibold text-foreground border border-border flex-1 flex items-center justify-center gap-1 transition-colors"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-primary" /> Apply All
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 2D Matrix Grid */}
+          <div className="overflow-x-auto border border-border rounded-xl">
+            <table className="w-full text-xs text-center border-collapse">
+              <thead>
+                <tr className="bg-accent/40 border-b border-border">
+                  <th className="p-3 text-left font-bold text-muted-foreground border-r border-border">
+                    Color \ Size
+                  </th>
+                  {sizes.map((size) => (
+                    <th key={size} className="p-3 font-bold text-foreground border-r border-border/50">
+                      {size}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {colors.map((color) => (
+                  <tr key={color} className="hover:bg-accent/10 transition-colors">
+                    {/* Row Header (Color) */}
+                    <td className="p-3 text-left font-bold text-foreground bg-accent/20 border-r border-border">
+                      {color}
+                    </td>
+
+                    {/* Matrix Cells */}
+                    {sizes.map((size) => {
+                      const cell = getStockForCell(color, size);
+
+                      if (!cell) {
+                        return (
+                          <td key={size} className="p-3 text-muted-foreground/40 bg-muted/20 border-r border-border/50">
+                            N/A
+                          </td>
+                        );
+                      }
+
+                      const { item, currentVal, displayVal, isEdited } = cell;
+                      const diff = displayVal - currentVal;
+
+                      return (
+                        <td
+                          key={size}
+                          className={`p-3 border-r border-border/50 transition-colors ${
+                            isEdited ? "bg-primary/10" : ""
+                          }`}
+                        >
+                          <div className="flex flex-col items-center gap-1">
+                            <input
+                              type="number"
+                              step="1"
+                              value={displayVal}
+                              onChange={(e) =>
+                                handleCellChange(item.product_variant_id, e.target.value)
+                              }
+                              className={`w-16 text-center py-1.5 rounded-lg border font-bold text-xs outline-none focus:ring-2 focus:ring-primary/50 transition-colors ${
+                                isEdited
+                                  ? "border-primary bg-primary/20 text-primary-foreground"
+                                  : "border-border bg-input text-foreground"
+                              }`}
+                            />
+                            {isEdited && (
+                              <span
+                                className={`text-[10px] font-extrabold ${
+                                  diff > 0 ? "text-emerald-400" : "text-amber-400"
+                                }`}
+                              >
+                                {diff > 0 ? `+${diff}` : diff}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="flex items-center justify-between pt-4 border-t border-border/50">
+            <span className="text-xs text-muted-foreground">
+              {changedCount > 0 ? (
+                <strong className="text-primary font-bold">{changedCount} variant(s) modified in matrix</strong>
+              ) : (
+                "Edit values above to update matrix stock"
+              )}
+            </span>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-xl border border-border text-xs font-medium hover:bg-accent transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={bulkAdjust.isPending || changedCount === 0}
+                className="px-5 py-2.5 rounded-xl bg-primary text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-all disabled:opacity-40 flex items-center gap-2 shadow-lg shadow-primary/20"
+              >
+                {bulkAdjust.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <Check className="h-4 w-4" /> Save All Matrix Stock ({changedCount})
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default function ProductStockPage() {
+  const [tab, setTab] = useState<"balances" | "movements">("balances");
+  const [selectedStock, setSelectedStock] = useState<ProductStock | null>(null);
+  const [isMatrixOpen, setIsMatrixOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const { data: stockData, isLoading: stockLoading } = useProductStock({ search: search || undefined });
+  const { data: movementsData, isLoading: movementsLoading } = useProductMovements({ search: search || undefined });
+  const { hasPermission } = useAuth();
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Link href="/adminportal/superadmin/products/" className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent transition-colors">
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+          <div>
+            <h1 className="text-xl font-bold text-foreground">Finished Goods Inventory</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Manage live stock levels across all locations</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {hasPermission("products.stock.adjust") && (
+            <button
+              onClick={() => setIsMatrixOpen(true)}
+              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 flex items-center gap-2 shadow-lg shadow-primary/20"
+            >
+              <Grid className="h-4 w-4" /> Batch Matrix Input (Size × Color)
+            </button>
+          )}
+          <div className="relative max-w-xs">
+            <input
+              type="text"
+              placeholder="Search SKU or Name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-xl border border-border bg-input px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground/60"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 border-b border-border">
+        <button onClick={() => setTab("balances")} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${tab === "balances" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+          <Layers className="h-4 w-4" /> Balances
+        </button>
+        <button onClick={() => setTab("movements")} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${tab === "movements" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+          <Activity className="h-4 w-4" /> Movement Ledger
+        </button>
+      </div>
+
+      <div className="bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl overflow-hidden">
+        {tab === "balances" && (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[750px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border bg-accent/20">
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Product</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">SKU / Variant</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Location</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground text-right">Qty</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {stockLoading ? (
+                  <tr><td colSpan={5} className="p-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-primary" /></td></tr>
+                ) : !stockData?.data?.length ? (
+                  <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No stock data found.</td></tr>
+                ) : (
+                  stockData.data.map(stock => (
+                    <tr key={stock.id} className="hover:bg-accent/30 transition-colors">
+                      <td className="px-5 py-3 font-medium text-foreground">{stock.product_name}</td>
+                      <td className="px-5 py-3">
+                        <div className="font-mono text-xs">{stock.sku}</div>
+                        {stock.variant_details && <div className="text-xs text-muted-foreground mt-0.5">{stock.variant_details}</div>}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">{stock.location.name}</td>
+                      <td className="px-5 py-3 text-right font-bold text-foreground">{Number(stock.quantity).toFixed(0)}</td>
+                      <td className="px-5 py-3 text-center">
+                        {hasPermission("products.stock.adjust") && (
+                          <button onClick={() => setSelectedStock(stock)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent transition-colors">
+                            <Settings2 className="h-3 w-3" /> Adjust
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === "movements" && (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[750px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border bg-accent/20">
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Date</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Variant</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Type</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground text-right">Qty</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Location</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">User / Note</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {movementsLoading ? (
+                  <tr><td colSpan={6} className="p-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-primary" /></td></tr>
+                ) : !movementsData?.data?.length ? (
+                  <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No movements found.</td></tr>
+                ) : (
+                  movementsData.data.map(m => {
+                    const isOut = m.type.endsWith("_out");
+                    return (
+                      <tr key={m.id} className="hover:bg-accent/30 transition-colors">
+                        <td className="px-5 py-3 text-xs text-muted-foreground">{new Date(m.created_at).toLocaleString()}</td>
+                        <td className="px-5 py-3">
+                          <div className="font-medium text-foreground">{m.product_name}</div>
+                          <div className="font-mono text-xs text-muted-foreground mt-0.5">{m.sku}</div>
+                        </td>
+                        <td className="px-5 py-3 text-xs capitalize">{m.type.replace('_', ' ')}</td>
+                        <td className={`px-5 py-3 text-right font-medium ${isOut ? 'text-amber-500' : 'text-emerald-500'}`}>
+                          {isOut ? '-' : '+'}{Number(m.quantity).toFixed(0)}
+                        </td>
+                        <td className="px-5 py-3 text-muted-foreground">{m.location}</td>
+                        <td className="px-5 py-3 text-xs text-muted-foreground">
+                          {m.created_by && <span className="font-medium text-foreground mr-1">{m.created_by}:</span>}
+                          {m.notes || "—"}
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Modals */}
+      {selectedStock && <AdjustStockDialog stock={selectedStock} onClose={() => setSelectedStock(null)} />}
+      {isMatrixOpen && (
+        <BatchMatrixStockDialog
+          allStock={stockData?.data || []}
+          onClose={() => setIsMatrixOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

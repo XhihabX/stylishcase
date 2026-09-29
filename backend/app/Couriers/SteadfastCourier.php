@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Couriers;
+
+use App\Models\Order;
+use App\Services\SteadfastApiClient;
+use Exception;
+
+class SteadfastCourier implements CourierInterface
+{
+    public function __construct(private SteadfastApiClient $client) {}
+
+    public function createShipment(Order $order): array
+    {
+        $addressInfo = $order->shipping_address;
+        if (is_array($addressInfo)) {
+            $parts = array_filter([$addressInfo['line'] ?? '', $addressInfo['city'] ?? '', $addressInfo['zone'] ?? '']);
+            $recipientAddress = implode(', ', $parts);
+        } else {
+            $recipientAddress = (string) ($addressInfo ?? 'Customer Address');
+        }
+
+        $recipientName = $order->customer?->name ?? $order->guest_name ?? 'Guest';
+        $recipientPhone = $order->customer?->phone ?? $order->guest_phone ?? '';
+
+        // Amount to be collected by Steadfast
+        $codAmount = 0;
+        if ($order->payment_status !== 'paid') {
+            $codAmount = (float) $order->grand_total;
+        }
+
+        $params = [
+            'invoice'           => $order->order_number,
+            'recipient_name'    => $recipientName,
+            'recipient_phone'   => $recipientPhone,
+            'recipient_address' => $recipientAddress,
+            'cod_amount'        => $codAmount,
+            'note'              => $order->notes ?? '',
+        ];
+
+        $data = $this->client->createOrder($params);
+        $consignment = $data['consignment'] ?? [];
+
+        if (!isset($consignment['tracking_code'])) {
+            throw new Exception('Steadfast API Error: Tracking code not received in response. Response: ' . json_encode($data));
+        }
+
+        return [
+            'consignment_id'    => (string) ($consignment['consignment_id'] ?? ''),
+            'tracking_code'     => (string) ($consignment['tracking_code'] ?? ''),
+            'tracking_number'   => (string) ($consignment['tracking_code'] ?? ''),
+            'invoice'           => $order->order_number,
+            'cod_amount'        => $codAmount,
+            'delivery_fee'      => (float) ($consignment['delivery_fee'] ?? 0),
+            'note'              => $order->notes ?? '',
+            'recipient_name'    => $recipientName,
+            'recipient_phone'   => $recipientPhone,
+            'recipient_address' => $recipientAddress,
+            'status'            => 'pending',
+            'response'          => $data,
+        ];
+    }
+
+    public function parseWebhook(array $payload): ?string
+    {
+        $status = $payload['status'] ?? $payload['delivery_status'] ?? $payload['notification_type'] ?? null;
+        if (!$status) {
+            return null;
+        }
+
+        return match (strtolower($status)) {
+            'pending', 'in_review'              => 'pending',
+            'picked_up', 'pickup'              => 'picked_up',
+            'in_transit', 'holding', 'partial'  => 'in_transit',
+            'delivered', 'complete', 'completed'=> 'delivered',
+            'cancelled', 'delivery_failed'     => 'failed',
+            'return_in_transit', 'returned'    => 'returned',
+            default                             => null,
+        };
+    }
+
+    public function checkStatus(string $trackingNumber): ?string
+    {
+        $details = $this->checkStatusDetails($trackingNumber);
+        return $details['status'] ?? null;
+    }
+
+    /**
+     * Extended status check returning parsed status and response details.
+     */
+    public function checkStatusDetails(string $trackingNumber): array
+    {
+        try {
+            $data = $this->client->getStatusByTrackingCode($trackingNumber);
+            $rawStatus = $data['delivery_status'] ?? $data['status'] ?? null;
+            $parsedStatus = $this->parseWebhook(['status' => $rawStatus]);
+
+            return [
+                'status'         => $parsedStatus,
+                'raw_status'     => $rawStatus,
+                'consignment_id' => (string) ($data['consignment_id'] ?? ''),
+                'cod_amount'     => isset($data['cod_amount']) ? (float) $data['cod_amount'] : null,
+                'delivery_fee'   => isset($data['delivery_fee']) ? (float) $data['delivery_fee'] : null,
+                'response'       => $data,
+            ];
+        } catch (\Throwable $e) {
+            // Silently handle exception during polling
+            return [];
+        }
+    }
+}

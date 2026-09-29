@@ -1,0 +1,488 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OrderStatusHistory;
+use App\Models\Payment;
+use App\Models\ProductVariant;
+use App\Models\Location;
+use App\Models\Coupon;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Illuminate\Support\Str;
+
+class OrderService
+{
+    public function __construct(
+        private ProductStockService $stockService,
+        private AccountingService   $accountingService,
+        private ?MetaCapiService    $capiService = null
+    ) {}
+
+    /**
+     * Create an order from a cart payload.
+     */
+    public function createOrder(array $data): Order
+    {
+        $defaultLocation = Location::first();
+        $locationId = $data['location_id'] ?? ($defaultLocation ? $defaultLocation->id : null);
+
+        $order = DB::transaction(function () use ($data, $locationId) {
+            // Generate Order Number
+            $orderNumber = 'ORD-' . strtoupper(Str::random(8));
+
+            // Calculate totals and validate stock loosely (strict validation happens on confirm)
+            $subtotal = 0;
+            $items = [];
+            foreach ($data['items'] as $itemData) {
+                $variant = ProductVariant::with('product')->findOrFail($itemData['variant_id']);
+                
+                if (!$variant->is_active || $variant->product->status !== 'active') {
+                    throw new InvalidArgumentException("Product {$variant->product->name} is not available.");
+                }
+
+                $qty = (int) $itemData['quantity'];
+                $price = $variant->effective_price;
+                $lineTotal = $qty * $price;
+                $subtotal += $lineTotal;
+
+                $stockObj = \App\Models\ProductStock::where('product_variant_id', $variant->id)->where('location_id', $locationId)->first();
+                $costAtSale = ($stockObj && $stockObj->average_cost > 0) ? $stockObj->average_cost : $variant->effective_cost_price;
+
+                $items[] = [
+                    'variant'       => $variant,
+                    'quantity'      => $qty,
+                    'unit_price'    => $price,
+                    'cost_at_sale'  => $costAtSale,
+                    'line_total'    => $lineTotal,
+                ];
+            }
+
+            // Secure server-side calculation for online storefront checkout
+            if (($data['channel'] ?? 'online') === 'online') {
+                $city = strtolower($data['shipping_address']['city'] ?? '');
+                $shippingFee = (str_contains($city, 'dhaka') && !str_contains($city, 'outside')) ? 70.0 : 130.0;
+
+                $discountTotal = 0.0;
+                if (!empty($data['coupon_code'])) {
+                    $coupon = Coupon::where('code', trim($data['coupon_code']))->where('is_active', true)->first();
+                    if ($coupon && $coupon->isValid() && ($coupon->min_order_amount ?? 0) <= $subtotal) {
+                        if ($coupon->type === 'percentage') {
+                            $discountTotal = $subtotal * ($coupon->value / 100);
+                        } else {
+                            $discountTotal = (float) $coupon->value;
+                        }
+                        $discountTotal = min($discountTotal, $subtotal);
+                    }
+                }
+            } else {
+                $shippingFee = max(0, (float) ($data['shipping_fee'] ?? 0));
+                $discountTotal = max(0, (float) ($data['discount_total'] ?? 0));
+            }
+
+            $grandTotal = max(0, ($subtotal + $shippingFee) - $discountTotal);
+
+            // Create Order
+            $orderObj = Order::create([
+                'order_number'     => $orderNumber,
+                'channel'          => $data['channel'] ?? 'online',
+                'customer_id'      => $data['customer_id'] ?? null,
+                'location_id'      => $locationId,
+                'status'           => 'pending',
+                'payment_status'   => 'unpaid',
+                'subtotal'         => $subtotal,
+                'discount_total'   => $discountTotal,
+                'shipping_fee'     => $shippingFee,
+                'grand_total'      => $grandTotal,
+                'currency'         => 'BDT',
+                'guest_name'       => $data['guest_name'] ?? null,
+                'guest_phone'      => $data['guest_phone'] ?? null,
+                'guest_email'      => $data['guest_email'] ?? null,
+                'shipping_address' => $data['shipping_address'] ?? null,
+                'notes'            => $data['notes'] ?? $data['delivery_note'] ?? ($data['shipping_address']['notes'] ?? null),
+                'placed_by'        => $data['placed_by'] ?? null,
+            ]);
+
+            // Create Order Items
+            foreach ($items as $item) {
+                OrderItem::create([
+                    'order_id'           => $orderObj->id,
+                    'product_variant_id' => $item['variant']->id,
+                    'sku_snapshot'       => $item['variant']->sku,
+                    'name_snapshot'      => $item['variant']->product->name,
+                    'quantity'           => $item['quantity'],
+                    'unit_price'         => $item['unit_price'],
+                    'cost_at_sale'       => $item['cost_at_sale'],
+                    'discount'           => 0,
+                    'line_total'         => $item['line_total'],
+                ]);
+            }
+
+            // Record Initial Status
+            OrderStatusHistory::create([
+                'order_id'   => $orderObj->id,
+                'to_status'  => 'pending',
+                'changed_by' => $data['placed_by'] ?? null,
+                'note'       => 'Order placed',
+            ]);
+
+            // Create Payment Intention
+            if (isset($data['payment_method'])) {
+                Payment::create([
+                    'order_id' => $orderObj->id,
+                    'method'   => $data['payment_method'],
+                    'amount'   => $grandTotal,
+                    'status'   => 'pending',
+                ]);
+            }
+
+            return $orderObj->load(['items', 'payments', 'statusHistory']);
+        });
+
+        // Outside of transaction, send notification safely
+        try {
+            if ($order->customer_id) {
+                $customer = \App\Models\User::find($order->customer_id);
+                if ($customer) {
+                    $customer->notify(new \App\Notifications\OrderConfirmed($order));
+                }
+            } elseif ($order->guest_email) {
+                \Illuminate\Support\Facades\Notification::route('mail', $order->guest_email)
+                    ->notify(new \App\Notifications\OrderConfirmed($order));
+            }
+        } catch (\Throwable $th) {
+            \Illuminate\Support\Facades\Log::warning("Order confirmation notification failed: " . $th->getMessage());
+        }
+
+        // Trigger Meta CAPI Purchase Event
+        if ($this->capiService) {
+            try {
+                $this->capiService->sendOrderEvent($order, 'Purchase');
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Meta CAPI trigger error: " . $e->getMessage());
+            }
+        }
+
+        return $order;
+    }
+
+    /**
+     * Update order status, handling side effects like stock deduction.
+     */
+    public function updateStatus(Order $order, string $newStatus, ?int $userId = null, ?string $note = null): Order
+    {
+        if ($order->status === $newStatus) {
+            return $order;
+        }
+
+        return DB::transaction(function () use ($order, $newStatus, $userId, $note) {
+            // Lock order
+            $order = Order::where('id', $order->id)->lockForUpdate()->first();
+            $oldStatus = $order->status;
+
+            // Log history
+            OrderStatusHistory::create([
+                'order_id'    => $order->id,
+                'from_status' => $oldStatus,
+                'to_status'   => $newStatus,
+                'changed_by'  => $userId,
+                'note'        => $note,
+            ]);
+
+            $order->status = $newStatus;
+            $order->save();
+
+            // Side Effects
+            // 1. Moving from pending to any active/fulfilled status -> Deduct Stock
+            $activeStatuses = ['confirmed', 'processing', 'packed', 'shipped', 'delivered', 'completed'];
+            $cancelStatuses = ['cancelled', 'returned', 'refunded'];
+
+            if (($oldStatus === 'pending' || $oldStatus === 'on_hold') && in_array($newStatus, $activeStatuses)) {
+                $this->deductStockForOrder($order, $userId);
+            }
+
+            // 2. Cancelling a confirmed/fulfilled order -> Restore Stock
+            if (in_array($oldStatus, $activeStatuses) && in_array($newStatus, $cancelStatuses)) {
+                $this->restoreStockForOrder($order, $userId, $newStatus);
+            }
+
+            // Sync Customer Lifetime Metrics
+            $this->syncCustomerMetrics($order->customer_id);
+
+            return $order->refresh();
+        });
+    }
+
+    /**
+     * Update order details (customer info, address, shipping zone/fee, discount, items).
+     */
+    public function updateOrderDetails(Order $order, array $data, ?int $userId = null): Order
+    {
+        return DB::transaction(function () use ($order, $data, $userId) {
+            $order = Order::where('id', $order->id)->lockForUpdate()->first();
+
+            // 1. Update basic info & guest details if present
+            if (array_key_exists('guest_name', $data))  $order->guest_name  = $data['guest_name'];
+            if (array_key_exists('guest_phone', $data)) $order->guest_phone = $data['guest_phone'];
+            if (array_key_exists('guest_email', $data)) $order->guest_email = $data['guest_email'];
+            if (array_key_exists('notes', $data))       $order->notes       = $data['notes'];
+            if (array_key_exists('admin_notes', $data)) $order->admin_notes = $data['admin_notes'];
+
+            // Update associated customer record if customer_id is set
+            if ($order->customer_id && ($order->guest_name || $order->guest_phone || $order->guest_email)) {
+                $custData = array_filter([
+                    'name'  => $order->guest_name,
+                    'phone' => $order->guest_phone,
+                    'email' => $order->guest_email,
+                ]);
+                if (!empty($custData)) {
+                    \App\Models\Customer::where('id', $order->customer_id)->update($custData);
+                }
+            }
+
+            // 2. Shipping Address & Zone
+            if (isset($data['shipping_address'])) {
+                $currentAddr = $order->shipping_address ?? [];
+                $newAddr = array_merge((array)$currentAddr, (array)$data['shipping_address']);
+                $order->shipping_address = $newAddr;
+
+                // Auto-set shipping fee if zone changed and fee not explicitly passed
+                if (!isset($data['shipping_fee']) && isset($data['shipping_address']['zone'])) {
+                    $order->shipping_fee = ($data['shipping_address']['zone'] === 'outside_dhaka') ? 120.00 : 60.00;
+                }
+            }
+
+            if (isset($data['shipping_fee'])) {
+                $order->shipping_fee = (float) $data['shipping_fee'];
+            }
+
+            if (isset($data['discount_total'])) {
+                $order->discount_total = (float) $data['discount_total'];
+            }
+
+            // 3. Update items if provided
+            $activeStatuses = ['confirmed', 'processing', 'packed', 'shipped', 'delivered', 'completed'];
+            $wasActive = in_array($order->status, $activeStatuses);
+
+            if (isset($data['items']) && is_array($data['items'])) {
+                // If active order, restore previous stock before updating line items
+                if ($wasActive) {
+                    $this->restoreStockForOrder($order->fresh(['items']), $userId, 'adjustment');
+                }
+
+                $inputItemIds = array_filter(array_column($data['items'], 'id'));
+                if (!empty($inputItemIds)) {
+                    $order->items()->whereNotIn('id', $inputItemIds)->delete();
+                } else {
+                    $order->items()->delete();
+                }
+
+                $subtotal = 0;
+                foreach ($data['items'] as $itemData) {
+                    $qty = (int) $itemData['quantity'];
+                    $unitPrice = (float) ($itemData['unit_price'] ?? 0);
+                    $lineTotal = $qty * $unitPrice;
+                    $subtotal += $lineTotal;
+
+                    if (!empty($itemData['id'])) {
+                        $orderItem = OrderItem::find($itemData['id']);
+                        if ($orderItem) {
+                            $orderItem->update([
+                                'quantity'   => $qty,
+                                'unit_price' => $unitPrice,
+                                'line_total' => $lineTotal,
+                            ]);
+                        }
+                    } else if (!empty($itemData['product_variant_id'])) {
+                        $variant = ProductVariant::with('product')->find($itemData['product_variant_id']);
+                        if ($variant) {
+                            OrderItem::create([
+                                'order_id'           => $order->id,
+                                'product_variant_id' => $variant->id,
+                                'sku_snapshot'       => $variant->sku,
+                                'name_snapshot'      => $variant->product->name,
+                                'quantity'           => $qty,
+                                'unit_price'         => $unitPrice ?: $variant->effective_price,
+                                'cost_at_sale'       => $variant->effective_cost_price,
+                                'discount'           => 0,
+                                'line_total'         => $lineTotal ?: ($qty * $variant->effective_price),
+                            ]);
+                        }
+                    }
+                }
+
+                $order->subtotal = $subtotal;
+            }
+
+            // Recalculate Grand Total
+            $order->grand_total = max(0, ($order->subtotal + $order->shipping_fee) - $order->discount_total);
+            $order->save();
+
+            // Re-deduct updated stock if order is active
+            if ($wasActive && isset($data['items'])) {
+                $this->deductStockForOrder($order->fresh(['items']), $userId);
+            }
+
+            // Sync Customer Metrics
+            $this->syncCustomerMetrics($order->customer_id);
+
+            // Record Timeline Log
+            OrderStatusHistory::create([
+                'order_id'    => $order->id,
+                'from_status' => $order->status,
+                'to_status'   => $order->status,
+                'changed_by'  => $userId,
+                'note'        => 'Order details updated by admin',
+            ]);
+
+            return $order->fresh(['items', 'customer', 'payments', 'shipment', 'statusHistory']);
+        });
+    }
+
+    /**
+     * Mark an order as paid
+     */
+    public function markAsPaid(Order $order, string $method, string $transactionId, ?int $userId = null): void
+    {
+        DB::transaction(function () use ($order, $method, $transactionId, $userId) {
+            $order->update(['payment_status' => 'paid']);
+            
+            // Create or update payment record
+            $payment = $order->payments()->first();
+            if ($payment) {
+                $payment->update([
+                    'status' => 'completed',
+                    'transaction_id' => $transactionId,
+                ]);
+            } else {
+                Payment::create([
+                    'order_id' => $order->id,
+                    'method' => $method,
+                    'amount' => $order->grand_total,
+                    'status' => 'completed',
+                    'transaction_id' => $transactionId,
+                ]);
+            }
+
+            // If order was pending, confirm it since it's paid
+            if ($order->status === 'pending') {
+                $this->updateStatus($order, 'confirmed', $userId, 'Auto-confirmed via payment');
+            }
+
+            // Post Double-Entry Ledger Transaction
+            try {
+                $cashAccCode = match(strtolower($method)) {
+                    'bkash', 'nagad', 'rocket' => '1030',
+                    'card', 'bank_transfer'    => '1020',
+                    default                    => '1010',
+                };
+                $revenueAccCode = $order->channel === 'pos' ? '4020' : '4010';
+
+                $cashAccId = $this->accountingService->getAccountIdByCode($cashAccCode);
+                $revenueAccId = $this->accountingService->getAccountIdByCode($revenueAccCode);
+                $cogsAccId = $this->accountingService->getAccountIdByCode('5010');
+                $invAccId = $this->accountingService->getAccountIdByCode('1060');
+
+                // 1. Revenue Entry: Debit Cash/Mobile/Bank, Credit Revenue
+                $this->accountingService->postEntry(
+                    entryDate: now()->toDateString(),
+                    lines: [
+                        ['account_id' => $cashAccId, 'debit' => $order->grand_total, 'credit' => 0.0, 'memo' => "Payment for Order #{$order->order_number}"],
+                        ['account_id' => $revenueAccId, 'debit' => 0.0, 'credit' => $order->grand_total, 'memo' => "Revenue for Order #{$order->order_number}"],
+                    ],
+                    referenceType: Order::class,
+                    referenceId: $order->id,
+                    notes: "Order Payment Posted ({$method})",
+                    createdBy: $userId
+                );
+
+                // 2. COGS Entry: Debit COGS, Credit Finished Goods Inventory
+                $totalCogs = $order->items->sum(fn($it) => $it->quantity * ($it->cost_at_sale ?? 0));
+                if ($totalCogs > 0) {
+                    $this->accountingService->postEntry(
+                        entryDate: now()->toDateString(),
+                        lines: [
+                            ['account_id' => $cogsAccId, 'debit' => $totalCogs, 'credit' => 0.0, 'memo' => "COGS for Order #{$order->order_number}"],
+                            ['account_id' => $invAccId, 'debit' => 0.0, 'credit' => $totalCogs, 'memo' => "Inventory reduction for Order #{$order->order_number}"],
+                        ],
+                        referenceType: Order::class,
+                        referenceId: $order->id,
+                        notes: "COGS Posted for Order #{$order->order_number}",
+                        createdBy: $userId
+                    );
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error("Ledger posting error for Order #{$order->id}: {$e->getMessage()}");
+                throw $e; // Throw exception to abort transaction and avoid out-of-balance ledger states
+            }
+        });
+    }
+
+    public function deductStockForOrder(Order $order, ?int $userId): void
+    {
+        $locationId = $order->location_id ?? 1;
+        
+        foreach ($order->items as $item) {
+            if ($item->product_variant_id) {
+                $this->stockService->recordMovement(
+                    variantId:     $item->product_variant_id,
+                    locationId:    $locationId,
+                    type:          'sale_out',
+                    quantity:      $item->quantity,
+                    referenceType: 'Order',
+                    referenceId:   $order->id,
+                    notes:         "Sale out for Order {$order->order_number}",
+                    createdBy:     $userId
+                );
+            }
+        }
+    }
+
+    public function restoreStockForOrder(Order $order, ?int $userId, string $status): void
+    {
+        $locationId = $order->location_id ?? 1;
+        $type = $status === 'returned' ? 'return_in' : 'adjustment_in';
+        $notePrefix = $status === 'returned' ? 'Return in' : 'Cancellation restore';
+
+        foreach ($order->items as $item) {
+            if ($item->product_variant_id) {
+                $this->stockService->recordMovement(
+                    variantId:     $item->product_variant_id,
+                    locationId:    $locationId,
+                    type:          $type,
+                    quantity:      $item->quantity,
+                    referenceType: 'Order',
+                    referenceId:   $order->id,
+                    notes:         "{$notePrefix} for Order {$order->order_number}",
+                    createdBy:     $userId
+                );
+            }
+        }
+    }
+
+    /**
+     * Recalculate and sync customer total orders & lifetime spend KPIs.
+     */
+    public function syncCustomerMetrics(?int $customerId): void
+    {
+        if (!$customerId) return;
+        $customer = \App\Models\Customer::find($customerId);
+        if (!$customer) return;
+
+        $activeOrders = Order::where(function ($q) use ($customerId, $customer) {
+            $q->where('customer_id', $customerId);
+            if (!empty($customer->email)) $q->orWhere('guest_email', $customer->email);
+            if (!empty($customer->phone)) $q->orWhere('guest_phone', $customer->phone);
+        })->whereNotIn('status', ['cancelled', 'returned', 'refunded']);
+
+        $totalOrders = (clone $activeOrders)->count();
+        $totalSpent  = (float) (clone $activeOrders)->sum('grand_total');
+
+        $customer->update([
+            'total_orders' => $totalOrders,
+            'total_spent'  => $totalSpent,
+        ]);
+    }
+}

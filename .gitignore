@@ -1,0 +1,33 @@
+# Mirfashion UICS — Root .gitignore
+
+# Dependencies
+node_modules/
+vendor/
+
+# Build outputs
+frontend/.next/
+frontend/out/
+frontend/.env.local
+frontend/.env.production
+*.zip
+
+
+# Laravel env
+backend/.env
+backend/.env.backup
+backend/.env.production
+backend/storage/logs/*.log
+backend/bootstrap/cache/*.php
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# OS
+Thumbs.db
+
+# GitHub Actions secrets — never committed
+.secrets
