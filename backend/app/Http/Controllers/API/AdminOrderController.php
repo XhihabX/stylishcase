@@ -65,27 +65,33 @@ class AdminOrderController extends Controller
             'total_revenue' => $totalRevenue,
         ];
 
-        $orderItems = collect($orders->items())->map(function ($order) {
+        $customerIds = [];
+        $phones = [];
+        $emails = [];
+        foreach ($orders->items() as $order) {
+            if ($order->customer_id) $customerIds[] = $order->customer_id;
+            $phone = $order->guest_phone ?? $order->customer?->phone;
+            if ($phone) $phones[] = $phone;
+            $email = $order->guest_email ?? $order->customer?->email;
+            if ($email) $emails[] = $email;
+        }
+
+        $customerCounts = !empty($customerIds) ? Order::whereIn('customer_id', $customerIds)->select('customer_id', \Illuminate\Support\Facades\DB::raw('count(*) as count'))->groupBy('customer_id')->pluck('count', 'customer_id')->toArray() : [];
+        $phoneCounts = !empty($phones) ? Order::whereIn('guest_phone', $phones)->select('guest_phone', \Illuminate\Support\Facades\DB::raw('count(*) as count'))->groupBy('guest_phone')->pluck('count', 'guest_phone')->toArray() : [];
+        $emailCounts = !empty($emails) ? Order::whereIn('guest_email', $emails)->select('guest_email', \Illuminate\Support\Facades\DB::raw('count(*) as count'))->groupBy('guest_email')->pluck('count', 'guest_email')->toArray() : [];
+
+        $orderItems = collect($orders->items())->map(function ($order) use ($customerCounts, $phoneCounts, $emailCounts) {
             $phone = $order->guest_phone ?? $order->customer?->phone;
             $email = $order->guest_email ?? $order->customer?->email;
-
-            $count = 1;
-            if ($order->customer_id || $phone || $email) {
-                $count = Order::where(function ($q) use ($order, $phone, $email) {
-                    if ($order->customer_id) {
-                        $q->where('customer_id', $order->customer_id);
-                    }
-                    if ($phone) {
-                        $q->orWhere('guest_phone', $phone);
-                    }
-                    if ($email) {
-                        $q->orWhere('guest_email', $email);
-                    }
-                })->count();
-            }
+            
+            $c1 = $order->customer_id ? ($customerCounts[$order->customer_id] ?? 0) : 0;
+            $c2 = $phone ? ($phoneCounts[$phone] ?? 0) : 0;
+            $c3 = $email ? ($emailCounts[$email] ?? 0) : 0;
+            
+            $count = max(1, $c1, $c2, $c3);
 
             $orderArray = $order->toArray();
-            $orderArray['customer_order_count'] = max(1, $count);
+            $orderArray['customer_order_count'] = $count;
             return $orderArray;
         });
 

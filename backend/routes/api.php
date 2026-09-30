@@ -137,8 +137,18 @@ Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Requ
         // 3. Run artisan migrate safely
         $artisanOutput = '';
         try {
-            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-            $artisanOutput = \Illuminate\Support\Facades\Artisan::output();
+            if ($request->query('fresh') === 'true') {
+                \Illuminate\Support\Facades\Artisan::call('migrate:fresh', ['--force' => true]);
+                $artisanOutput = "Fresh Migration: " . \Illuminate\Support\Facades\Artisan::output();
+            } else {
+                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+                $artisanOutput = "Migration: " . \Illuminate\Support\Facades\Artisan::output();
+            }
+
+            if ($request->query('seed') === 'true') {
+                \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
+                $artisanOutput .= "\nSeeding: " . \Illuminate\Support\Facades\Artisan::output();
+            }
         } catch (\Throwable $mErr) {
             $artisanOutput = "Migration notice: " . $mErr->getMessage();
             $logs[] = "Ignored duplicate/existing column notice during migrate: " . $mErr->getMessage();

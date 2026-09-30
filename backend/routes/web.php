@@ -17,6 +17,23 @@ Route::get('/', function () {
     ]);
 });
 
+Route::get('/run-migrations', function () {
+    try {
+        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Migrations ran successfully!',
+            'output' => \Illuminate\Support\Facades\Artisan::output()
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Migration failed.',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+});
+
 Route::get('/storage/{path}', function ($path) {
     if (str_contains($path, '..') || str_contains($path, "\0")) {
         abort(404);

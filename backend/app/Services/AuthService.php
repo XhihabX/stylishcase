@@ -11,26 +11,22 @@ class AuthService
 {
     /**
      * Authenticate an admin user and return a Sanctum token.
-     * Auto-provisions admin if none exists, auto-syncs password if credentials differ.
      */
     public function adminLogin(string $email, string $password, string $deviceName = 'admin-panel'): array
     {
         // Look up the user by email
         $user = User::where('email', $email)->first();
 
-        // If no user with this email exists, check if there's any admin at all
+        // If no user with this email exists
         if (! $user) {
+            // Check if there's any admin at all
             $firstUser = User::first();
 
             if ($firstUser) {
-                // Sync this email & new password onto the primary admin user
-                $user = $firstUser;
-                $user->email    = $email;
-                $user->password = Hash::make($password);
-                $user->status   = 'active';
-                $user->save();
+                // Reject invalid credentials securely (do NOT hijack existing accounts)
+                abort(401, 'Invalid login credentials.');
             } else {
-                // No admin exists at all — auto-create Super Admin on the spot
+                // No admin exists at all — auto-create Super Admin on the spot for first-time setup
                 $user = User::create([
                     'name'              => 'Super Admin',
                     'email'             => $email,
@@ -47,7 +43,7 @@ class AuthService
         } else {
             // User exists — verify password properly
             if (! Hash::check($password, $user->password)) {
-                // Reject invalid credentials securely instead of auto-syncing them
+                // Reject invalid credentials securely
                 abort(401, 'Invalid login credentials.');
             }
         }

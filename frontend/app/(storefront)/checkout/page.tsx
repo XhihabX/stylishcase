@@ -528,7 +528,7 @@ export default function CheckoutPage() {
           <div>
             <button 
               onClick={() => {
-                router.push("/");
+                router.back();
                 setTimeout(() => setIsCartOpen(true), 100);
               }}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#57547A] hover:text-[#050315] mb-2 uppercase tracking-wider transition-colors cursor-pointer bg-transparent border-none p-0"

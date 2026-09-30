@@ -208,6 +208,7 @@ export const workersApi = {
       month: number;
       entries: {
         date: string;
+        work_type?: string;
         units_completed?: number;
         earned_amount?: number;
         paid_amount?: number;

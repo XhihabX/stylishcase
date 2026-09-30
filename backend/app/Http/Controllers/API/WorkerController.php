@@ -230,20 +230,15 @@ class WorkerController extends Controller
 
         $worker->load(['category', 'location']);
 
-        // Ledger entries for target month
-        $ledgerEntries = \App\Models\WorkerLedgerEntry::where('worker_id', $worker->id)
+        // Daily logs for target month
+        $dailyLogs = \App\Models\WorkerDailyLog::where('worker_id', $worker->id)
             ->whereBetween('date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
             ->get();
 
-        // Production units logged for target month
-        $dailyEntries = \App\Models\DailyProductionEntry::with('items')
-            ->where('worker_id', $worker->id)
-            ->whereBetween('entry_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
-            ->get();
-
         // Previous running balance up to start of month
-        $previousBalance = (float) (\App\Models\WorkerLedgerEntry::where('worker_id', $worker->id)
+        $previousBalance = (float) (\App\Models\WorkerDailyLog::where('worker_id', $worker->id)
             ->where('date', '<', $startOfMonth->toDateString())
+            ->orderBy('date', 'desc')
             ->orderBy('id', 'desc')
             ->value('running_balance') ?? 0.0);
 
@@ -257,29 +252,20 @@ class WorkerController extends Controller
         for ($d = 1; $d <= $daysInMonth; $d++) {
             $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $d);
 
-            // Units produced on this date
-            $dateDailyEntries = $dailyEntries->filter(fn($e) => $e->entry_date->toDateString() === $dateStr);
-            $dayUnits = 0;
-            foreach ($dateDailyEntries as $de) {
-                foreach ($de->items as $item) {
-                    $dayUnits += $item->quantity;
-                }
+            // Fetch the daily log for this date
+            $dateLog = $dailyLogs->firstWhere('date', $dateStr);
+
+            $dayUnits  = $dateLog ? (float) $dateLog->units_completed : 0;
+            $dayEarned = $dateLog ? (float) $dateLog->earned_amount : 0;
+            $dayPaid   = $dateLog ? (float) $dateLog->advance_taken : 0;
+            
+            if ($dateLog) {
+                $runningBal = (float) $dateLog->running_balance;
             }
-            $monthTotalUnits += $dayUnits;
 
-            // Ledger earned & paid on this date
-            $dateLedger = $ledgerEntries->filter(fn($le) => $le->date->toDateString() === $dateStr);
-            $dayEarned = (float) $dateLedger->where('type', 'earned')->sum('amount');
-            $dayPaid   = (float) $dateLedger->where('type', 'advance_paid')->sum('amount');
-
+            $monthTotalUnits  += $dayUnits;
             $monthTotalEarned += $dayEarned;
             $monthTotalPaid   += $dayPaid;
-
-            // Get latest running balance on this date if entries exist, else carry over runningBal
-            $lastEntryOnDate = $dateLedger->sortBy('id')->last();
-            if ($lastEntryOnDate) {
-                $runningBal = (float) $lastEntryOnDate->running_balance;
-            }
 
             $dailyBreakdown[] = [
                 'date'            => $dateStr,
@@ -292,8 +278,9 @@ class WorkerController extends Controller
         }
 
         // Current outstanding balance (latest balance up to end of target month)
-        $currentOutstandingBalance = (float) (\App\Models\WorkerLedgerEntry::where('worker_id', $worker->id)
+        $currentOutstandingBalance = (float) (\App\Models\WorkerDailyLog::where('worker_id', $worker->id)
             ->where('date', '<=', $endOfMonth->toDateString())
+            ->orderBy('date', 'desc')
             ->orderBy('id', 'desc')
             ->value('running_balance') ?? 0.0);
 
@@ -344,54 +331,38 @@ class WorkerController extends Controller
         DB::transaction(function () use ($worker, $year, $month, $data) {
             foreach ($data['entries'] as $item) {
                 $dateStr = $item['date'];
+                $unitsCompleted = max(0, floatval($item['units_completed'] ?? 0));
                 $earnedAmount = max(0, floatval($item['earned_amount'] ?? 0));
                 $paidAmount   = max(0, floatval($item['paid_amount'] ?? 0));
+                
+                $workType = $worker->salary_type === 'piece_rate' ? 'pieces' : 'days';
+                $unitRate = $worker->daily_rate ?? 0;
 
-                // Clear existing ledger entries on this specific date
-                \App\Models\WorkerLedgerEntry::where('worker_id', $worker->id)
-                    ->where('date', $dateStr)
-                    ->delete();
-
-                // Re-create earned entry if > 0
-                if ($earnedAmount > 0) {
-                    \App\Models\WorkerLedgerEntry::create([
-                        'worker_id'       => $worker->id,
-                        'date'            => $dateStr,
-                        'type'            => 'earned',
-                        'amount'          => $earnedAmount,
-                        'running_balance' => 0,
-                        'reference_type'  => 'ManualLedgerEdit',
-                        'reference_id'    => null,
-                    ]);
-                }
-
-                // Re-create advance_paid entry if > 0
-                if ($paidAmount > 0) {
-                    \App\Models\WorkerLedgerEntry::create([
-                        'worker_id'       => $worker->id,
-                        'date'            => $dateStr,
-                        'type'            => 'advance_paid',
-                        'amount'          => $paidAmount,
-                        'running_balance' => 0,
-                        'reference_type'  => 'ManualLedgerEdit',
-                        'reference_id'    => null,
-                    ]);
-                }
+                // Update or create daily log for this date
+                \App\Models\WorkerDailyLog::updateOrCreate(
+                    ['worker_id' => $worker->id, 'date' => $dateStr],
+                    [
+                        'work_type' => $workType,
+                        'units_completed' => $unitsCompleted,
+                        'unit_rate' => $unitRate,
+                        'earned_amount' => $earnedAmount,
+                        'advance_taken' => $paidAmount,
+                        'running_balance' => 0 // calculated next
+                    ]
+                );
             }
 
             // Recalculate running balances chronologically for all entries of this worker
-            $allEntries = \App\Models\WorkerLedgerEntry::where('worker_id', $worker->id)
+            $allEntries = \App\Models\WorkerDailyLog::where('worker_id', $worker->id)
                 ->orderBy('date', 'asc')
                 ->orderBy('id', 'asc')
                 ->get();
 
             $runningBal = 0.0;
             foreach ($allEntries as $entry) {
-                if ($entry->type === 'earned') {
-                    $runningBal += (float) $entry->amount;
-                } else {
-                    $runningBal -= (float) $entry->amount;
-                }
+                $runningBal += (float) $entry->earned_amount;
+                $runningBal -= (float) $entry->advance_taken;
+                
                 $entry->update(['running_balance' => round($runningBal, 2)]);
             }
         });

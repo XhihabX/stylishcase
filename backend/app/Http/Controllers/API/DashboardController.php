@@ -194,16 +194,27 @@ class DashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status')->toArray();
 
-        $totalOrders = Order::whereBetween('created_at', [$startDate, $endDate])->count();
+        $ordersAgg = Order::whereBetween('created_at', [$startDate, $endDate])
+            ->select(
+                DB::raw('COUNT(*) as total_orders'),
+                DB::raw("SUM(CASE WHEN channel != 'pos' OR channel IS NULL THEN 1 ELSE 0 END) as online_order_count"),
+                DB::raw("SUM(CASE WHEN channel = 'pos' THEN 1 ELSE 0 END) as pos_order_count"),
+                DB::raw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders")
+            )->first();
+
+        $totalOrders = (int) ($ordersAgg->total_orders ?? 0);
+        $onlineOrderCount = (int) ($ordersAgg->online_order_count ?? 0);
+        $posOrderCount = (int) ($ordersAgg->pos_order_count ?? 0);
+        $deliveredOrders = (int) ($ordersAgg->delivered_orders ?? 0);
+
         if ($totalOrders == 0) {
             $totalOrders = Order::count();
+            $onlineOrderCount = Order::where(fn($q) => $q->whereNull('channel')->orWhere('channel', '!=', 'pos'))->count();
+            $posOrderCount = Order::where('channel', 'pos')->count();
+            $deliveredOrders = Order::where('status', 'delivered')->count();
         }
 
         $ordersToday = Order::where('created_at', '>=', $todayStart)->count();
-        $deliveredOrders = Order::where('status', 'delivered')->whereBetween('created_at', [$startDate, $endDate])->count();
-        if ($deliveredOrders == 0) {
-            $deliveredOrders = Order::where('status', 'delivered')->count();
-        }
 
         $aov = $totalOrders > 0 ? round($effectiveFilteredRevenue / $totalOrders, 2) : 0;
 
@@ -315,8 +326,8 @@ class DashboardController extends Controller
                     'online_revenue'    => (float) ($revenue->online ?? 0),
                     'pos_revenue'       => (float) ($revenue->pos ?? 0),
                     'total_revenue'     => (float) (($revenue->online ?? 0) + ($revenue->pos ?? 0)),
-                    'online_order_count'=> Order::whereBetween('created_at', [$startDate, $endDate])->where(fn($q) => $q->whereNull('channel')->orWhere('channel', '!=', 'pos'))->count(),
-                    'pos_order_count'   => Order::whereBetween('created_at', [$startDate, $endDate])->where('channel', 'pos')->count(),
+                    'online_order_count'=> $onlineOrderCount,
+                    'pos_order_count'   => $posOrderCount,
                     'total_orders'      => $totalOrders,
                     'orders_today'      => $ordersToday,
                     'delivered_orders'  => $deliveredOrders,

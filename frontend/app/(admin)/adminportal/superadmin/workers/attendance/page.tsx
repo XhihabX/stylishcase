@@ -208,37 +208,49 @@ export default function AttendancePage() {
 
                       {/* Garment Item Name Input */}
                       <td className="px-4 py-3">
-                        <input
-                          type="text"
-                          value={p.item_name}
-                          placeholder="e.g. Panjabi"
-                          onChange={e => updatePieceRow(r.worker_id, "item_name", e.target.value)}
-                          className={`${inputStyle} w-32`}
-                        />
+                        {isPieceRate ? (
+                          <input
+                            type="text"
+                            value={p.item_name}
+                            placeholder="e.g. Panjabi"
+                            onChange={e => updatePieceRow(r.worker_id, "item_name", e.target.value)}
+                            className={`${inputStyle} w-32`}
+                          />
+                        ) : (
+                          <span className="text-muted-foreground text-[10px]">N/A (Daily Rate)</span>
+                        )}
                       </td>
 
                       {/* Piece Count Input */}
                       <td className="px-4 py-3 text-center">
-                        <input
-                          type="number"
-                          step="1"
-                          placeholder="0"
-                          value={p.piece_count}
-                          onChange={e => updatePieceRow(r.worker_id, "piece_count", e.target.value)}
-                          className={`${inputStyle} w-20 text-center font-bold font-mono text-indigo-400`}
-                        />
+                        {isPieceRate ? (
+                          <input
+                            type="number"
+                            step="1"
+                            placeholder="0"
+                            value={p.piece_count}
+                            onChange={e => updatePieceRow(r.worker_id, "piece_count", e.target.value)}
+                            className={`${inputStyle} w-20 text-center font-bold font-mono text-indigo-400`}
+                          />
+                        ) : (
+                          <span className="text-muted-foreground text-[10px]">-</span>
+                        )}
                       </td>
 
                       {/* Rate per Piece Input */}
                       <td className="px-4 py-3 text-right">
-                        <input
-                          type="number"
-                          step="1"
-                          placeholder="Rate e.g. 150"
-                          value={p.piece_rate}
-                          onChange={e => updatePieceRow(r.worker_id, "piece_rate", e.target.value)}
-                          className={`${inputStyle} w-24 text-right font-mono`}
-                        />
+                        {isPieceRate ? (
+                          <input
+                            type="number"
+                            step="1"
+                            placeholder="Rate e.g. 150"
+                            value={p.piece_rate}
+                            onChange={e => updatePieceRow(r.worker_id, "piece_rate", e.target.value)}
+                            className={`${inputStyle} w-24 text-right font-mono`}
+                          />
+                        ) : (
+                          <span className="text-muted-foreground text-[10px]">N/A</span>
+                        )}
                       </td>
 
                       {/* Total Earned Dynamic Calculation */}

@@ -39,14 +39,30 @@ export default function WorkerDetailClientPage() {
 
   const [rows, setRows] = useState<SpreadsheetRow[]>([]);
   const [isDirty, setIsDirty] = useState<boolean>(false);
+  const [isEditMode, setIsEditMode] = useState<boolean>(false);
+
+  // Daily Entry Form State
+  const todayStr = new Date().toISOString().split("T")[0];
+  const [entryDate, setEntryDate] = useState<string>(todayStr);
+  const [entryWorkType, setEntryWorkType] = useState<string>("pieces");
+  const [entryPieces, setEntryPieces] = useState<string>("");
+  const [entryAdvance, setEntryAdvance] = useState<string>("");
+  const [isSubmittingEntry, setIsSubmittingEntry] = useState<boolean>(false);
 
   // Sync local spreadsheet rows whenever server data loads or month changes
   useEffect(() => {
     if (data?.daily_breakdown) {
-      setRows(data.daily_breakdown.map((r) => ({ ...r, isEdited: false })));
+      setRows(data.daily_breakdown.map((r: any) => ({ ...r, isEdited: false })));
       setIsDirty(false);
     }
   }, [data]);
+
+  // Set default work type when worker data loads
+  useEffect(() => {
+    if (data?.worker?.salary_type) {
+      setEntryWorkType(data.worker.salary_type === 'piece_rate' ? 'pieces' : 'days');
+    }
+  }, [data?.worker?.salary_type]);
 
   const handlePrevMonth = () => {
     if (isDirty && !confirm("You have unsaved spreadsheet changes. Switch month without saving?")) return;
@@ -143,6 +159,48 @@ export default function WorkerDetailClientPage() {
     if (data?.daily_breakdown) {
       setRows(data.daily_breakdown.map((r) => ({ ...r, isEdited: false })));
       setIsDirty(false);
+      setIsEditMode(false);
+    }
+  };
+
+  const handleDailyEntrySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!worker) return;
+    
+    setIsSubmittingEntry(true);
+    try {
+      const units = Math.max(0, parseFloat(entryPieces) || 0);
+      const rate = Number(worker.daily_rate) || 0;
+      const advance = Math.max(0, parseFloat(entryAdvance) || 0);
+      
+      const earned = entryWorkType === 'pieces' ? units * rate : (units > 0 ? units * rate : 0);
+
+      const d = new Date(entryDate);
+      await updateLedgerMutation.mutateAsync({
+        workerId,
+        payload: {
+          year: d.getFullYear(),
+          month: d.getMonth() + 1,
+          entries: [
+            {
+              date: entryDate,
+              work_type: entryWorkType,
+              units_completed: units,
+              earned_amount: earned,
+              paid_amount: advance,
+            }
+          ]
+        },
+      });
+
+      setEntryPieces("");
+      setEntryAdvance("");
+      alert("Daily entry successfully logged!");
+      // The mutation onSuccess will refetch the query, which updates the ledger via the useEffect
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Failed to log daily entry.");
+    } finally {
+      setIsSubmittingEntry(false);
     }
   };
 
@@ -310,17 +368,23 @@ export default function WorkerDetailClientPage() {
         <div className="p-4 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-indigo-400" /> Interactive Monthly Ledger Spreadsheet
+              <Calendar className="h-4 w-4 text-indigo-400" /> Monthly Ledger Spreadsheet
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">Edit daily units, earned bills, or advances inline — running balances recalculate live</p>
+            <p className="text-xs text-slate-400 mt-0.5">View daily units, earned bills, or advances inline</p>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsEditMode(!isEditMode)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${isEditMode ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg' : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'}`}
+            >
+              {isEditMode ? "Exit Edit Mode" : "Edit Ledger"}
+            </button>
             {isDirty && (
-              <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20 animate-pulse">
-                ● {editedCount} unsaved edit(s)
+              <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1.5 rounded-lg border border-amber-500/20 animate-pulse">
+                ● {editedCount} unsaved
               </span>
             )}
-            <span className="text-xs font-mono font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-lg border border-white/10">
+            <span className="text-xs font-mono font-bold text-slate-400 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/10 hidden sm:block">
               {data?.days_in_month || 30} Days
             </span>
           </div>
@@ -380,40 +444,58 @@ export default function WorkerDetailClientPage() {
 
                       {/* Signature Dark Glass Editable Units Cell */}
                       <td className="px-3 py-1.5 border-r border-white/5">
-                        <input
-                          type="number"
-                          min="0"
-                          value={row.units_completed || ""}
-                          placeholder="0"
-                          onChange={(e) => handleCellChange(row.date, "units_completed", e.target.value)}
-                          className="w-full bg-black/40 border border-white/10 hover:border-emerald-500/50 focus:border-emerald-400 focus:bg-black/80 rounded-lg px-2.5 py-1.5 text-center font-mono font-bold text-xs text-emerald-400 focus:outline-none transition-all shadow-inner"
-                        />
+                        {isEditMode ? (
+                          <input
+                            type="number"
+                            min="0"
+                            value={row.units_completed || ""}
+                            placeholder="0"
+                            onChange={(e) => handleCellChange(row.date, "units_completed", e.target.value)}
+                            className="w-full bg-black/40 border border-white/10 hover:border-emerald-500/50 focus:border-emerald-400 focus:bg-black/80 rounded-lg px-2.5 py-1.5 text-center font-mono font-bold text-xs text-emerald-400 focus:outline-none transition-all shadow-inner"
+                          />
+                        ) : (
+                          <div className="px-2.5 py-1.5 text-center font-mono font-bold text-xs text-emerald-400">
+                            {row.units_completed || 0}
+                          </div>
+                        )}
                       </td>
 
                       {/* Signature Dark Glass Editable Earned Bill Cell */}
                       <td className="px-3 py-1.5 border-r border-white/5">
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={row.earned_amount || ""}
-                          placeholder="0.00"
-                          onChange={(e) => handleCellChange(row.date, "earned_amount", e.target.value)}
-                          className="w-full bg-black/40 border border-white/10 hover:border-white/30 focus:border-indigo-400 focus:bg-black/80 rounded-lg px-2.5 py-1.5 text-right font-mono font-bold text-xs text-white focus:outline-none transition-all shadow-inner"
-                        />
+                        {isEditMode ? (
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={row.earned_amount || ""}
+                            placeholder="0.00"
+                            onChange={(e) => handleCellChange(row.date, "earned_amount", e.target.value)}
+                            className="w-full bg-black/40 border border-white/10 hover:border-white/30 focus:border-indigo-400 focus:bg-black/80 rounded-lg px-2.5 py-1.5 text-right font-mono font-bold text-xs text-white focus:outline-none transition-all shadow-inner"
+                          />
+                        ) : (
+                          <div className="px-2.5 py-1.5 text-right font-mono font-bold text-xs text-white">
+                            {formatCurrency(row.earned_amount)}
+                          </div>
+                        )}
                       </td>
 
                       {/* Signature Dark Glass Editable Paid Advance Cell */}
                       <td className="px-3 py-1.5 border-r border-white/5">
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={row.paid_amount || ""}
-                          placeholder="0.00"
-                          onChange={(e) => handleCellChange(row.date, "paid_amount", e.target.value)}
-                          className="w-full bg-black/40 border border-white/10 hover:border-amber-500/50 focus:border-amber-400 focus:bg-black/80 rounded-lg px-2.5 py-1.5 text-right font-mono font-bold text-xs text-amber-400 focus:outline-none transition-all shadow-inner"
-                        />
+                        {isEditMode ? (
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={row.paid_amount || ""}
+                            placeholder="0.00"
+                            onChange={(e) => handleCellChange(row.date, "paid_amount", e.target.value)}
+                            className="w-full bg-black/40 border border-white/10 hover:border-amber-500/50 focus:border-amber-400 focus:bg-black/80 rounded-lg px-2.5 py-1.5 text-right font-mono font-bold text-xs text-amber-400 focus:outline-none transition-all shadow-inner"
+                          />
+                        ) : (
+                          <div className="px-2.5 py-1.5 text-right font-mono font-bold text-xs text-amber-400">
+                            {formatCurrency(row.paid_amount)}
+                          </div>
+                        )}
                       </td>
 
                       {/* Calculated Live Running Balance */}
@@ -428,6 +510,77 @@ export default function WorkerDetailClientPage() {
           </table>
         </div>
       </div>
+
+      {/* ── Daily Entry Form System ── */}
+      <form onSubmit={handleDailyEntrySubmit} className="admin-glass-card p-6 border-t-4 border-t-emerald-500">
+        <h2 className="text-lg font-black text-white flex items-center gap-2 mb-4">
+          <Calendar className="h-5 w-5 text-emerald-400" /> Log Daily Entry
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Date</label>
+            <input
+              type="date"
+              required
+              value={entryDate}
+              onChange={(e) => setEntryDate(e.target.value)}
+              className="admin-input w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Type</label>
+            <select
+              value={entryWorkType}
+              onChange={(e) => setEntryWorkType(e.target.value)}
+              className="admin-input w-full appearance-none"
+            >
+              <option value="days">Days</option>
+              <option value="pieces">Pieces</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
+              {entryWorkType === "pieces" ? "Pieces Stitched" : "Days Worked (e.g. 1 or 0.5)"}
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              required
+              value={entryPieces}
+              onChange={(e) => setEntryPieces(e.target.value)}
+              placeholder="e.g. 15"
+              className="admin-input w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Cash Advance (৳)</label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={entryAdvance}
+              onChange={(e) => setEntryAdvance(e.target.value)}
+              placeholder="e.g. 500"
+              className="admin-input w-full"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={isSubmittingEntry}
+            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-600 transition-colors shadow-md shadow-emerald-500/20 disabled:opacity-70 disabled:cursor-not-allowed"
+          >
+            {isSubmittingEntry ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Log Entry
+          </button>
+        </div>
+        {entryPieces && (
+          <p className="mt-4 text-xs font-bold text-emerald-400 bg-emerald-500/10 inline-block px-3 py-1.5 rounded-lg border border-emerald-500/20">
+            Auto-calculated earnings: {formatCurrency(entryWorkType === 'pieces' ? (Number(entryPieces) * (Number(worker?.daily_rate) || 0)) : (Number(entryPieces) > 0 ? (Number(entryPieces) * Number(worker?.daily_rate) || 0) : 0))} 
+            (Rate: {formatCurrency(Number(worker?.daily_rate) || 0)})
+          </p>
+        )}
+      </form>
     </div>
   );
 }

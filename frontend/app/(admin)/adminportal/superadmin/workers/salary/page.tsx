@@ -74,14 +74,8 @@ export default function PayrollPage() {
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Receipt className="h-6 w-6 text-primary" /> Payroll Management
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage salaries, wages, and disbursements</p>
+          <p className="text-sm text-muted-foreground mt-1">Manage individual salaries, wages, and disbursements</p>
         </div>
-        <button
-          onClick={() => setShowGenModal(true)}
-          className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-all shadow-md"
-        >
-          <Plus className="h-4 w-4" /> Process Payroll
-        </button>
       </div>
 
       {successMsg && (

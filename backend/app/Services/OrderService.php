@@ -103,6 +103,9 @@ class OrderService
                             $discountTotal = (float) $coupon->value;
                         }
                         $discountTotal = min($discountTotal, $subtotal);
+                        
+                        // Increment coupon usage count to enforce limits
+                        $coupon->increment('usage_count');
                     }
                 }
             } else {

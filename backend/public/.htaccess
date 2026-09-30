@@ -1,4 +1,9 @@
 <IfModule mod_rewrite.c>
+    # php -- BEGIN cPanel-generated handler, do not edit
+    <IfModule mime_module>
+      AddHandler application/x-httpd-alt-php83 .php .php8 .phtml
+    </IfModule>
+    # php -- END cPanel-generated handler, do not edit
 
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
