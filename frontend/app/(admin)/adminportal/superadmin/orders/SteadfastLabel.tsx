@@ -36,6 +36,7 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
             color: #111;
             font-family: Arial, sans-serif;
             margin: 0 auto;
+            padding: 10px;
         }
         .sf-label-box p, .sf-label-box span, .sf-label-box div { margin: 0; padding: 0; box-sizing: border-box; }
 

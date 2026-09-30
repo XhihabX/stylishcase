@@ -1034,7 +1034,7 @@ export default function PosPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
           <div className="w-full max-w-sm bg-white text-black rounded-2xl p-6 shadow-2xl space-y-4 animate-fade-in font-mono text-xs">
             {/* Printable Content Container */}
-            <div id="thermal-receipt" className="space-y-3">
+            <div id="thermal-receipt" className="space-y-3 p-4">
               <div className="text-center pb-2 border-b border-dashed border-black/30">
                 <h2 className="text-base font-black uppercase tracking-wider">MIRFASHION</h2>
                 <p className="text-[10px] text-gray-600">Luxury Panjabi & Apparel</p>
