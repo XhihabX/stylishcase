@@ -75,7 +75,8 @@ export default function HomeCustomerReviews({
 
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 1024) setItemsPerPage(3);
+      if (window.innerWidth >= 1280) setItemsPerPage(4);
+      else if (window.innerWidth >= 1024) setItemsPerPage(3);
       else if (window.innerWidth >= 768) setItemsPerPage(2);
       else setItemsPerPage(1);
     };
@@ -158,7 +159,7 @@ export default function HomeCustomerReviews({
               return (
                 <div
                   key={review.id}
-                  className="w-full md:w-1/2 lg:w-1/3 shrink-0 px-2 sm:px-3 flex flex-col"
+                  className="w-full md:w-1/2 lg:w-1/3 xl:w-1/4 shrink-0 px-2 sm:px-3 flex flex-col"
                 >
                   <div className="bg-white dark:bg-[#0b1329] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between shadow-xl relative h-full w-full mx-auto">
                     <Quote className="absolute top-4 right-4 h-8 w-8 text-slate-100 dark:text-white/5 pointer-events-none" />
