@@ -1,0 +1,903 @@
+"use client";
+
+import { useOrders, useUpdateOrderStatus, useUpdateAdminNotes, useDeleteOrder } from "@/lib/hooks/useOrders";
+import { formatCurrency } from "@/lib/utils";
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { EditOrderModal } from "../orders/edit-order-modal";
+import { BdCourierModal } from "../orders/bd-courier-modal";
+import { SteadfastLabel } from "../orders/SteadfastLabel";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  ShoppingBag,
+  ShoppingCart,
+  Loader2,
+  Trash2,
+  StickyNote,
+  DollarSign,
+  Clock,
+  CheckCircle2,
+  PauseCircle,
+  AlertCircle,
+  Truck,
+  Filter,
+  X,
+  RefreshCcw,
+  FileSpreadsheet,
+  Globe,
+  Store,
+  RefreshCw,
+  Edit3,
+  RotateCcw,
+  ShieldCheck,
+  Volume2,
+  VolumeX,
+  Bell,
+} from "lucide-react";
+import type { Order } from "@/lib/api/orders";
+
+const STATUS_CONFIG: Record<string, { label: string; style: string }> = {
+  pending:    { label: "Pending",     style: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
+  processing: { label: "Processing",  style: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" },
+  confirmed:  { label: "Processing",  style: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" },
+  packed:     { label: "Processing",  style: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" },
+  on_hold:    { label: "On Hold",     style: "bg-orange-500/15 text-orange-400 border-orange-500/30 font-semibold" },
+  shipped:    { label: "Shipped",     style: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" },
+  delivered:  { label: "Delivered",   style: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
+  completed:  { label: "Delivered",   style: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
+  cancelled:  { label: "Cancelled",   style: "bg-red-500/10 text-red-400 border-red-500/20" },
+  returned:   { label: "Cancelled",   style: "bg-red-500/10 text-red-400 border-red-500/20" },
+  refunded:   { label: "Cancelled",   style: "bg-red-500/10 text-red-400 border-red-500/20" },
+};
+
+const TAB_OPTIONS = [
+  { key: "",           label: "All Orders" },
+  { key: "pending",    label: "Pending ⏳" },
+  { key: "processing", label: "Processing ⚙️" },
+  { key: "on_hold",    label: "On Hold ⏸️" },
+  { key: "shipped",    label: "Shipped 🚚" },
+  { key: "delivered",  label: "Delivered ✅" },
+  { key: "cancelled",  label: "Cancelled ❌" },
+];
+
+export default function AdminPOSHistoryPage() {
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [channelFilter] = useState<string>("pos");
+  const [search, setSearch] = useState<string>("");
+
+  // Table Scroll Slider Control Reference
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+
+  const handleScrollTable = (direction: "left" | "right") => {
+    if (tableScrollRef.current) {
+      const scrollAmount = direction === "left" ? -350 : 350;
+      tableScrollRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
+
+  // Selection & Bulk Action State
+  const [selectedOrderIds, setSelectedOrderIds] = useState<number[]>([]);
+  const [isBulkLoading, setIsBulkLoading] = useState(false);
+
+  const handleBulkBookSteadfast = async () => {
+    if (selectedOrderIds.length === 0) return;
+    setIsBulkLoading(true);
+    try {
+      const { apiClient } = await import("@/lib/api/client");
+      const res = await apiClient.post("/shipments/bulk-book-steadfast", { order_ids: selectedOrderIds });
+      alert(res.data.message || "Bulk booking completed!");
+      setSelectedOrderIds([]);
+      refetch();
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Failed to bulk book with Steadfast.");
+    } finally {
+      setIsBulkLoading(false);
+    }
+  };
+
+  const handleBulkRefreshStatus = async () => {
+    if (selectedOrderIds.length === 0) return;
+    setIsBulkLoading(true);
+    try {
+      const { apiClient } = await import("@/lib/api/client");
+      const res = await apiClient.post("/shipments/bulk-refresh-status", { order_ids: selectedOrderIds });
+      alert(res.data.message || "Status refresh completed!");
+      setSelectedOrderIds([]);
+      refetch();
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Failed to refresh shipment statuses.");
+    } finally {
+      setIsBulkLoading(false);
+    }
+  };
+  
+  const [selectedNoteOrder, setSelectedNoteOrder] = useState<Order | null>(null);
+  const [adminNoteInput, setAdminNoteInput] = useState("");
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [bookingOrderId, setBookingOrderId] = useState<number | null>(null);
+
+  // BD Courier History Modal State
+  const [courierCheckPhone, setCourierCheckPhone] = useState<string | null>(null);
+  // 3x3 Printable Shipping Label State
+  const [printableLabelOrder, setPrintableLabelOrder] = useState<Order | null>(null);
+  const [courierCheckOrderNum, setCourierCheckOrderNum] = useState<string | undefined>(undefined);
+  const [isCourierModalOpen, setIsCourierModalOpen] = useState(false);
+
+  const handleOpenCourierCheck = (phone: string | null, orderNum?: string) => {
+    setCourierCheckPhone(phone);
+    setCourierCheckOrderNum(orderNum);
+    setIsCourierModalOpen(true);
+  };
+
+  const handleBookSingleSteadfast = async (orderId: number) => {
+    setBookingOrderId(orderId);
+    try {
+      const { adminClient } = await import("@/lib/api/adminClient");
+      await adminClient.post(`/orders/${orderId}/shipment`, { courier: 'steadfast' });
+      alert("Order successfully sent to Steadfast Courier! Consignment created and status updated to Shipped.");
+      refetch();
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.message || "Failed to create Steadfast shipment.";
+      alert("Steadfast Booking Error: " + msg);
+    } finally {
+      setBookingOrderId(null);
+    }
+  };
+
+  const updateStatus = useUpdateOrderStatus();
+  const updateAdminNotes = useUpdateAdminNotes();
+  const deleteOrder = useDeleteOrder();
+
+  // ⚡ 10-Second Live Polling & New Order Detection State
+  const [knownOrderIds, setKnownOrderIds] = useState<Set<number>>(new Set());
+  const [newOrderToast, setNewOrderToast] = useState<{ id: string; total: string; name: string } | null>(null);
+  const [isMuted, setIsMuted] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const statusParam = params.get('status') || params.get('courier_status');
+    if (statusParam) {
+      setStatusFilter(statusParam);
+    }
+  }, []);
+
+  // ⚡ Live Background Polling Every 10 Seconds!
+  const { data, isLoading, isFetching, refetch } = useOrders(
+    { 
+      status: statusFilter || undefined,
+      channel: channelFilter || undefined,
+      search: search || undefined,
+    },
+    { refetchInterval: 10000 }
+  );
+
+  const orders = data?.data || [];
+  const meta = data?.meta as any;
+  const summary = meta?.summary || {};
+
+  // Web Audio API Synthesizer Dual-Tone Chime
+  const playNewOrderChime = () => {
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const ctx = new AudioContextClass();
+      
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(520, ctx.currentTime);
+      gain1.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(ctx.currentTime);
+      osc1.stop(ctx.currentTime + 0.3);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(650, ctx.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.4, ctx.currentTime + 0.1);
+      gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(ctx.currentTime + 0.1);
+      osc2.stop(ctx.currentTime + 0.5);
+    } catch (e) {
+      // Browser blocked autoplay before user click
+    }
+  };
+
+  useEffect(() => {
+    if (orders.length > 0) {
+      const currentIds = new Set(orders.map((o: Order) => o.id));
+      
+      if (knownOrderIds.size > 0) {
+        const newlyArrived = orders.filter((o: Order) => !knownOrderIds.has(o.id));
+        if (newlyArrived.length > 0) {
+          const newest = newlyArrived[0];
+          if (!isMuted) {
+            playNewOrderChime();
+          }
+          setNewOrderToast({
+            id: newest.order_number || `#${newest.id}`,
+            total: formatCurrency(newest.grand_total),
+            name: newest.customer?.name || newest.guest_name || "Online Customer",
+          });
+          setTimeout(() => setNewOrderToast(null), 8000);
+        }
+      }
+      setKnownOrderIds(currentIds);
+    }
+  }, [orders]);
+
+  const handleOpenNoteModal = (order: Order) => {
+    setSelectedNoteOrder(order);
+    setAdminNoteInput(order.admin_notes || "");
+  };
+
+  const handleSaveNote = async () => {
+    if (!selectedNoteOrder) return;
+    try {
+      await updateAdminNotes.mutateAsync({
+        id: selectedNoteOrder.id,
+        admin_notes: adminNoteInput,
+      });
+      alert("Admin note saved successfully!");
+      setSelectedNoteOrder(null);
+    } catch (err: any) {
+      alert(err.response?.data?.message || err.message || "Failed to save admin note");
+    }
+  };
+
+  const handleQuickStatusChange = async (orderId: number, newStatus: string) => {
+    try {
+      await updateStatus.mutateAsync({
+        id: orderId,
+        payload: { status: newStatus, note: `Status updated via Admin Table to ${newStatus}` },
+      });
+      alert(`Order status updated to ${newStatus}`);
+    } catch (e: any) {
+      alert(e.response?.data?.message || e.message || "Failed to update status");
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
+      {/* ── Glass Header Bar ── */}
+      <div className="admin-glass-header flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 border border-indigo-400/30 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+            <ShoppingBag className="h-6 w-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+              POS Sales History
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-medium">
+              Track and manage all in-store POS transactions
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {/* Live Polling Indicator */}
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            Live 10s Auto-Sync
+          </div>
+
+          {/* Audio Chime Mute/Unmute Toggle */}
+          <button
+            onClick={() => setIsMuted(!isMuted)}
+            className="admin-btn-secondary p-2.5"
+            title={isMuted ? "Unmute Order Chime" : "Mute Order Chime"}
+          >
+            {isMuted ? <VolumeX className="h-4 w-4 text-slate-400" /> : <Volume2 className="h-4 w-4 text-emerald-400 animate-pulse" />}
+          </button>
+
+          {/* Manual Refresh Button */}
+          <button
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="admin-btn-secondary flex items-center gap-2"
+            title="Force Refresh Orders"
+          >
+            <RefreshCw className={`h-4 w-4 text-indigo-400 ${isFetching ? "animate-spin" : ""}`} />
+            <span className="hidden sm:inline font-bold">Refresh</span>
+          </button>
+
+          <Link
+            href="/adminportal/superadmin/orders/returns"
+            className="admin-btn-secondary"
+          >
+            <RotateCcw className="h-4 w-4 text-purple-400" /> Returns & Refunds
+          </Link>
+        </div>
+      </div>
+
+      {/* 🔔 New Order Arrival Toast Alert */}
+      {newOrderToast && (
+        <div className="fixed top-6 right-6 z-50 flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-5 py-4 text-white shadow-2xl backdrop-blur-xl animate-in slide-in-from-top duration-300">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <Bell className="h-5 w-5 animate-bounce" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black uppercase text-emerald-400">🔔 New Order Received!</span>
+              <span className="font-mono text-xs font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">{newOrderToast.id}</span>
+            </div>
+            <p className="text-xs text-slate-300 mt-0.5">
+              <strong className="text-white">{newOrderToast.name}</strong> • Amount: <span className="font-mono text-emerald-300 font-bold">{newOrderToast.total}</span>
+            </p>
+          </div>
+          <button onClick={() => setNewOrderToast(null)} className="ml-2 text-slate-400 hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+      
+      {/* Executive KPI Stats Strip (Responsive Grid) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">Total Sales Revenue</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight truncate">
+              {formatCurrency(summary.total_revenue || 0)}
+            </div>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium block mt-1 truncate">Live paid sales volume</span>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">Total Orders</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+              <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="text-lg sm:text-2xl font-black text-foreground font-mono tracking-tight truncate">
+              {summary.all ?? orders.length}
+            </div>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium block mt-1 truncate">All pipeline orders</span>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">On Hold Orders</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+              <PauseCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="text-lg sm:text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tracking-tight truncate">
+              {summary.on_hold ?? 0}
+            </div>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium block mt-1 truncate">Awaiting customer verification</span>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider truncate">In Processing</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+              <RefreshCcw className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="text-lg sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono tracking-tight truncate">
+              {summary.processing ?? 0}
+            </div>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium block mt-1 truncate">In packing & dispatch stage</span>
+          </div>
+        </div>
+      </div>
+
+      {/* International Status Tabs Header Bar */}
+      <div className="bg-card border border-border/80 p-2 rounded-2xl flex items-center gap-2 overflow-x-auto scrollbar-none shadow-sm">
+        {TAB_OPTIONS.map((tab) => {
+          const isActive = statusFilter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setStatusFilter(tab.key)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                isActive
+                  ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold shadow-lg shadow-indigo-500/25 border border-indigo-400/30"
+                  : "bg-accent/40 text-muted-foreground hover:bg-accent hover:text-foreground border border-border/50"
+              }`}
+            >
+              {tab.label}
+              {summary[tab.key || "all"] !== undefined && (
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  isActive ? "bg-white/20 text-white" : "bg-accent text-muted-foreground"
+                }`}>
+                  {summary[tab.key || "all"]}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Filters & Search */}
+      <div className="admin-glass-card p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input 
+            type="text" 
+            placeholder="Search order #, customer, phone..." 
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="admin-input w-full pl-10 pr-9" 
+          />
+          {search && (
+            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          {/* Reset Filters */}
+          {(statusFilter || search) && (
+            <button
+              onClick={() => { setStatusFilter(''); setSearch(''); }}
+              className="admin-btn-secondary py-2"
+            >
+              Reset Filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Bulk Action Bar */}
+      {selectedOrderIds.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-primary/10 border border-primary/30 p-3.5 rounded-2xl animate-fade-in shadow-lg">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-bold text-foreground bg-primary/20 px-3 py-1 rounded-full border border-primary/30">
+              {selectedOrderIds.length} Order(s) Selected
+            </span>
+            <span className="text-xs text-muted-foreground hidden sm:inline">Choose a Steadfast bulk action:</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              disabled={isBulkLoading}
+              onClick={handleBulkBookSteadfast}
+              className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-extrabold hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
+            >
+              {isBulkLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Truck className="h-3.5 w-3.5" />}
+              Book with Steadfast
+            </button>
+            <button
+              disabled={isBulkLoading}
+              onClick={handleBulkRefreshStatus}
+              className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-cyan-600 text-white text-xs font-extrabold hover:bg-cyan-500 transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
+            >
+              {isBulkLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              Refresh Status
+            </button>
+            <button
+              onClick={() => setSelectedOrderIds([])}
+              className="px-3 py-2 rounded-xl bg-accent text-xs font-medium hover:bg-accent/80 text-muted-foreground"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Orders Table */}
+      <div className="admin-glass-card overflow-hidden">
+        {/* Table Header & Laptop Slider Controls Bar */}
+        <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.02] px-5 py-3 text-xs font-bold text-slate-300">
+          <span className="flex items-center gap-2">
+            <ShoppingBag className="h-4 w-4 text-indigo-400" />
+            Order List Data Grid
+            <span className="text-[10px] font-normal text-slate-400 font-mono">({orders.length} orders)</span>
+          </span>
+
+          {/* Laptop Screen Slider Controls */}
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">Laptop Slider:</span>
+            <button
+              onClick={() => handleScrollTable("left")}
+              className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/10 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1 transition-all"
+              title="Slide Table Left"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" /> Left
+            </button>
+            <button
+              onClick={() => handleScrollTable("right")}
+              className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/10 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1 transition-all"
+              title="Slide Table Right"
+            >
+              Right <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div ref={tableScrollRef} className="overflow-x-auto scroll-smooth">
+          <table className="w-full min-w-[1350px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <th className="px-4 py-3.5 w-10">
+                  <input
+                    type="checkbox"
+                    checked={orders.length > 0 && selectedOrderIds.length === orders.length}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedOrderIds(orders.map((o: Order) => o.id));
+                      } else {
+                        setSelectedOrderIds([]);
+                      }
+                    }}
+                    className="rounded border-white/20 text-indigo-500 focus:ring-indigo-500 h-4 w-4 bg-white/[0.04] cursor-pointer"
+                  />
+                </th>
+                <th className="px-5 py-3.5">Order Details</th>
+                <th className="px-5 py-3.5">Customer</th>
+                <th className="px-5 py-3.5">Items</th>
+                <th className="px-5 py-3.5">Total & Payment</th>
+                <th className="px-5 py-3.5">Status & Action</th>
+                <th className="px-5 py-3.5">Admin Note</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.04]">
+              {isLoading ? (
+                [...Array(6)].map((_, i) => (
+                  <tr key={i}><td colSpan={7} className="px-5 py-4"><div className="h-10 rounded-xl bg-muted/30 animate-pulse" /></td></tr>
+                ))
+              ) : orders.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-5 py-20 text-center">
+                    <ShoppingBag className="h-12 w-12 text-primary/30 mx-auto mb-3" />
+                    <p className="text-foreground font-semibold">No orders matching criteria.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Try clearing filters or search keywords.</p>
+                  </td>
+                </tr>
+              ) : (
+                orders.map((order: Order) => {
+                  const statusConf = STATUS_CONFIG[order.status] || { label: order.status, style: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20" };
+                  
+                  return (
+                    <tr key={order.id} className="hover:bg-accent/20 transition-colors group">
+                      {/* Checkbox Selection */}
+                      <td className="px-4 py-4">
+                        <input
+                          type="checkbox"
+                          checked={selectedOrderIds.includes(order.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedOrderIds([...selectedOrderIds, order.id]);
+                            } else {
+                              setSelectedOrderIds(selectedOrderIds.filter(id => id !== order.id));
+                            }
+                          }}
+                          className="rounded border-border text-primary focus:ring-primary h-4 w-4 bg-background cursor-pointer"
+                        />
+                      </td>
+
+                      {/* Order Number & Date */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <Link href={`/adminportal/superadmin/orders/${order.id}`} className="font-bold text-foreground text-base hover:text-primary hover:underline">
+                            {order.order_number}
+                          </Link>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                            order.channel === 'pos' 
+                              ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' 
+                              : 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+                          }`}>
+                            {order.channel === 'pos' ? <span className="flex items-center gap-1"><Store className="h-2.5 w-2.5" /> POS</span> : <span className="flex items-center gap-1"><Globe className="h-2.5 w-2.5" /> Web</span>}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(order.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                        </p>
+                      </td>
+
+                      {/* Customer Info */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-semibold text-foreground">{order.customer?.name || order.guest_name || "Guest Customer"}</p>
+                          {(order.customer_order_count === undefined || order.customer_order_count <= 1) ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                              New
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                              {order.customer_order_count} Orders
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">{order.customer?.phone || order.guest_phone || order.customer?.email || order.guest_email || "No contact"}</p>
+                        <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                          <button
+                            onClick={() => handleOpenCourierCheck(order.customer?.phone || order.guest_phone || (order.shipping_address as any)?.phone || null, order.order_number)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-300 bg-cyan-500/15 hover:bg-cyan-500/25 px-2 py-0.5 rounded-lg border border-cyan-500/30 transition-all shadow-sm"
+                            title="Check Multi-Courier Delivery History & AI Risk across Pathao, Steadfast, RedX"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" /> Check Courier History
+                          </button>
+                        </div>
+                        {order.notes && (
+                          <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-amber-300 bg-amber-500/15 px-2.5 py-1 rounded-lg border border-amber-500/30 max-w-[220px]" title={order.notes}>
+                            <span className="shrink-0">📝</span>
+                            <span className="truncate">{order.notes}</span>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Items */}
+                      <td className="px-5 py-4">
+                        <span className="px-2.5 py-1 rounded-lg bg-accent/40 text-foreground text-xs font-semibold border border-border">
+                          {order.items?.length || 0} {order.items?.length === 1 ? 'item' : 'items'}
+                        </span>
+                        {order.items && order.items.length > 0 && (
+                          <p className="text-[11px] text-muted-foreground truncate max-w-[180px] mt-1">
+                            {order.items[0]?.name_snapshot} {order.items.length > 1 ? `+${order.items.length - 1} more` : ''}
+                          </p>
+                        )}
+                      </td>
+
+                      {/* Total & Payment */}
+                      <td className="px-5 py-4">
+                        <p className="font-bold text-foreground text-base">{formatCurrency(order.grand_total)}</p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
+                            order.payment_status === 'paid' 
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' 
+                              : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                          }`}>
+                            {order.payment_status}
+                          </span>
+                          {order.payments?.[0]?.method && (
+                            <span className="text-[11px] text-muted-foreground uppercase font-medium">
+                              ({order.payments[0].method})
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Interactive Quick Status Update & Courier Dispatch Button */}
+                      <td className="px-5 py-4">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                          <select
+                            value={order.status}
+                            onChange={(e) => handleQuickStatusChange(order.id, e.target.value)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none cursor-pointer transition-all ${statusConf.style}`}
+                          >
+                            <option value="pending" className="bg-neutral-900 text-amber-400">⏳ Pending</option>
+                            <option value="processing" className="bg-neutral-900 text-indigo-400">⚙️ Processing</option>
+                            <option value="on_hold" className="bg-neutral-900 text-orange-400">⏸️ On Hold</option>
+                            <option value="shipped" className="bg-neutral-900 text-cyan-400">🚚 Shipped</option>
+                            <option value="delivered" className="bg-neutral-900 text-emerald-400">✅ Delivered</option>
+                            <option value="cancelled" className="bg-neutral-900 text-red-400">❌ Cancelled</option>
+                          </select>
+
+                          {/* Responsive Courier Dispatch Button */}
+                          {order.shipment ? (
+                            <div className="flex flex-col gap-1 items-start">
+                              <a
+                                href={`https://steadfast.com.bd/t/${(order.shipment as any).tracking_code || (order.shipment as any).tracking_number}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-2 py-1 rounded-lg border border-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
+                                title="Track on Steadfast"
+                              >
+                                <Truck className="w-3 h-3" />
+                                <span className="font-mono">{(order.shipment as any).tracking_code || (order.shipment as any).tracking_number}</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => setPrintableLabelOrder(order)}
+                                className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 text-[10px] font-extrabold flex items-center gap-1 shadow-sm"
+                                title="Print Steadfast 3x3 Shipping Label"
+                              >
+                                🖨️ Print 3x3 Label
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              {/* Desktop View Button */}
+                              <button
+                                onClick={() => handleBookSingleSteadfast(order.id)}
+                                disabled={bookingOrderId === order.id}
+                                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all shadow-sm disabled:opacity-50"
+                                title="Send order to Steadfast Courier"
+                              >
+                                {bookingOrderId === order.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Truck className="w-3.5 h-3.5" />}
+                                Send to Courier 🚚
+                              </button>
+
+                              {/* Mobile View Icon Button */}
+                              <button
+                                onClick={() => handleBookSingleSteadfast(order.id)}
+                                disabled={bookingOrderId === order.id}
+                                className="sm:hidden inline-flex items-center p-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all shadow-sm disabled:opacity-50"
+                                title="Send to Steadfast Courier"
+                              >
+                                {bookingOrderId === order.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Truck className="w-4 h-4" />}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Admin Note Column */}
+                      <td className="px-5 py-4">
+                        <button
+                          onClick={() => handleOpenNoteModal(order)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-all ${
+                            order.admin_notes 
+                              ? "bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25"
+                              : "bg-accent/30 text-muted-foreground border-border hover:bg-accent hover:text-foreground"
+                          }`}
+                        >
+                          <StickyNote className="h-3.5 w-3.5" />
+                          {order.admin_notes ? (
+                            <span className="truncate max-w-[120px] font-semibold">{order.admin_notes}</span>
+                          ) : (
+                            <span>+ Note</span>
+                          )}
+                        </button>
+                      </td>
+
+                      {/* Action Links */}
+                      <td className="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          onClick={() => setEditingOrder(order)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 hover:bg-amber-500/20 transition-all"
+                          title="Edit Order Details"
+                        >
+                          <Edit3 className="h-3 w-3" /> Edit
+                        </button>
+                        <Link 
+                          href={`/adminportal/superadmin/orders/${order.id}`} 
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-all"
+                        >
+                          Manage <ChevronRight className="h-3 w-3" />
+                        </Link>
+                        <button
+                          onClick={() => { if (confirm(`Delete order ${order.order_number}?`)) deleteOrder.mutate(order.id); }}
+                          className="inline-flex items-center p-1.5 rounded-xl text-xs text-red-400/80 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all"
+                          title="Delete Order"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Interactive Admin Note Modal */}
+      {selectedNoteOrder && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-neutral-900 border border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2">
+                <StickyNote className="h-5 w-5 text-amber-400" />
+                <h3 className="font-bold text-lg text-foreground">
+                  Admin Internal Note
+                </h3>
+              </div>
+              <button 
+                onClick={() => setSelectedNoteOrder(null)}
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">
+                Order: <span className="font-bold text-foreground">{selectedNoteOrder.order_number}</span> ({selectedNoteOrder.customer?.name || selectedNoteOrder.guest_name})
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Internal notes are private and visible only to store managers and admins.
+              </p>
+            </div>
+
+            <textarea
+              value={adminNoteInput}
+              onChange={(e) => setAdminNoteInput(e.target.value)}
+              placeholder="e.g. Customer called requesting delivery delay until Friday. Verified payment via bKash."
+              className="w-full h-32 rounded-xl border border-border bg-input/80 p-3.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+            />
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                onClick={() => setSelectedNoteOrder(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground bg-accent/40 border border-border"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveNote}
+                disabled={updateAdminNotes.isPending}
+                className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-500/20 disabled:opacity-50"
+              >
+                {updateAdminNotes.isPending ? "Saving..." : "Save Admin Note"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Order Details Modal */}
+      <EditOrderModal
+        order={editingOrder}
+        isOpen={!!editingOrder}
+        onClose={() => setEditingOrder(null)}
+      />
+
+      {/* BD Courier History & Risk Analysis Modal */}
+      <BdCourierModal
+        phone={courierCheckPhone}
+        orderNumber={courierCheckOrderNum}
+        isOpen={isCourierModalOpen}
+        onClose={() => setIsCourierModalOpen(false)}
+      />
+
+      {/* ── 🖨️ STEADFAST 3" x 3" PRINTABLE SHIPPING LABEL MODAL ── */}
+      {printableLabelOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
+          <div className="bg-card border border-border rounded-3xl p-6 shadow-2xl max-w-md w-full flex flex-col items-center gap-4">
+            <div className="flex items-center justify-between w-full border-b border-border pb-3">
+              <h3 className="text-sm font-black text-foreground flex items-center gap-2">
+                🖨️ Steadfast 3" x 3" Shipping Label
+              </h3>
+              <button
+                onClick={() => setPrintableLabelOrder(null)}
+                className="p-1 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Exact Steadfast 3x3 Label */}
+            <div className="w-[300px] h-[300px] flex items-center justify-center bg-white rounded-lg shadow-inner overflow-hidden select-none print:w-full print:h-full print:p-0 print:rounded-none print:shadow-none print:border-none print:overflow-visible">
+                <SteadfastLabel printableLabelOrder={printableLabelOrder} />
+            </div>
+
+            {/* Action Bar */}
+            <div className="flex items-center gap-3 w-full justify-end pt-2">
+              <button
+                onClick={() => setPrintableLabelOrder(null)}
+                className="px-4 py-2 rounded-xl bg-accent text-foreground font-bold text-xs hover:bg-accent/80"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/25"
+              >
+                🖨️ Print 3" x 3" Label Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
