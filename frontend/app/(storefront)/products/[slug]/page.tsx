@@ -3,16 +3,17 @@ import ClientPage from "./client-page";
 import { apiClient } from "@/lib/api/client";
 
 export async function generateMetadata(
-  { params }: { params: { slug: string } },
+  { params }: { params: Promise<{ slug: string }> },
   parent: ResolvingMetadata
 ): Promise<Metadata> {
+  const resolvedParams = await params;
   let title = "Product - Mir Fashion";
   let description = "View our exclusive product details.";
   let images: string[] = [];
   let price = "";
   
   try {
-    const { data } = await apiClient.get(`/storefront/products/${params.slug}`);
+    const { data } = await apiClient.get(`/storefront/products/${resolvedParams.slug}`);
     if (data?.data) {
       const product = data.data;
       title = product.name ? `${product.name} - Mir Fashion` : title;
