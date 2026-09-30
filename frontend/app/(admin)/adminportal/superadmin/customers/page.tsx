@@ -407,6 +407,39 @@ export default function CustomersPage() {
                 )}
               </div>
 
+              {/* Order History */}
+              <div className="mt-4 border border-white/10 rounded-xl overflow-hidden bg-slate-950">
+                <div className="bg-white/5 px-3 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-white/10">
+                  Transaction History
+                </div>
+                <div className="max-h-40 overflow-y-auto">
+                  {selectedCustomer.orders?.length > 0 ? (
+                    <ul className="divide-y divide-white/5">
+                      {selectedCustomer.orders.map((order: any) => (
+                        <li key={order.id} className="p-3 flex justify-between items-center hover:bg-white/[0.02]">
+                          <div>
+                            <p className="text-xs font-bold text-white hover:underline cursor-pointer">
+                              {order.order_number}
+                            </p>
+                            <p className="text-[10px] text-slate-500 mt-0.5">
+                              {new Date(order.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs font-bold text-emerald-400">{formatCurrency(order.grand_total)}</p>
+                            <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-sm mt-1 inline-block ${order.channel === 'pos' ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/20 text-sky-400'}`}>
+                              {order.channel === 'pos' ? 'POS' : 'Web'}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-slate-500 p-4 text-center">No orders found.</p>
+                  )}
+                </div>
+              </div>
+
               <div className="pt-3 flex flex-col gap-2">
                 <button
                   onClick={() => setShowBlockModal(selectedCustomer)}
@@ -420,10 +453,7 @@ export default function CustomersPage() {
                 </button>
                 
                 <div className="flex gap-2">
-                  <button onClick={() => setSelectedCustomer(null)} className="flex-1 rounded-xl border border-white/10 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/5 transition-colors text-center">Close</button>
-                  <Link href={`/adminportal/superadmin/orders?search=${selectedCustomer.phone || selectedCustomer.email}`} className="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition-colors text-center">
-                    View Orders
-                  </Link>
+                  <button onClick={() => setSelectedCustomer(null)} className="flex-1 rounded-xl border border-white/10 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/5 transition-colors text-center bg-white/5">Close Window</button>
                 </div>
               </div>
             </div>

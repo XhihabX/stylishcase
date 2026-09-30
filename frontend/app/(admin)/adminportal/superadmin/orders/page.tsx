@@ -451,38 +451,10 @@ export default function AdminOrdersPage() {
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          {/* Channel Tab Toggle */}
-          <div className="flex bg-[#1E1C2E] p-1 rounded-xl border border-white/10">
-            <button
-              onClick={() => setChannelFilter("online")}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                channelFilter === "online" ? "bg-[#6366F1] text-white shadow-sm" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              E-Commerce
-            </button>
-            <button
-              onClick={() => setChannelFilter("pos")}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                channelFilter === "pos" ? "bg-[#6366F1] text-white shadow-sm" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              POS Terminal
-            </button>
-            <button
-              onClick={() => setChannelFilter("")}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                channelFilter === "" ? "bg-[#6366F1] text-white shadow-sm" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              All
-            </button>
-          </div>
-
           {/* Reset Filters */}
-          {(statusFilter || channelFilter || search) && (
+          {(statusFilter || search) && (
             <button
-              onClick={() => { setStatusFilter(''); setChannelFilter(''); setSearch(''); }}
+              onClick={() => { setStatusFilter(''); setSearch(''); }}
               className="admin-btn-secondary py-2"
             >
               Reset Filters

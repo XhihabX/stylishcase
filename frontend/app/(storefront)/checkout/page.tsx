@@ -49,12 +49,6 @@ const checkoutSchema = z.object({
   destination: z.enum(["inside_dhaka", "outside_dhaka"]),
   payment_method: z.enum(["cod", "pay_now"]),
   notes: z.string().optional(),
-  agree_terms: z.literal(true, {
-    errorMap: () => ({ message: "You must accept the Terms of Service to proceed." }),
-  }),
-  agree_privacy: z.literal(true, {
-    errorMap: () => ({ message: "You must accept the Privacy Policy to proceed." }),
-  }),
 });
 
 type CheckoutForm = z.infer<typeof checkoutSchema>;
@@ -159,8 +153,6 @@ export default function CheckoutPage() {
       payment_method: "cod",
       email: "",
       notes: "",
-      agree_terms: true,
-      agree_privacy: true,
     },
   });
 
@@ -956,38 +948,7 @@ export default function CheckoutPage() {
                 )}
               </button>
 
-              {/* Mandatory Checkboxes */}
-              <div className="space-y-2 pt-2 border-t border-[#C7C2F5]/60 text-xs">
-                <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    {...register("agree_terms")}
-                    className="mt-0.5 rounded border-[#C7C2F5] text-[#050315] focus:ring-0 cursor-pointer"
-                  />
-                  <span className="text-[#57547A]">
-                    I agree to the{" "}
-                    <Link href="/terms" target="_blank" className="underline font-bold text-[#050315]">
-                      Terms of Service
-                    </Link>
-                  </span>
-                </label>
-                {errors.agree_terms && <p className="text-xs font-semibold text-rose-500">{errors.agree_terms.message}</p>}
 
-                <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    {...register("agree_privacy")}
-                    className="mt-0.5 rounded border-[#C7C2F5] text-[#050315] focus:ring-0 cursor-pointer"
-                  />
-                  <span className="text-[#57547A]">
-                    I agree to the{" "}
-                    <Link href="/privacy" target="_blank" className="underline font-bold text-[#050315]">
-                      Privacy Policy
-                    </Link>
-                  </span>
-                </label>
-                {errors.agree_privacy && <p className="text-xs font-semibold text-rose-500">{errors.agree_privacy.message}</p>}
-              </div>
 
               {/* Bottom Trust Badge */}
               <div className="text-center pt-2 text-[11px] text-[#57547A] font-medium space-y-1 border-t border-[#C7C2F5]/60">

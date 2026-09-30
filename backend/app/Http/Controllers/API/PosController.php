@@ -140,10 +140,6 @@ class PosController extends Controller
             $order->payment_status = 'paid';
             $order->save();
 
-            // Update expected balance if cash
-            if ($data['payment_method'] === 'cash') {
-                $session->increment('closing_balance_expected', $order->grand_total);
-            }
 
             DB::commit();
 
@@ -160,10 +156,7 @@ class PosController extends Controller
 
     public function processReturn(Request $request): JsonResponse
     {
-        $session = CashRegisterSession::where('opened_by', $request->user()->id)->where('status', 'open')->first();
-        if (!$session) {
-            return response()->json(['success' => false, 'message' => 'You must open a register session first.'], 403);
-        }
+        // Session check removed since POS is always open
 
         $data = $request->validate([
             'order_id'            => ['required', 'exists:orders,id'],
@@ -185,7 +178,7 @@ class PosController extends Controller
                 // Return to stock
                 app(\App\Services\ProductStockService::class)->adjustStock(
                     $orderItem->product_variant_id,
-                    $session->location_id,
+                    1, // Default main location
                     $returnedItem['qty'],
                     'stock_in',
                     "POS Return for Order #{$order->id}"
@@ -195,8 +188,6 @@ class PosController extends Controller
             // Update order status to returned
             $this->orderService->updateStatus($order, 'returned', $request->user()->id, 'POS Return processed');
 
-            // Adjust session expected balance (if cash refund)
-            $session->decrement('closing_balance_expected', $data['refund_amount']);
 
             // Create a negative payment record for refund
             $order->payments()->create([
