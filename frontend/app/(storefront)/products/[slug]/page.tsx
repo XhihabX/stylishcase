@@ -1,5 +1,54 @@
+import type { Metadata, ResolvingMetadata } from "next";
 import ClientPage from "./client-page";
 import { apiClient } from "@/lib/api/client";
+
+export async function generateMetadata(
+  { params }: { params: { slug: string } },
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  let title = "Product - Mir Fashion";
+  let description = "View our exclusive product details.";
+  let images: string[] = [];
+  let price = "";
+  
+  try {
+    const { data } = await apiClient.get(`/storefront/products/${params.slug}`);
+    if (data?.data) {
+      const product = data.data;
+      title = product.name ? `${product.name} - Mir Fashion` : title;
+      description = product.description 
+        ? product.description.replace(/<[^>]+>/g, '').substring(0, 160) 
+        : description;
+      
+      const finalPrice = product.discount_price || product.base_price;
+      price = finalPrice ? finalPrice.toString() : "";
+      
+      if (product.images && product.images.length > 0) {
+        images = product.images.map((img: any) => img.url);
+      }
+    }
+  } catch (e) {
+    // Silently fall back to default metadata if API fails
+  }
+
+  const previousImages = (await parent).openGraph?.images || [];
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: [...images, ...previousImages],
+    },
+    other: {
+      "product:price:amount": price,
+      "product:price:currency": "BDT",
+      "product:availability": "in stock",
+    },
+  };
+}
 
 export async function generateStaticParams() {
   let slugs: string[] = [];
