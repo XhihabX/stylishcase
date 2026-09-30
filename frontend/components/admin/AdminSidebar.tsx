@@ -99,6 +99,12 @@ const NAV_GROUPS: NavGroup[] = [
         badge: "POS",
       },
       {
+        label: "POS Sales History",
+        href: "/adminportal/superadmin/pos-history/",
+        icon: Receipt,
+        permission: "pos.access",
+      },
+      {
         label: "Coupons & Discounts",
         href: "/adminportal/superadmin/marketing/coupons/",
         icon: Tag,
