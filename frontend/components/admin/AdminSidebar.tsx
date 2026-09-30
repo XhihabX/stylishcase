@@ -75,6 +75,12 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "workers.view",
       },
       {
+        label: "Daily Entry (Attendance)",
+        href: "/adminportal/superadmin/workers/attendance/",
+        icon: CalendarDays,
+        permission: "workers.view",
+      },
+      {
         label: "Production",
         href: "/adminportal/superadmin/production/",
         icon: Cog,
