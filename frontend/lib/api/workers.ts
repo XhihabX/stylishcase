@@ -27,10 +27,24 @@ export interface Worker {
 export interface DailyLedgerBreakdown {
   date: string;
   day_number: number;
+  product_id?: number | null;
+  product_name?: string | null;
+  work_type?: string;
+  unit_rate?: number;
   units_completed: number;
   earned_amount: number;
   paid_amount: number;
   running_balance: number;
+  entries?: {
+    id: number;
+    product_id?: number | null;
+    product_name?: string | null;
+    work_type?: string;
+    unit_rate: number;
+    units_completed: number;
+    earned_amount: number;
+    advance_taken: number;
+  }[];
 }
 
 export interface WorkerMonthlyLedgerData {
@@ -198,6 +212,29 @@ export const workersApi = {
     const { data } = await apiClient.get("/attendance/summary", {
       params: { date, location_id: locationId },
     });
+    return data.data;
+  },
+
+  logDailyEntry: async (
+    workerId: number,
+    payload: {
+      date: string;
+      product_id?: number | null;
+      product_variant_id?: number | null;
+      product_name?: string | null;
+      work_type?: string;
+      unit_rate: number;
+      units_completed?: number;
+      earned_amount?: number;
+      advance_taken?: number;
+      update_worker_default_rate?: boolean;
+      notes?: string;
+    }
+  ): Promise<WorkerMonthlyLedgerData> => {
+    const { data } = await apiClient.post<ApiResponse<WorkerMonthlyLedgerData>>(
+      `/workers/${workerId}/daily-log`,
+      payload
+    );
     return data.data;
   },
 

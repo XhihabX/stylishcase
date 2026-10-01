@@ -23,6 +23,7 @@ import {
 import { useCreateProduct, useProductCategories } from "@/lib/hooks/useProducts";
 import type { Product } from "@/lib/api/products";
 import { useRouter } from "next/navigation";
+import { compressImageFile } from "@/lib/utils";
 
 export default function NewProductClientPage() {
   const router = useRouter();
@@ -47,6 +48,9 @@ export default function NewProductClientPage() {
     is_pos_active: boolean;
     is_ecom_active: boolean;
     description: string;
+    size_guide: string;
+    meta_title: string;
+    meta_description: string;
   }>({
     name: "",
     category_id: undefined,
@@ -62,6 +66,9 @@ export default function NewProductClientPage() {
     is_pos_active: true,
     is_ecom_active: true,
     description: "",
+    size_guide: "",
+    meta_title: "",
+    meta_description: "",
   });
 
   // Media Studio 1:1 Square Images state
@@ -302,6 +309,9 @@ export default function NewProductClientPage() {
     if (form.tax_class) formData.append("tax_class", form.tax_class);
     formData.append("status", form.status);
     if (form.description) formData.append("description", form.description);
+    if (form.size_guide) formData.append("size_guide", form.size_guide);
+    if (form.meta_title) formData.append("meta_title", form.meta_title);
+    if (form.meta_description) formData.append("meta_description", form.meta_description);
 
     // Variants payload with Color Image Mapping
     if (productType === "variant" && variants.length > 0) {
@@ -336,10 +346,11 @@ export default function NewProductClientPage() {
       );
     }
 
-    // Images upload
-    images.forEach((imgObj) => {
-      formData.append("images[]", imgObj.file);
-    });
+    // Images upload with automatic canvas compression
+    for (const imgObj of images) {
+      const compressed = await compressImageFile(imgObj.file);
+      formData.append("images[]", compressed);
+    }
 
     try {
       await createProduct.mutateAsync(formData);

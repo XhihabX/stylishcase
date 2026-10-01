@@ -87,6 +87,22 @@ export default function ProductsPage() {
     }
   };
 
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    const count = selectedIds.length;
+    if (confirm(`Move ${count} selected product(s) to the Recycle Bin?`)) {
+      try {
+        for (const id of selectedIds) {
+          await deleteProduct.mutateAsync(id);
+        }
+        setSelectedIds([]);
+        alert(`${count} product(s) moved to Recycle Bin!`);
+      } catch (err: any) {
+        alert(err.response?.data?.message || err.message || "Failed to delete selected products");
+      }
+    }
+  };
+
   const resetFilters = () => {
     setSearch("");
     setSelectedCategory("");
@@ -162,6 +178,14 @@ export default function ProductsPage() {
             className="admin-btn-secondary"
           >
             <Layers className="h-4 w-4 text-blue-400" /> Inventory Ledger
+          </Link>
+
+          <Link
+            href="/adminportal/superadmin/recycle-bin/"
+            className="admin-btn-secondary border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+            title="View Soft-Deleted Products & Resources"
+          >
+            <Trash2 className="h-4 w-4 text-rose-400" /> Recycle Bin
           </Link>
 
           {hasPermission("products.manage") && (
@@ -317,12 +341,21 @@ export default function ProductsPage() {
             </button>
             <button
               type="button"
-              disabled={bulkUpdateStatus.isPending}
+              disabled={bulkUpdateStatus.isPending || deleteProduct.isPending}
               onClick={() => handleBulkStatusChange("inactive")}
               className="px-3.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-extrabold transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50"
             >
               {bulkUpdateStatus.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
               Deactivate Selected
+            </button>
+            <button
+              type="button"
+              disabled={bulkUpdateStatus.isPending || deleteProduct.isPending}
+              onClick={handleBulkDelete}
+              className="px-3.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-extrabold transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+            >
+              {deleteProduct.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              Move Selected to Recycle Bin
             </button>
             <button
               type="button"
@@ -391,7 +424,7 @@ export default function ProductsPage() {
 
                       {/* Media Image Thumbnail */}
                       <td className="px-5 py-3.5">
-                        <Link href={`/adminportal/superadmin/products/${p.id}`} className="h-11 w-11 rounded-xl overflow-hidden bg-accent/50 border border-white/10 flex items-center justify-center shrink-0 hover:border-indigo-500/50 hover:scale-105 transition-all block">
+                        <Link href={`/adminportal/superadmin/products/edit?id=${p.id}`} className="h-11 w-11 rounded-xl overflow-hidden bg-accent/50 border border-white/10 flex items-center justify-center shrink-0 hover:border-indigo-500/50 hover:scale-105 transition-all block">
                           {imgUrl ? (
                             <img src={imgUrl} alt={p.name} className="h-full w-full object-cover" />
                           ) : (
@@ -403,7 +436,7 @@ export default function ProductsPage() {
                       {/* Details */}
                       <td className="px-5 py-3.5 max-w-[200px]">
                         <div className="flex items-center gap-1.5">
-                          <Link href={`/adminportal/superadmin/products/${p.id}`} className="font-bold text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate max-w-[140px]" title={`Edit ${p.name}`}>
+                          <Link href={`/adminportal/superadmin/products/edit?id=${p.id}`} className="font-bold text-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate max-w-[140px]" title={`Edit ${p.name}`}>
                             {p.name}
                           </Link>
                           <button
@@ -476,44 +509,52 @@ export default function ProductsPage() {
                       {/* Status */}
                       <td className="px-5 py-3.5 text-center">
                         {hasPermission("products.manage") ? (
-                          <div className="flex flex-col gap-1 items-center">
-                            <button
-                              onClick={() => {
-                                updateProduct.mutate({ id: p.id, payload: { is_pos_active: !p.is_pos_active } as any });
-                              }}
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
-                                p.is_pos_active
-                                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
-                                  : "bg-rose-500/10 text-rose-600 border-rose-500/30"
-                              }`}
-                            >
-                              POS: {p.is_pos_active ? "ON" : "OFF"}
-                            </button>
-                            <button
-                              onClick={() => {
-                                updateProduct.mutate({ id: p.id, payload: { is_ecom_active: !p.is_ecom_active } as any });
-                              }}
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
-                                p.is_ecom_active
-                                  ? "bg-blue-500/10 text-blue-600 border-blue-500/30"
-                                  : "bg-rose-500/10 text-rose-600 border-rose-500/30"
-                              }`}
-                            >
-                              WEB: {p.is_ecom_active ? "ON" : "OFF"}
-                            </button>
-                          </div>
+                          <select
+                            value={
+                              p.status === "inactive" || (!p.is_pos_active && !p.is_ecom_active)
+                                ? "inactive"
+                                : p.is_pos_active && p.is_ecom_active
+                                ? "both"
+                                : p.is_ecom_active
+                                ? "ecom_only"
+                                : "pos_only"
+                            }
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val === "both") {
+                                updateProduct.mutate({ id: p.id, payload: { status: "active", is_pos_active: true, is_ecom_active: true } as any });
+                              } else if (val === "ecom_only") {
+                                updateProduct.mutate({ id: p.id, payload: { status: "active", is_pos_active: false, is_ecom_active: true } as any });
+                              } else if (val === "pos_only") {
+                                updateProduct.mutate({ id: p.id, payload: { status: "active", is_pos_active: true, is_ecom_active: false } as any });
+                              } else if (val === "inactive") {
+                                updateProduct.mutate({ id: p.id, payload: { status: "inactive", is_pos_active: false, is_ecom_active: false } as any });
+                              }
+                            }}
+                            className="text-[11px] font-bold rounded-lg border border-border bg-input px-2 py-1 focus:ring-1 focus:ring-primary outline-none"
+                          >
+                            <option value="both">● Both Active (POS + Web)</option>
+                            <option value="ecom_only">● E-Commerce Only</option>
+                            <option value="pos_only">● POS Terminal Only</option>
+                            <option value="inactive">○ Disabled / Inactive</option>
+                          </select>
                         ) : (
-                          <div className="flex flex-col gap-1 text-[10px] font-bold">
-                            <span className={p.is_pos_active ? "text-emerald-500" : "text-rose-500"}>POS: {p.is_pos_active ? "ON" : "OFF"}</span>
-                            <span className={p.is_ecom_active ? "text-blue-500" : "text-rose-500"}>WEB: {p.is_ecom_active ? "ON" : "OFF"}</span>
-                          </div>
+                          <span className="text-[11px] font-bold">
+                            {p.is_pos_active && p.is_ecom_active
+                              ? "Both Active"
+                              : p.is_ecom_active
+                              ? "E-Com Only"
+                              : p.is_pos_active
+                              ? "POS Only"
+                              : "Disabled"}
+                          </span>
                         )}
                       </td>
 
                       {/* Actions */}
                       <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
                         <Link
-                          href={`/adminportal/superadmin/products/${p.id}`}
+                          href={`/adminportal/superadmin/products/edit?id=${p.id}`}
                           className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all"
                           title="Edit Product Details & Variants"
                         >
@@ -534,9 +575,14 @@ export default function ProductsPage() {
                               <Copy className="h-3.5 w-3.5" /> Duplicate
                             </button>
                             <button
-                              onClick={() => {
-                                if (confirm("Move product to recycle bin?")) {
-                                  deleteProduct.mutate(p.id);
+                              onClick={async () => {
+                                if (confirm(`Move "${p.name}" to Recycle Bin?`)) {
+                                  try {
+                                    await deleteProduct.mutateAsync(p.id);
+                                    alert(`"${p.name}" moved to Recycle Bin!`);
+                                  } catch (err: any) {
+                                    alert(err.response?.data?.message || err.message || "Failed to delete product");
+                                  }
                                 }
                               }}
                               className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors inline-flex items-center"

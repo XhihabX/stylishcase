@@ -91,6 +91,7 @@ export function useDeleteOrder() {
     mutationFn: (id: number) => ordersApi.deleteOrder(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [ORDERS_KEY] });
+      qc.invalidateQueries({ queryKey: ["recycle-bin"] });
     },
   });
 }

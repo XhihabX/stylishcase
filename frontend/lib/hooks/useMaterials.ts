@@ -71,7 +71,10 @@ export function useDeleteMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => materialsApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [MATERIALS_KEY] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [MATERIALS_KEY] });
+      qc.invalidateQueries({ queryKey: ["recycle-bin"] });
+    },
   });
 }
 

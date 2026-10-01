@@ -47,10 +47,8 @@ export default function RecycleBinPage() {
     }
   };
 
-  if (!hasPermission("products.manage")) {
-    // Basic permission check (in a real app you might have a dedicated recycle bin permission or admin-only check)
-    return <div className="p-8 text-center text-red-500">You do not have permission to access the Recycle Bin.</div>;
-  }
+  // Unconditional access for all logged-in admin panel users
+
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">

@@ -58,11 +58,41 @@ export function useUpdateWorker() {
   });
 }
 
+export function useLogWorkerDailyEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: {
+      workerId: number;
+      payload: {
+        date: string;
+        product_id?: number | null;
+        product_variant_id?: number | null;
+        product_name?: string | null;
+        work_type?: string;
+        unit_rate: number;
+        units_completed?: number;
+        earned_amount?: number;
+        advance_taken?: number;
+        update_worker_default_rate?: boolean;
+        notes?: string;
+      };
+    }) => workersApi.logDailyEntry(args.workerId, args.payload),
+    onSuccess: (_, variables) => {
+      qc.invalidateQueries({ queryKey: [WORKERS_KEY] });
+      qc.invalidateQueries({ queryKey: [WORKERS_KEY, "monthly-ledger", variables.workerId] });
+      qc.invalidateQueries({ queryKey: ["recycle-bin"] });
+    },
+  });
+}
+
 export function useDeleteWorker() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => workersApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [WORKERS_KEY] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [WORKERS_KEY] });
+      qc.invalidateQueries({ queryKey: ["recycle-bin"] });
+    },
   });
 }
 
@@ -239,7 +269,7 @@ export function useUpdateWorkerMonthlyLedger() {
       payload: Parameters<typeof workersApi.updateMonthlyLedger>[1];
     }) => workersApi.updateMonthlyLedger(workerId, payload),
     onSuccess: (_data, { workerId }) => {
-      qc.invalidateQueries({ queryKey: ["worker-monthly-ledger", workerId] });
+      qc.invalidateQueries({ queryKey: [WORKERS_KEY, "monthly-ledger", workerId] });
       qc.invalidateQueries({ queryKey: [WORKERS_KEY] });
     },
   });

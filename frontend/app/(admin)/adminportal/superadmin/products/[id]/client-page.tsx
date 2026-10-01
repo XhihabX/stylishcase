@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Fragment } from "react";
 import { useProduct, useUpdateProduct, useUploadProductImage, useDeleteProductImage, useProductCategories } from "@/lib/hooks/useProducts";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, compressImageFile, getImageUrl } from "@/lib/utils";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -22,11 +22,13 @@ import {
 } from "lucide-react";
 import { useProductOutputHistory } from "@/lib/hooks/useProduction";
 import type { ProductOutputBatch } from "@/lib/api/production";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 export default function ProductDetailPage() {
   const params = useParams();
-  const productId = Number(params.id);
+  const searchParams = useSearchParams();
+  const rawId = params?.id || searchParams?.get("id");
+  const productId = Number(rawId || 1);
   const router = useRouter();
 
   const { data: product, isLoading } = useProduct(productId);
@@ -121,6 +123,9 @@ export default function ProductDetailPage() {
         is_pos_active: product.is_pos_active ?? true,
         is_ecom_active: product.is_ecom_active ?? true,
         description: product.description || "",
+        size_guide: product.size_guide || "",
+        meta_title: product.meta_title || "",
+        meta_description: product.meta_description || "",
         brand: product.brand || "",
         initial_stock: product.variants?.[0]?.stocks ? product.variants[0].stocks.reduce((acc: number, s: any) => acc + s.quantity, 0) : 0,
         barcode: product.variants?.[0]?.barcode || "",
@@ -168,13 +173,14 @@ export default function ProductDetailPage() {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       try {
+        const compressedFile = await compressImageFile(e.target.files[0]);
         await uploadImage.mutateAsync({
           productId,
-          file: e.target.files[0],
+          file: compressedFile,
           isPrimary: (product?.images?.length || 0) === 0,
         });
       } catch (err: any) {
-        alert("Failed to upload image.");
+        alert(err?.response?.data?.message || "Failed to upload image.");
       }
     }
   };
@@ -315,6 +321,9 @@ export default function ProductDetailPage() {
       is_pos_active: form.is_pos_active,
       is_ecom_active: form.is_ecom_active,
       description: form.description || null,
+      size_guide: form.size_guide || null,
+      meta_title: form.meta_title || null,
+      meta_description: form.meta_description || null,
       variants: productType === "simple"
         ? [
             {
@@ -514,7 +523,7 @@ export default function ProductDetailPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 {product.images.map((img, idx) => (
                   <div key={img.id} className="group relative aspect-square rounded-xl overflow-hidden border border-white/[0.1] bg-black/40">
-                    <img src={img.url} alt="Product Image" className="w-full h-full object-cover" />
+                    <img src={getImageUrl(img.url)} alt="Product Image" className="w-full h-full object-cover" />
                     {img.is_primary && (
                       <span className="absolute top-2 left-2 bg-cyan-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-cyan-400">
                         Primary Cover
@@ -961,6 +970,64 @@ export default function ProductDetailPage() {
                 value={form.sku_prefix || ""}
                 onChange={(e) => setForm({ ...form, sku_prefix: e.target.value })}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2 text-sm text-foreground font-mono focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+          </div>
+
+          {/* STEP 5: Product Description & Size Guide (Bangla Supported) */}
+          <div className="admin-card p-5 space-y-4">
+            <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+              <Tag className="h-4 w-4 text-emerald-400" /> Description & Size Guide (Bangla Supported)
+            </h2>
+
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Full Product Description (বাংলা / English)</label>
+              <textarea
+                rows={5}
+                placeholder="বাংলায় বা ইংরেজিতে পণ্যের বিস্তারিত বিবরণ লিখুন..."
+                value={form.description || ""}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-cyan-500 font-sans"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Size Guide & Measurement Chart (সাইজ গাইড)</label>
+              <textarea
+                rows={4}
+                placeholder="যেমন: Size 40: Chest 42, Length 40 | Size 42: Chest 44, Length 42..."
+                value={form.size_guide || ""}
+                onChange={(e) => setForm({ ...form, size_guide: e.target.value })}
+                className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-cyan-500 font-sans"
+              />
+            </div>
+          </div>
+
+          {/* STEP 6: Search Engine Optimization (SEO Metadata) */}
+          <div className="admin-card p-5 space-y-4">
+            <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+              <Tag className="h-4 w-4 text-purple-400" /> Search Engine Optimization (SEO Metadata)
+            </h2>
+
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Meta Title (SEO শিরোনাম)</label>
+              <input
+                type="text"
+                placeholder="Google সার্চ রেজাল্টে দেখানোর জন্য কাস্টম শিরোনাম..."
+                value={form.meta_title || ""}
+                onChange={(e) => setForm({ ...form, meta_title: e.target.value })}
+                className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2 text-sm text-foreground focus:outline-none focus:border-cyan-500 font-sans"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Meta Description (SEO বিবরণ)</label>
+              <textarea
+                rows={3}
+                placeholder="Google সার্চের নিচে ছোট সংক্ষেপ বা বিবরণ..."
+                value={form.meta_description || ""}
+                onChange={(e) => setForm({ ...form, meta_description: e.target.value })}
+                className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-cyan-500 font-sans"
               />
             </div>
           </div>

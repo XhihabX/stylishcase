@@ -36,8 +36,16 @@ export function useRestoreItem() {
     mutationFn: (args: { type: string; id: number }) => recycleBinApi.restore(args.type, args.id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["recycle-bin"] });
-      // Invalidate everything else just in case to refresh counts, though it's expensive
-      // We'll let the user refresh or navigate away
+      qc.invalidateQueries({ queryKey: ["workers"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["product-categories"] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["materials"] });
+      qc.invalidateQueries({ queryKey: ["material-categories"] });
+      qc.invalidateQueries({ queryKey: ["work-orders"] });
+      qc.invalidateQueries({ queryKey: ["expenses"] });
+      qc.invalidateQueries({ queryKey: ["suppliers"] });
+      qc.invalidateQueries({ queryKey: ["purchase-orders"] });
     },
   });
 }
@@ -46,6 +54,18 @@ export function useForceDeleteItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (args: { type: string; id: number }) => recycleBinApi.forceDelete(args.type, args.id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["recycle-bin"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["recycle-bin"] });
+      qc.invalidateQueries({ queryKey: ["workers"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["product-categories"] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["materials"] });
+      qc.invalidateQueries({ queryKey: ["material-categories"] });
+      qc.invalidateQueries({ queryKey: ["work-orders"] });
+      qc.invalidateQueries({ queryKey: ["expenses"] });
+      qc.invalidateQueries({ queryKey: ["suppliers"] });
+      qc.invalidateQueries({ queryKey: ["purchase-orders"] });
+    },
   });
 }

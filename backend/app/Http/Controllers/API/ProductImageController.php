@@ -14,11 +14,13 @@ class ProductImageController extends Controller
     public function store(Request $request, Product $product): JsonResponse
     {
         $request->validate([
-            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:512'],
+            'image' => ['required', 'file', 'mimes:jpeg,png,jpg,webp,heic,avif', 'max:10240'],
             'is_primary' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer'],
         ], [
-            'image.max' => 'The product image must be compressed to 512KB or less for fast storefront loading.'
+            'image.uploaded' => 'The image failed to upload. The file may exceed your server upload limit or be corrupted. Please compress or select another photo.',
+            'image.max' => 'The product image must be 10MB or less.',
+            'image.mimes' => 'The product image must be a valid image file (JPEG, PNG, WEBP, AVIF, HEIC).',
         ]);
 
         $file = $request->file('image');

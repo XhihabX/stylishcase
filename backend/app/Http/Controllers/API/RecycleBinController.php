@@ -93,7 +93,12 @@ class RecycleBinController extends Controller
             return response()->json(['success' => false, 'message' => 'Item not found in recycle bin'], 404);
         }
 
-        $item->restore();
+        DB::transaction(function () use ($item, $type) {
+            if ($type === 'product') {
+                $item->variants()->onlyTrashed()->restore();
+            }
+            $item->restore();
+        });
 
         return response()->json([
             'success' => true,
@@ -122,7 +127,17 @@ class RecycleBinController extends Controller
             return response()->json(['success' => false, 'message' => 'Item not found in recycle bin'], 404);
         }
 
-        $item->forceDelete();
+        DB::transaction(function () use ($item, $type) {
+            if ($type === 'product') {
+                $item->variants()->onlyTrashed()->forceDelete();
+                $item->images()->delete();
+            } elseif ($type === 'order') {
+                $item->items()->delete();
+            } elseif ($type === 'material_purchase_order') {
+                $item->items()->delete();
+            }
+            $item->forceDelete();
+        });
 
         return response()->json([
             'success' => true,

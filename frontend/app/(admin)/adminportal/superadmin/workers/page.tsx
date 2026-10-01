@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useWorkers, useCreateWorker, useUpdateWorker, useDeleteWorker, useWorkerCategories } from "@/lib/hooks/useWorkers";
+import { useWorkers, useCreateWorker, useUpdateWorker, useDeleteWorker, useWorkerCategories, useUpdateWorkerMonthlyLedger, useLogWorkerDailyEntry } from "@/lib/hooks/useWorkers";
+import { useProducts } from "@/lib/hooks/useProducts";
 import { useAuth } from "@/lib/hooks/useAuth";
 import type { Worker } from "@/lib/api/workers";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 import {
-  Plus, Search, Users, Check, X, Loader2, UserCog, CalendarDays, Receipt, Edit2, Trash2,
+  Plus, Search, Users, Check, X, Loader2, UserCog, CalendarDays, Receipt, Edit2, Trash2, Calendar, Save,
 } from "lucide-react";
 
 const WORKER_STATUS_BADGE: Record<string, string> = {
@@ -18,6 +19,7 @@ const WORKER_STATUS_BADGE: Record<string, string> = {
 
 export default function WorkersPage() {
   const [search, setSearch] = useState("");
+  const [logModalWorker, setLogModalWorker] = useState<Worker | null>(null);
   const { hasPermission } = useAuth();
   const { data: categories } = useWorkerCategories();
 
@@ -141,11 +143,12 @@ export default function WorkersPage() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <Link href="/adminportal/superadmin/workers/attendance/" className="admin-btn-secondary">
-            <CalendarDays className="h-4 w-4 text-emerald-400" /> Attendance Grid
-          </Link>
-          <Link href="/adminportal/superadmin/workers/salary/" className="admin-btn-secondary">
-            <Receipt className="h-4 w-4 text-amber-400" /> Payroll Ledger
+          <Link
+            href="/adminportal/superadmin/recycle-bin/"
+            className="admin-btn-secondary border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+            title="View Soft-Deleted Workers & Resources"
+          >
+            <Trash2 className="h-4 w-4 text-rose-400" /> Recycle Bin
           </Link>
           {hasPermission("workers.manage") && (
             <button
@@ -418,7 +421,13 @@ export default function WorkersPage() {
                           {w.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                      <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          onClick={() => setLogModalWorker(w)}
+                          className="px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 text-xs font-bold inline-flex items-center gap-1 transition-all"
+                        >
+                          <Plus className="w-3 h-3" /> Log Daily Entry
+                        </button>
                         <Link
                           href={`/adminportal/superadmin/workers/${w.id}`}
                           className="px-2 py-1 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 text-xs font-bold inline-flex items-center gap-1"
@@ -450,6 +459,244 @@ export default function WorkersPage() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* ── Quick Daily Entry Popup Modal ── */}
+      {logModalWorker && (
+        <QuickDailyLogModal
+          worker={logModalWorker}
+          onClose={() => setLogModalWorker(null)}
+          onSuccess={() => refetch()}
+        />
+      )}
+    </div>
+  );
+}
+
+function QuickDailyLogModal({
+  worker,
+  onClose,
+  onSuccess,
+}: {
+  worker: Worker;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const todayStr = new Date().toISOString().split("T")[0];
+  const [entryDate, setEntryDate] = useState<string>(todayStr);
+  const [selectedProductId, setSelectedProductId] = useState<string>("");
+  const [selectedProductName, setSelectedProductName] = useState<string>("");
+  const [entryWorkType, setEntryWorkType] = useState<string>(
+    (worker.salary_type as string) === "per_piece" || (worker.salary_type as string) === "piece_rate" ? "pieces" : "days"
+  );
+  const [entryRate, setEntryRate] = useState<string>(String(worker.daily_rate || 0));
+  const [updateDefaultRate, setUpdateDefaultRate] = useState<boolean>(false);
+  const [entryPieces, setEntryPieces] = useState<string>("");
+  const [entryAdvance, setEntryAdvance] = useState<string>("");
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const logDailyEntryMutation = useLogWorkerDailyEntry();
+  const { data: productsData } = useProducts({ per_page: 100 });
+  const productsList = productsData?.data || [];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const units = Math.max(0, parseFloat(entryPieces) || 0);
+    const rate = Math.max(0, parseFloat(entryRate) || 0);
+    const advance = Math.max(0, parseFloat(entryAdvance) || 0);
+    const earned = Math.round(units * rate * 100) / 100;
+
+    setIsSubmitting(true);
+    try {
+      await logDailyEntryMutation.mutateAsync({
+        workerId: worker.id,
+        payload: {
+          date: entryDate,
+          product_id: selectedProductId ? Number(selectedProductId) : null,
+          product_name: selectedProductName || null,
+          work_type: entryWorkType,
+          unit_rate: rate,
+          units_completed: units,
+          earned_amount: earned,
+          advance_taken: advance,
+          update_worker_default_rate: updateDefaultRate,
+        },
+      });
+      alert(`Universal daily entry logged for ${worker.name}!`);
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      alert(err?.response?.data?.message || "Failed to log daily entry.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const calculatedEarned = (Number(entryPieces) || 0) * (Number(entryRate) || 0);
+  const calculatedNet = calculatedEarned - (Number(entryAdvance) || 0);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-lg admin-glass-card p-6 border-t-4 border-t-emerald-500 shadow-2xl z-10 animate-fade-in">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+          <div>
+            <h2 className="text-lg font-black text-white flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-emerald-400" /> Log Daily Entry — {worker.name}
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5 font-medium">
+              Current Default Rate: <span className="font-mono text-emerald-400 font-bold">{formatCurrency(worker.daily_rate)}</span> | Salary Mode: {worker.salary_type || "daily"}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Product Worked On</label>
+            <select
+              value={selectedProductId}
+              onChange={(e) => {
+                const prodId = e.target.value;
+                setSelectedProductId(prodId);
+                const found = productsList.find((p: any) => String(p.id) === prodId);
+                if (found) {
+                  setSelectedProductName(found.name);
+                  if (found.base_price && parseFloat(String(found.base_price)) > 0) {
+                    setEntryRate(String(found.base_price));
+                  }
+                } else {
+                  setSelectedProductName("");
+                }
+              }}
+              className="admin-input w-full appearance-none bg-slate-900/80 text-white"
+            >
+              <option value="">-- General / No Product --</option>
+              {productsList.map((p: any) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} {p.sku ? `(${p.sku})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Entry Date</label>
+              <input
+                type="date"
+                required
+                value={entryDate}
+                onChange={(e) => setEntryDate(e.target.value)}
+                className="admin-input w-full"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Work Type</label>
+              <select
+                value={entryWorkType}
+                onChange={(e) => setEntryWorkType(e.target.value)}
+                className="admin-input w-full appearance-none"
+              >
+                <option value="pieces">Pieces Stitched (Piece-Rate)</option>
+                <option value="days">Daily Shift (Daily-Rate)</option>
+                <option value="monthly">Monthly Shift</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
+                Rate (৳)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                value={entryRate}
+                onChange={(e) => setEntryRate(e.target.value)}
+                placeholder="e.g. 50"
+                className="admin-input w-full font-mono text-emerald-400 font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
+                {entryWorkType === "pieces" ? "Pieces *" : "Days/Shifts *"}
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                value={entryPieces}
+                onChange={(e) => setEntryPieces(e.target.value)}
+                placeholder="e.g. 15 or 1"
+                className="admin-input w-full font-mono text-white font-bold"
+                autoFocus
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Cash Advance (৳)</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={entryAdvance}
+                onChange={(e) => setEntryAdvance(e.target.value)}
+                placeholder="e.g. 500"
+                className="admin-input w-full font-mono text-amber-400 font-bold"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={updateDefaultRate}
+              onChange={(e) => setUpdateDefaultRate(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500/50"
+            />
+            <span>Save as Worker Default Rate</span>
+          </label>
+
+          {entryPieces && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-emerald-300 font-mono flex items-center justify-between">
+              <span>Earned: {formatCurrency(calculatedEarned)}</span>
+              {Number(entryAdvance) > 0 && (
+                <span className="text-amber-400">Advance: -{formatCurrency(Number(entryAdvance))}</span>
+              )}
+              <span className="text-white font-black">Net: {formatCurrency(calculatedNet)}</span>
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 rounded-xl border border-white/10 text-xs font-bold text-slate-300 hover:bg-white/5"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600 flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 disabled:opacity-50"
+            >
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              Save Daily Entry
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

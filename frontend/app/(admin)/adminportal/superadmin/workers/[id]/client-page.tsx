@@ -8,7 +8,8 @@ import {
   Tag, MapPin, Package, DollarSign, Wallet, ArrowUpRight,
   Save, RotateCcw, Loader2
 } from "lucide-react";
-import { useWorkerMonthlyLedger, useUpdateWorkerMonthlyLedger } from "@/lib/hooks/useWorkers";
+import { useWorkerMonthlyLedger, useUpdateWorkerMonthlyLedger, useLogWorkerDailyEntry } from "@/lib/hooks/useWorkers";
+import { useProducts } from "@/lib/hooks/useProducts";
 import { formatCurrency } from "@/lib/utils";
 
 const MONTH_NAMES = [
@@ -19,6 +20,10 @@ const MONTH_NAMES = [
 interface SpreadsheetRow {
   date: string;
   day_number: number;
+  product_id?: number | null;
+  product_name?: string | null;
+  work_type?: string;
+  unit_rate?: number;
   units_completed: number;
   earned_amount: number;
   paid_amount: number;
@@ -36,6 +41,9 @@ export default function WorkerDetailClientPage() {
 
   const { data, isLoading } = useWorkerMonthlyLedger(workerId, year, month);
   const updateLedgerMutation = useUpdateWorkerMonthlyLedger();
+  const logDailyEntryMutation = useLogWorkerDailyEntry();
+  const { data: productsData } = useProducts({ per_page: 100 });
+  const productsList = productsData?.data || [];
 
   const [rows, setRows] = useState<SpreadsheetRow[]>([]);
   const [isDirty, setIsDirty] = useState<boolean>(false);
@@ -44,7 +52,11 @@ export default function WorkerDetailClientPage() {
   // Daily Entry Form State
   const todayStr = new Date().toISOString().split("T")[0];
   const [entryDate, setEntryDate] = useState<string>(todayStr);
+  const [selectedProductId, setSelectedProductId] = useState<string>("");
+  const [selectedProductName, setSelectedProductName] = useState<string>("");
   const [entryWorkType, setEntryWorkType] = useState<string>("pieces");
+  const [entryRate, setEntryRate] = useState<string>("");
+  const [updateDefaultRate, setUpdateDefaultRate] = useState<boolean>(false);
   const [entryPieces, setEntryPieces] = useState<string>("");
   const [entryAdvance, setEntryAdvance] = useState<string>("");
   const [isSubmittingEntry, setIsSubmittingEntry] = useState<boolean>(false);
@@ -57,12 +69,13 @@ export default function WorkerDetailClientPage() {
     }
   }, [data]);
 
-  // Set default work type when worker data loads
+  // Set default work type and default rate when worker data loads
   useEffect(() => {
-    if (data?.worker?.salary_type) {
+    if (data?.worker) {
       setEntryWorkType(data.worker.salary_type === 'piece_rate' ? 'pieces' : 'days');
+      setEntryRate(String(data.worker.daily_rate || 0));
     }
-  }, [data?.worker?.salary_type]);
+  }, [data?.worker]);
 
   const handlePrevMonth = () => {
     if (isDirty && !confirm("You have unsaved spreadsheet changes. Switch month without saving?")) return;
@@ -170,33 +183,28 @@ export default function WorkerDetailClientPage() {
     setIsSubmittingEntry(true);
     try {
       const units = Math.max(0, parseFloat(entryPieces) || 0);
-      const rate = Number(worker.daily_rate) || 0;
+      const rate = Math.max(0, parseFloat(entryRate) || 0);
       const advance = Math.max(0, parseFloat(entryAdvance) || 0);
-      
-      const earned = entryWorkType === 'pieces' ? units * rate : (units > 0 ? units * rate : 0);
+      const earned = Math.round(units * rate * 100) / 100;
 
-      const d = new Date(entryDate);
-      await updateLedgerMutation.mutateAsync({
+      await logDailyEntryMutation.mutateAsync({
         workerId,
         payload: {
-          year: d.getFullYear(),
-          month: d.getMonth() + 1,
-          entries: [
-            {
-              date: entryDate,
-              work_type: entryWorkType,
-              units_completed: units,
-              earned_amount: earned,
-              paid_amount: advance,
-            }
-          ]
-        },
+          date: entryDate,
+          product_id: selectedProductId ? Number(selectedProductId) : null,
+          product_name: selectedProductName || null,
+          work_type: entryWorkType,
+          unit_rate: rate,
+          units_completed: units,
+          earned_amount: earned,
+          advance_taken: advance,
+          update_worker_default_rate: updateDefaultRate,
+        }
       });
 
       setEntryPieces("");
       setEntryAdvance("");
-      alert("Daily entry successfully logged!");
-      // The mutation onSuccess will refetch the query, which updates the ledger via the useEffect
+      alert("Universal daily entry successfully logged!");
     } catch (err: any) {
       alert(err.response?.data?.message || "Failed to log daily entry.");
     } finally {
@@ -363,6 +371,152 @@ export default function WorkerDetailClientPage() {
         </div>
       </div>
 
+      {/* ── Daily Entry Form System (TOP OF PAGE) ── */}
+      <form onSubmit={handleDailyEntrySubmit} className="admin-glass-card p-6 border-t-4 border-t-emerald-500 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+          <h2 className="text-lg font-black text-white flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-emerald-400" /> Universal Daily Log Entry
+          </h2>
+          <span className="text-xs text-slate-400 font-medium">
+            Worker Default Rate: <strong className="text-emerald-400 font-mono">{formatCurrency(worker?.daily_rate || 0)}</strong> ({worker?.salary_type || "daily"})
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Entry Date</label>
+            <input
+              type="date"
+              required
+              value={entryDate}
+              onChange={(e) => setEntryDate(e.target.value)}
+              className="admin-input w-full"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Product Worked On</label>
+            <select
+              value={selectedProductId}
+              onChange={(e) => {
+                const prodId = e.target.value;
+                setSelectedProductId(prodId);
+                const found = productsList.find((p: any) => String(p.id) === prodId);
+                if (found) {
+                  setSelectedProductName(found.name);
+                  if (found.base_price && parseFloat(String(found.base_price)) > 0) {
+                    setEntryRate(String(found.base_price));
+                  }
+                } else {
+                  setSelectedProductName("");
+                }
+              }}
+              className="admin-input w-full appearance-none bg-slate-900/80 text-white"
+            >
+              <option value="">-- General / No Product --</option>
+              {productsList.map((p: any) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} {p.sku ? `(${p.sku})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Work Type</label>
+            <select
+              value={entryWorkType}
+              onChange={(e) => setEntryWorkType(e.target.value)}
+              className="admin-input w-full appearance-none"
+            >
+              <option value="pieces">Pieces Stitched (Piece-Rate)</option>
+              <option value="days">Daily Shift (Daily-Rate)</option>
+              <option value="monthly">Monthly Shift</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
+              Rate per {entryWorkType === "pieces" ? "Piece" : "Shift"} (৳)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              required
+              value={entryRate}
+              onChange={(e) => setEntryRate(e.target.value)}
+              placeholder="e.g. 50"
+              className="admin-input w-full font-mono text-emerald-400 font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
+              {entryWorkType === "pieces" ? "Pieces Stitched *" : "Days Worked (e.g. 1 or 0.5) *"}
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              required
+              value={entryPieces}
+              onChange={(e) => setEntryPieces(e.target.value)}
+              placeholder="e.g. 15 or 1"
+              className="admin-input w-full font-mono text-white font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Cash Advance (৳)</label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={entryAdvance}
+              onChange={(e) => setEntryAdvance(e.target.value)}
+              placeholder="e.g. 500"
+              className="admin-input w-full font-mono text-amber-400 font-bold"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-white/[0.06]">
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={updateDefaultRate}
+              onChange={(e) => setUpdateDefaultRate(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500/50"
+            />
+            <span>Save as Worker Default Rate</span>
+          </label>
+
+          <div className="flex items-center gap-3">
+            {entryPieces && (
+              <div className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-emerald-300 flex items-center gap-2 font-mono">
+                <span>Earned: {formatCurrency((Number(entryPieces) || 0) * (Number(entryRate) || 0))}</span>
+                {Number(entryAdvance) > 0 && (
+                  <span className="text-amber-400">| Advance: -{formatCurrency(Number(entryAdvance))}</span>
+                )}
+                <span className="text-white border-l border-emerald-500/30 pl-2">
+                  Net: {formatCurrency(((Number(entryPieces) || 0) * (Number(entryRate) || 0)) - (Number(entryAdvance) || 0))}
+                </span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSubmittingEntry}
+              className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/25 disabled:opacity-70 disabled:cursor-not-allowed"
+            >
+              {isSubmittingEntry ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              + Log Daily Entry
+            </button>
+          </div>
+        </div>
+      </form>
+
       {/* ── Interactive Excel Spreadsheet Table Container ── */}
       <div className="admin-glass-card overflow-hidden">
         <div className="p-4 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
@@ -396,9 +550,10 @@ export default function WorkerDetailClientPage() {
               <tr className="border-b border-border/60 bg-accent/40 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 <th className="px-4 py-3 border-r border-white/5">Day</th>
                 <th className="px-4 py-3 border-r border-white/5">Date</th>
-                <th className="px-4 py-3 text-center border-r border-white/5 min-w-[150px]">Units Completed</th>
-                <th className="px-4 py-3 text-right border-r border-white/5 min-w-[170px]">Earned Bill (৳)</th>
-                <th className="px-4 py-3 text-right border-r border-white/5 min-w-[170px]">Paid Advance (৳)</th>
+                <th className="px-4 py-3 border-r border-white/5 min-w-[150px]">Product Worked On</th>
+                <th className="px-4 py-3 text-center border-r border-white/5 min-w-[140px]">Units Completed</th>
+                <th className="px-4 py-3 text-right border-r border-white/5 min-w-[150px]">Earned Bill (৳)</th>
+                <th className="px-4 py-3 text-right border-r border-white/5 min-w-[150px]">Paid Advance (৳)</th>
                 <th className="px-4 py-3 text-right">Running Balance (৳)</th>
               </tr>
             </thead>
@@ -406,14 +561,14 @@ export default function WorkerDetailClientPage() {
               {isLoading ? (
                 [...Array(10)].map((_, i) => (
                   <tr key={i}>
-                    <td colSpan={6} className="px-5 py-3.5">
+                    <td colSpan={7} className="px-5 py-3.5">
                       <div className="h-6 rounded bg-muted/40 animate-pulse" />
                     </td>
                   </tr>
                 ))
               ) : !rows.length ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-slate-400 font-medium">
+                  <td colSpan={7} className="px-5 py-12 text-center text-slate-400 font-medium">
                     No ledger history recorded for {MONTH_NAMES[month - 1]} {year}.
                   </td>
                 </tr>
@@ -440,6 +595,18 @@ export default function WorkerDetailClientPage() {
                       {/* Date */}
                       <td className="px-4 py-2.5 font-mono text-xs text-slate-300 border-r border-white/5">
                         {row.date}
+                      </td>
+
+                      {/* Product Worked On */}
+                      <td className="px-4 py-2.5 font-sans text-xs border-r border-white/5">
+                        {row.product_name ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 font-medium text-[11px]">
+                            <Package className="h-3 w-3 text-indigo-400" />
+                            {row.product_name}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-[11px] italic">-</span>
+                        )}
                       </td>
 
                       {/* Signature Dark Glass Editable Units Cell */}
@@ -510,78 +677,6 @@ export default function WorkerDetailClientPage() {
           </table>
         </div>
       </div>
-
-      {/* ── Daily Entry Form System ── */}
-      <form onSubmit={handleDailyEntrySubmit} className="admin-glass-card p-6 border-t-4 border-t-emerald-500">
-        <h2 className="text-lg font-black text-white flex items-center gap-2 mb-4">
-          <Calendar className="h-5 w-5 text-emerald-400" /> Log Daily Entry
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-          <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Date</label>
-            <input
-              type="date"
-              required
-              value={entryDate}
-              onChange={(e) => setEntryDate(e.target.value)}
-              className="admin-input w-full"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Type</label>
-            <select
-              value={entryWorkType}
-              onChange={(e) => setEntryWorkType(e.target.value)}
-              className="admin-input w-full appearance-none"
-            >
-              <option value="days">Daily / Shift</option>
-              <option value="pieces">Piece Rate</option>
-              <option value="monthly">Monthly</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
-              {entryWorkType === "pieces" ? "Pieces Stitched" : entryWorkType === "days" ? "Days Worked (e.g. 1 or 0.5)" : "Months (e.g. 1)"}
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              required
-              value={entryPieces}
-              onChange={(e) => setEntryPieces(e.target.value)}
-              placeholder="e.g. 15"
-              className="admin-input w-full"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Cash Advance (৳)</label>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={entryAdvance}
-              onChange={(e) => setEntryAdvance(e.target.value)}
-              placeholder="e.g. 500"
-              className="admin-input w-full"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isSubmittingEntry}
-            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-600 transition-colors shadow-md shadow-emerald-500/20 disabled:opacity-70 disabled:cursor-not-allowed"
-          >
-            {isSubmittingEntry ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            Log Entry
-          </button>
-        </div>
-        {entryPieces && (
-          <p className="mt-4 text-xs font-bold text-emerald-400 bg-emerald-500/10 inline-block px-3 py-1.5 rounded-lg border border-emerald-500/20">
-            Auto-calculated earnings: {formatCurrency(entryWorkType === 'pieces' ? (Number(entryPieces) * (Number(worker?.daily_rate) || 0)) : (Number(entryPieces) > 0 ? (Number(entryPieces) * Number(worker?.daily_rate) || 0) : 0))} 
-            (Rate: {formatCurrency(Number(worker?.daily_rate) || 0)})
-          </p>
-        )}
-      </form>
     </div>
   );
 }

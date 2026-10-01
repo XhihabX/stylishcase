@@ -91,10 +91,10 @@ When updating an existing live site with new features or fixes:
 
 ### 3. Updating Database Schema / Running Migrations
 If a code update introduces new database tables or columns:
-- **Option 1 (Automatic Web Migration Endpoint)**:
+- **Option 1 (Zero-Terminal Web Migration Endpoint - Recommended)**:
   Open your web browser and visit:
-  `https://mirfashion.shop/api/v1/system/migrate?key=YOUR_SYSTEM_MIGRATE_KEY`
-  (or log in as Super Admin and visit `/api/v1/system/migrate`).
+  `https://mirfashion.shop/run-migrations`
+  (This executes `php artisan migrate --force` automatically without SSH).
 - **Option 2 (phpMyAdmin Re-import)**:
   In phpMyAdmin, import the updated `mirfashion_database.sql`.
 

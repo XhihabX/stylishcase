@@ -336,6 +336,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/workers/{worker}',                    [WorkerController::class, 'show']);
         Route::get('/workers/{worker}/monthly-ledger',     [WorkerController::class, 'monthlyLedger']);
         Route::post('/workers/{worker}/monthly-ledger',    [WorkerController::class, 'updateMonthlyLedger']);
+        Route::post('/workers/{worker}/daily-log',         [WorkerController::class, 'storeDailyLog']);
         Route::get('/workers/{worker}/attendance',         [WorkerController::class, 'attendance']);
         Route::get('/workers/{worker}/salary-records',     [WorkerController::class, 'salaryRecords']);
     });

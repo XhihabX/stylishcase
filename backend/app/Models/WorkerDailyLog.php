@@ -13,4 +13,14 @@ class WorkerDailyLog extends Model
     {
         return $this->belongsTo(Worker::class);
     }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
 }

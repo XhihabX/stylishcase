@@ -68,6 +68,10 @@ class ProductController extends Controller
             'meta_description' => ['nullable', 'string'],
             'variants'         => ['nullable'], // Array or JSON string from FormData
             'images.*'         => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,heic,avif', 'max:10240'], // Max 10MB per image
+        ], [
+            'images.*.uploaded' => 'Product image #:position failed to upload. The file may exceed your server upload limit or be corrupted.',
+            'images.*.max'      => 'Product image #:position must be 10MB or less.',
+            'images.*.mimes'    => 'Product image #:position must be a valid image file (JPEG, PNG, WEBP, AVIF, HEIC).',
         ]);
 
         $this->ensureColumnsExist();
@@ -390,12 +394,13 @@ class ProductController extends Controller
     {
         try {
             DB::transaction(function () use ($product) {
+                $product->variants()->delete();
                 $product->delete();
             });
 
             return response()->json([
                 'success' => true,
-                'message' => 'Product deleted successfully.'
+                'message' => 'Product moved to recycle bin successfully.'
             ]);
         } catch (\Throwable $e) {
             return response()->json([

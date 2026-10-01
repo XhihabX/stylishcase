@@ -82,7 +82,10 @@ export function useDeleteProduct() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => productsApi.deleteProduct(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] });
+      qc.invalidateQueries({ queryKey: ["recycle-bin"] });
+    },
   });
 }
 

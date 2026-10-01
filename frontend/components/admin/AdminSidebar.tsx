@@ -27,6 +27,7 @@ import {
   RotateCcw,
   Truck,
   Tag,
+  Trash2,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -69,15 +70,9 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "materials.view",
       },
       {
-        label: "Workers",
+        label: "Workers & Daily Entry",
         href: "/adminportal/superadmin/workers/",
         icon: Scissors,
-        permission: "workers.view",
-      },
-      {
-        label: "Daily Entry (Attendance)",
-        href: "/adminportal/superadmin/workers/attendance/",
-        icon: CalendarDays,
         permission: "workers.view",
       },
       {
@@ -146,6 +141,11 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "orders.view",
       },
       {
+        label: "Recycle Bin",
+        href: "/adminportal/superadmin/recycle-bin/",
+        icon: Trash2,
+      },
+      {
         label: "Customers",
         href: "/adminportal/superadmin/customers/",
         icon: UserCircle,
@@ -179,6 +179,11 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/adminportal/superadmin/activity-logs/",
         icon: FileText,
         permission: "activity_log.view",
+      },
+      {
+        label: "Recycle Bin",
+        href: "/adminportal/superadmin/recycle-bin/",
+        icon: Trash2,
       },
     ],
   },

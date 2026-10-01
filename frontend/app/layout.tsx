@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 const CRITICAL_CSS = `
   *,*::before,*::after{box-sizing:border-box}
   html{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4}
-  body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;background-color:#DEDCFF;color:#050315}
+  body{margin:0;font-family:'Hind Siliguri','Inter','Kalpurush','SolaimanLipi',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;background-color:#DEDCFF;color:#050315}
   img,video{max-width:100%;height:auto;display:block}
   a{color:inherit;text-decoration:inherit}
   button,input,select,textarea{font-family:inherit;font-size:100%;font-weight:inherit;line-height:inherit;color:inherit;margin:0;padding:0}
@@ -379,21 +379,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="bn-BD" suppressHydrationWarning>
       <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap"
-        />
         <meta name="theme-color" content="#DEDCFF" />
-        {/* Critical CSS — embedded directly so layout never breaks if external CSS fails */}
-        <style dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />
+        {/* Critical CSS — embedded directly so layout paints instantly */}
+        <style dangerouslySetInnerHTML={{ __html: `
+          @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap');
+          ${CRITICAL_CSS}
+        ` }} />
       </head>
       <body className="antialiased">
         <QueryProvider>

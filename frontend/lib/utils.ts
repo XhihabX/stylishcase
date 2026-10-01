@@ -152,3 +152,80 @@ export function formatApiErrorMessage(err: any): string {
   }
   return "An unexpected error occurred.";
 }
+
+/**
+ * Automatically compresses high-resolution camera images using HTML5 Canvas
+ * to prevent server upload limit errors while retaining ultra-sharp visual quality.
+ */
+export async function compressImageFile(
+  file: File,
+  maxDimension = 1800,
+  quality = 0.88
+): Promise<File> {
+  if (!file || !file.type.startsWith("image/") || file.size <= 600 * 1024) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxDimension || height > maxDimension) {
+        if (width > height) {
+          height = Math.round((height * maxDimension) / width);
+          width = maxDimension;
+        } else {
+          width = Math.round((width * maxDimension) / height);
+          height = maxDimension;
+        }
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+
+      if (!ctx) {
+        return resolve(file);
+      }
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const outputMime = canvas.toDataURL("image/webp").startsWith("data:image/webp")
+        ? "image/webp"
+        : "image/jpeg";
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            return resolve(file);
+          }
+          const extension = outputMime === "image/webp" ? ".webp" : ".jpg";
+          const newFileName = file.name.replace(/\.[^/.]+$/, "") + extension;
+          const compressedFile = new File([blob], newFileName, {
+            type: outputMime,
+            lastModified: Date.now(),
+          });
+          resolve(compressedFile);
+        },
+        outputMime,
+        quality
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+
+    img.src = url;
+  });
+}
+
