@@ -50,6 +50,8 @@ export interface Product {
   discount_price?: number | null;
   tax_class: string | null;
   status: "draft" | "active" | "inactive" | "archived";
+  is_pos_active?: boolean;
+  is_ecom_active?: boolean;
   meta_title: string | null;
   meta_description: string | null;
   size_guide?: string | null;

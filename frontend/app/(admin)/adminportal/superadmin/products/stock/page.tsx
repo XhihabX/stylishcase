@@ -139,6 +139,9 @@ function BatchMatrixStockDialog({
     };
   }, [product]);
 
+  // Flat array of all items from the matrix map
+  const currentProductItems = useMemo(() => Array.from(matrixMap.values()), [matrixMap]);
+
   // State to hold local matrix edits
   const [edits, setEdits] = useState<Record<number, number>>({});
   const [reason, setReason] = useState("Bulk Size x Color Matrix Stock Update");

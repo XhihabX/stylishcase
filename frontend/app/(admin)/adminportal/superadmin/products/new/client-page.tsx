@@ -44,6 +44,8 @@ export default function NewProductClientPage() {
     initial_stock: number;
     tax_class: string;
     status: "draft" | "active" | "inactive" | "archived";
+    is_pos_active: boolean;
+    is_ecom_active: boolean;
     description: string;
   }>({
     name: "",

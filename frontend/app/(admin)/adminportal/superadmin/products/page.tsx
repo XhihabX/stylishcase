@@ -8,6 +8,7 @@ import {
   useDeleteProduct,
   useImportProducts,
   useBulkUpdateProductStatus,
+  useDuplicateProduct,
 } from "@/lib/hooks/useProducts";
 import { productsApi } from "@/lib/api/products";
 import { useAuth } from "@/lib/hooks/useAuth";
