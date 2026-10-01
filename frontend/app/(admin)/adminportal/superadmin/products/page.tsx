@@ -475,25 +475,37 @@ export default function ProductsPage() {
                       {/* Status */}
                       <td className="px-5 py-3.5 text-center">
                         {hasPermission("products.manage") ? (
-                          <select
-                            value={p.status === "active" ? "active" : "disabled"}
-                            onChange={(e) => {
-                              const nextStatus = e.target.value === "active" ? "active" : "inactive";
-                              updateProduct.mutate({ id: p.id, payload: { status: nextStatus } as any });
-                            }}
-                            className={`rounded-xl px-2.5 py-1 text-xs font-bold transition-all border outline-none cursor-pointer ${
-                              p.status === "active"
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                                : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30"
-                            }`}
-                          >
-                            <option value="active" className="bg-background text-foreground">Active</option>
-                            <option value="disabled" className="bg-background text-foreground">Disabled</option>
-                          </select>
+                          <div className="flex flex-col gap-1 items-center">
+                            <button
+                              onClick={() => {
+                                updateProduct.mutate({ id: p.id, payload: { is_pos_active: !p.is_pos_active } as any });
+                              }}
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+                                p.is_pos_active
+                                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                                  : "bg-rose-500/10 text-rose-600 border-rose-500/30"
+                              }`}
+                            >
+                              POS: {p.is_pos_active ? "ON" : "OFF"}
+                            </button>
+                            <button
+                              onClick={() => {
+                                updateProduct.mutate({ id: p.id, payload: { is_ecom_active: !p.is_ecom_active } as any });
+                              }}
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+                                p.is_ecom_active
+                                  ? "bg-blue-500/10 text-blue-600 border-blue-500/30"
+                                  : "bg-rose-500/10 text-rose-600 border-rose-500/30"
+                              }`}
+                            >
+                              WEB: {p.is_ecom_active ? "ON" : "OFF"}
+                            </button>
+                          </div>
                         ) : (
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_COLORS[p.status]}`}>
-                            {p.status}
-                          </span>
+                          <div className="flex flex-col gap-1 text-[10px] font-bold">
+                            <span className={p.is_pos_active ? "text-emerald-500" : "text-rose-500"}>POS: {p.is_pos_active ? "ON" : "OFF"}</span>
+                            <span className={p.is_ecom_active ? "text-blue-500" : "text-rose-500"}>WEB: {p.is_ecom_active ? "ON" : "OFF"}</span>
+                          </div>
                         )}
                       </td>
 

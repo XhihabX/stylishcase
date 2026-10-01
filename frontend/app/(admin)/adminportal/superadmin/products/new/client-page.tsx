@@ -57,6 +57,8 @@ export default function NewProductClientPage() {
     initial_stock: 0,
     tax_class: "",
     status: "active",
+    is_pos_active: true,
+    is_ecom_active: true,
     description: "",
   });
 

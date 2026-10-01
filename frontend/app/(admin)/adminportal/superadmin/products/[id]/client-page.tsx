@@ -118,6 +118,8 @@ export default function ProductDetailPage() {
         sku_prefix: product.sku_prefix || "",
         tax_class: product.tax_class || "",
         status: product.status || "active",
+        is_pos_active: product.is_pos_active ?? true,
+        is_ecom_active: product.is_ecom_active ?? true,
         description: product.description || "",
         brand: product.brand || "",
         initial_stock: product.variants?.[0]?.stocks ? product.variants[0].stocks.reduce((acc: number, s: any) => acc + s.quantity, 0) : 0,
@@ -310,6 +312,8 @@ export default function ProductDetailPage() {
       discount_price: form.discount_price ? Number(form.discount_price) : null,
       cost_price: form.cost_price ? Number(form.cost_price) : null,
       status: form.status,
+      is_pos_active: form.is_pos_active,
+      is_ecom_active: form.is_ecom_active,
       description: form.description || null,
       variants: productType === "simple"
         ? [

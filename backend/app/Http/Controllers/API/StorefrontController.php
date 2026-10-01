@@ -141,7 +141,7 @@ class StorefrontController extends Controller
 
     public function products(Request $request): JsonResponse
     {
-        $query = Product::with(['category', 'images', 'variants.stocks']);
+        $query = Product::with(['category', 'images', 'variants.stocks'])->where('is_ecom_active', true);
 
         // Check if active products exist, else fetch all to guarantee storefront visibility
         $activeCount = (clone $query)->active()->count();

@@ -26,6 +26,8 @@ class Product extends Model
         'discount_price',
         'tax_class',
         'status',
+        'is_pos_active',
+        'is_ecom_active',
         'meta_title',
         'meta_description',
         'size_guide',
@@ -47,6 +49,8 @@ class Product extends Model
             'cost_price'     => 'float',
             'base_price'     => 'float',
             'discount_price' => 'float',
+            'is_pos_active'  => 'boolean',
+            'is_ecom_active' => 'boolean',
         ];
     }
 
@@ -93,6 +97,16 @@ class Product extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    public function scopePosActive($query)
+    {
+        return $query->where('is_pos_active', true);
+    }
+
+    public function scopeEcomActive($query)
+    {
+        return $query->where('is_ecom_active', true);
     }
 
     public function getActivitylogOptions(): LogOptions

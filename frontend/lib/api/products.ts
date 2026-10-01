@@ -104,7 +104,9 @@ export const productsApi = {
   },
 
   // Products
-  listProducts: async (params?: { search?: string; category_id?: number; status?: string; page?: number }): Promise<PaginatedResponse<Product>> => {
+  listProducts: async (params?: { search?: string; category_id?: number; status?: string;
+  is_pos_active?: boolean;
+  is_ecom_active?: boolean; page?: number }): Promise<PaginatedResponse<Product>> => {
     const { data } = await apiClient.get("/products", { params });
     return data;
   },

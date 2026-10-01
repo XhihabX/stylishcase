@@ -18,6 +18,8 @@ class ProductController extends Controller
             ->when($request->search, fn($q) => $q->where('name', 'like', "%{$request->search}%"))
             ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
             ->when($request->status, fn($q) => $q->where('status', $request->status))
+            ->when($request->has('is_pos_active'), fn($q) => $q->where('is_pos_active', filter_var($request->is_pos_active, FILTER_VALIDATE_BOOLEAN)))
+            ->when($request->has('is_ecom_active'), fn($q) => $q->where('is_ecom_active', filter_var($request->is_ecom_active, FILTER_VALIDATE_BOOLEAN)))
             ->orderBy('created_at', 'desc')
             ->paginate($request->per_page ?? 20);
 
@@ -58,6 +60,8 @@ class ProductController extends Controller
             'cost_price'       => ['nullable', 'numeric', 'min:0'],
             'tax_class'        => ['nullable', 'string', 'max:50'],
             'status'           => ['required', 'in:draft,active,inactive,archived'],
+            'is_pos_active'    => ['boolean'],
+            'is_ecom_active'   => ['boolean'],
             'description'      => ['nullable', 'string'],
             'size_guide'       => ['nullable', 'string'],
             'meta_title'       => ['nullable', 'string', 'max:255'],
@@ -80,6 +84,8 @@ class ProductController extends Controller
                 'cost_price' => $data['cost_price'] ?? null,
                 'tax_class' => $data['tax_class'] ?? null,
                 'status' => $data['status'],
+                'is_pos_active' => $data['is_pos_active'] ?? true,
+                'is_ecom_active' => $data['is_ecom_active'] ?? true,
                 'description' => $data['description'] ?? null,
                 'size_guide' => $data['size_guide'] ?? null,
                 'meta_title' => $data['meta_title'] ?? null,
@@ -237,6 +243,8 @@ class ProductController extends Controller
             'cost_price'       => ['nullable', 'numeric', 'min:0'],
             'tax_class'        => ['nullable', 'string', 'max:50'],
             'status'           => ['sometimes', 'required', 'in:draft,active,inactive,archived'],
+            'is_pos_active'    => ['sometimes', 'boolean'],
+            'is_ecom_active'   => ['sometimes', 'boolean'],
             'description'      => ['nullable', 'string'],
             'size_guide'       => ['nullable', 'string'],
             'meta_title'       => ['nullable', 'string', 'max:255'],
@@ -444,15 +452,23 @@ class ProductController extends Controller
         }
     }
 
-    public function toggleStatus(Product $product): JsonResponse
+    public function toggleStatus(Illuminate\Http\Request $request, Product $product): JsonResponse
     {
-        // Toggle between active and disabled (or active and inactive if disabled is not in enum, plan says "Status Toggles (Active / Disabled)" but model has draft,active,inactive,archived. Let's toggle active/inactive).
-        $product->status = $product->status === 'active' ? 'inactive' : 'active';
+        $channel = $request->input('channel');
+        
+        if ($channel === 'pos') {
+            $product->is_pos_active = !$product->is_pos_active;
+        } elseif ($channel === 'ecom') {
+            $product->is_ecom_active = !$product->is_ecom_active;
+        } else {
+            $product->status = $product->status === 'active' ? 'inactive' : 'active';
+        }
+        
         $product->save();
         
         return response()->json([
             'success' => true,
-            'message' => 'Product status updated to ' . $product->status,
+            'message' => 'Product status updated.',
             'data' => $product
         ]);
     }
