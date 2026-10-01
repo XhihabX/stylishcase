@@ -350,7 +350,7 @@ export default function WorkersPage() {
                           >
                             <option value="daily">Daily</option>
                             <option value="monthly">Monthly</option>
-                            <option value="per_piece">Per Piece</option>
+                            <option value="per_piece">Piece Rate</option>
                           </select>
                         </td>
                         <td className="px-3 py-2.5 text-center">

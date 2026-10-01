@@ -86,6 +86,22 @@ export function useDeleteProduct() {
   });
 }
 
+export function useDuplicateProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => productsApi.duplicateProduct(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] }),
+  });
+}
+
+export function useToggleProductStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => productsApi.toggleStatus(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [PRODUCTS_KEY] }),
+  });
+}
+
 export function useBulkUpdateProductStatus() {
   const qc = useQueryClient();
   return useMutation({

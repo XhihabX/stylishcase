@@ -17,6 +17,7 @@ use App\Http\Controllers\API\PermissionController;
 use App\Http\Controllers\API\ProductCategoryController;
 use App\Http\Controllers\API\PosController;
 use App\Http\Controllers\API\ProductController;
+use App\Http\Controllers\API\RecycleBinController;
 use App\Http\Controllers\API\ReportController;
 use App\Http\Controllers\API\ProductStockController;
 use App\Http\Controllers\API\ProductVariantController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\API\SupplierController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\WorkerAttendanceController;
 use App\Http\Controllers\API\WorkerController;
+use App\Http\Controllers\API\WorkerDailyLogController;
 use App\Http\Controllers\API\WorkerSalaryController;
 use App\Http\Controllers\API\WorkOrderController;
 use App\Http\Controllers\API\ReviewController;
@@ -325,6 +327,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('can:workers.view')->group(function () {
         Route::get('/worker-categories',  [WorkerController::class, 'categories']);
+        
+        // Worker Daily Logs
+        Route::get('/worker-daily-logs', [WorkerDailyLogController::class, 'index']);
+        Route::post('/worker-daily-logs', [WorkerDailyLogController::class, 'store']);
         Route::get('/workers',                             [WorkerController::class, 'index']);
         Route::get('/workers-list',                        [WorkerController::class, 'list']);
         Route::get('/workers/{worker}',                    [WorkerController::class, 'show']);
@@ -406,7 +412,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/products',              [ProductController::class, 'store']);
         Route::put('/products/{product}',     [ProductController::class, 'update']);
         Route::delete('/products/{product}',  [ProductController::class, 'destroy']);
+        Route::post('/products/{product}/duplicate', [ProductController::class, 'duplicate']);
+        Route::patch('/products/{product}/status', [ProductController::class, 'toggleStatus']);
+        Route::post('/products/{product}/stock-adjustment', [ProductController::class, 'adjustStock']);
         
+        
+        // Recycle Bin
+        Route::get('/recycle-bin', [RecycleBinController::class, 'index']);
+        Route::post('/recycle-bin/restore', [RecycleBinController::class, 'restore']);
+        Route::delete('/recycle-bin/force-delete', [RecycleBinController::class, 'forceDelete']);
+
         // Product Images
         Route::post('/products/{product}/images',               [\App\Http\Controllers\API\ProductImageController::class, 'store']);
         Route::delete('/products/{product}/images/{image}',     [\App\Http\Controllers\API\ProductImageController::class, 'destroy']);

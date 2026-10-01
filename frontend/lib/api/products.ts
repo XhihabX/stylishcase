@@ -143,6 +143,16 @@ export const productsApi = {
     return data;
   },
 
+  duplicateProduct: async (id: number) => {
+    const { data } = await apiClient.post(`/products/${id}/duplicate`);
+    return data;
+  },
+
+  toggleStatus: async (id: number) => {
+    const { data } = await apiClient.patch(`/products/${id}/status`);
+    return data;
+  },
+
   bulkUpdateStatus: async (product_ids: number[], status: string) => {
     const { data } = await apiClient.post("/products/bulk-status", { product_ids, status });
     return data;

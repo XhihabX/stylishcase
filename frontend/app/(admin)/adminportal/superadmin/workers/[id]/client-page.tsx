@@ -233,7 +233,7 @@ export default function WorkerDetailClientPage() {
               </h1>
               {worker && (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase font-mono bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-                  {worker.salary_type || "piece_rate"}
+                  {worker.salary_type === "per_piece" ? "Piece Rate" : worker.salary_type || "piece rate"}
                 </span>
               )}
             </div>
@@ -534,13 +534,14 @@ export default function WorkerDetailClientPage() {
               onChange={(e) => setEntryWorkType(e.target.value)}
               className="admin-input w-full appearance-none"
             >
-              <option value="days">Days</option>
-              <option value="pieces">Pieces</option>
+              <option value="days">Daily / Shift</option>
+              <option value="pieces">Piece Rate</option>
+              <option value="monthly">Monthly</option>
             </select>
           </div>
           <div>
             <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
-              {entryWorkType === "pieces" ? "Pieces Stitched" : "Days Worked (e.g. 1 or 0.5)"}
+              {entryWorkType === "pieces" ? "Pieces Stitched" : entryWorkType === "days" ? "Days Worked (e.g. 1 or 0.5)" : "Months (e.g. 1)"}
             </label>
             <input
               type="number"

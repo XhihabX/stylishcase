@@ -6,7 +6,9 @@ import {
   useProductMovements,
   useAdjustProductStock,
   useBulkAdjustProductStock,
+  useProducts,
 } from "@/lib/hooks/useProducts";
+import type { Product } from "@/lib/api/products";
 import { useAuth } from "@/lib/hooks/useAuth";
 import type { ProductStock } from "@/lib/api/products";
 import Link from "next/link";
@@ -93,50 +95,41 @@ function AdjustStockDialog({ stock, onClose }: { stock: ProductStock; onClose: (
 
 // International 2D Matrix (Size x Color) Batch Stock Input Dialog
 function BatchMatrixStockDialog({
-  allStock,
+  product,
   onClose,
 }: {
-  allStock: ProductStock[];
+  product: Product;
   onClose: () => void;
 }) {
   const bulkAdjust = useBulkAdjustProductStock();
 
-  // Group items by Product Name
-  const products = useMemo(() => {
-    const map = new Map<string, ProductStock[]>();
-    allStock.forEach((item) => {
-      const name = item.product_name || "Unknown Product";
-      if (!map.has(name)) map.set(name, []);
-      map.get(name)!.push(item);
-    });
-    return Array.from(map.entries());
-  }, [allStock]);
-
-  const [selectedProductName, setSelectedProductName] = useState<string>(
-    products[0]?.[0] || ""
-  );
-
-  const currentProductItems = useMemo(() => {
-    return products.find(([name]) => name === selectedProductName)?.[1] || [];
-  }, [products, selectedProductName]);
-
-  // Extract unique Colors (Rows) and Sizes (Columns)
+  // Extract unique Colors (Rows) and Sizes (Columns) from product variants
   const { colors, sizes, matrixMap } = useMemo(() => {
     const colorSet = new Set<string>();
     const sizeSet = new Set<string>();
-    const map = new Map<string, ProductStock>();
+    const map = new Map<string, any>(); // Map to store variant + stock
 
-    currentProductItems.forEach((item) => {
-      // Parse Color and Size from variant_details or SKU
-      const parts = item.variant_details
-        ? item.variant_details.split(" - ")
-        : [];
-      const size = parts[0] || "Default Size";
-      const color = parts[1] || "Default Color";
+    (product.variants || []).forEach((variant) => {
+      const size = variant.size || "Default Size";
+      const color = variant.color || "Default Color";
 
       colorSet.add(color);
       sizeSet.add(size);
-      map.set(`${color}__${size}`, item);
+      
+      const stockQty = variant.stocks && variant.stocks.length > 0 
+        ? variant.stocks[0].quantity 
+        : 0;
+        
+      const locationId = variant.stocks && variant.stocks.length > 0 
+        ? variant.stocks[0].location?.id || 1 
+        : 1;
+
+      map.set(`${color}__${size}`, {
+        product_variant_id: variant.id,
+        sku: variant.sku,
+        quantity: stockQty,
+        location_id: locationId
+      });
     });
 
     return {
@@ -144,7 +137,7 @@ function BatchMatrixStockDialog({
       sizes: Array.from(sizeSet),
       matrixMap: map,
     };
-  }, [currentProductItems]);
+  }, [product]);
 
   // State to hold local matrix edits
   const [edits, setEdits] = useState<Record<number, number>>({});
@@ -200,10 +193,16 @@ function BatchMatrixStockDialog({
 
     const updates: { product_variant_id: number; new_quantity: number }[] = [];
     Object.entries(edits).forEach(([varIdStr, newQty]) => {
-      const item = currentProductItems.find(
-        (i) => i.product_variant_id === Number(varIdStr)
-      );
-      if (item && item.quantity !== newQty) {
+      // Find the variant stock info from the map
+      let originalQty = 0;
+      for (const val of matrixMap.values()) {
+        if (val.product_variant_id === Number(varIdStr)) {
+          originalQty = val.quantity;
+          break;
+        }
+      }
+      
+      if (originalQty !== newQty) {
         updates.push({
           product_variant_id: Number(varIdStr),
           new_quantity: newQty,
@@ -217,7 +216,9 @@ function BatchMatrixStockDialog({
     }
 
     try {
-      const locationId = currentProductItems[0]?.location?.id || 1;
+      // Use the first variant's location or default 1
+      const firstVal = Array.from(matrixMap.values())[0];
+      const locationId = firstVal ? firstVal.location_id : 1;
       await bulkAdjust.mutateAsync({
         location_id: locationId,
         reason,
@@ -257,24 +258,13 @@ function BatchMatrixStockDialog({
           )}
 
           {/* Controls Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-accent/20 p-4 rounded-xl border border-border/50">
-            {/* Product Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-accent/20 p-4 rounded-xl border border-border/50">
+            {/* Product Display */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Select Product</label>
-              <select
-                value={selectedProductName}
-                onChange={(e) => {
-                  setSelectedProductName(e.target.value);
-                  setEdits({});
-                }}
-                className="w-full rounded-xl border border-border bg-input px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
-              >
-                {products.map(([name]) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              <label className="text-xs font-medium text-muted-foreground">Product</label>
+              <div className="w-full rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs text-foreground font-semibold">
+                {product.name}
+              </div>
             </div>
 
             {/* Adjustment Reason */}
@@ -430,10 +420,11 @@ function BatchMatrixStockDialog({
 
 export default function ProductStockPage() {
   const [tab, setTab] = useState<"balances" | "movements">("balances");
-  const [selectedStock, setSelectedStock] = useState<ProductStock | null>(null);
   const [isMatrixOpen, setIsMatrixOpen] = useState(false);
+  const [selectedProductForMatrix, setSelectedProductForMatrix] = useState<Product | null>(null);
   const [search, setSearch] = useState("");
 
+  const { data: productsData, isLoading: productsLoading } = useProducts({ search: search || undefined, per_page: 50 });
   const { data: stockData, isLoading: stockLoading } = useProductStock({ search: search || undefined });
   const { data: movementsData, isLoading: movementsLoading } = useProductMovements({ search: search || undefined });
   const { hasPermission } = useAuth();
@@ -488,36 +479,43 @@ export default function ProductStockPage() {
               <thead>
                 <tr className="border-b border-border bg-accent/20">
                   <th className="px-5 py-3.5 font-medium text-muted-foreground">Product</th>
-                  <th className="px-5 py-3.5 font-medium text-muted-foreground">SKU / Variant</th>
-                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Location</th>
-                  <th className="px-5 py-3.5 font-medium text-muted-foreground text-right">Qty</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Category</th>
+                  <th className="px-5 py-3.5 font-medium text-muted-foreground">Total Stock</th>
                   <th className="px-5 py-3.5 font-medium text-muted-foreground text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {stockLoading ? (
-                  <tr><td colSpan={5} className="p-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-primary" /></td></tr>
-                ) : !stockData?.data?.length ? (
-                  <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No stock data found.</td></tr>
+                {productsLoading ? (
+                  <tr><td colSpan={4} className="p-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-primary" /></td></tr>
+                ) : !productsData?.data?.length ? (
+                  <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No products found.</td></tr>
                 ) : (
-                  stockData.data.map(stock => (
-                    <tr key={stock.id} className="hover:bg-accent/30 transition-colors">
-                      <td className="px-5 py-3 font-medium text-foreground">{stock.product_name}</td>
-                      <td className="px-5 py-3">
-                        <div className="font-mono text-xs">{stock.sku}</div>
-                        {stock.variant_details && <div className="text-xs text-muted-foreground mt-0.5">{stock.variant_details}</div>}
-                      </td>
-                      <td className="px-5 py-3 text-muted-foreground">{stock.location.name}</td>
-                      <td className="px-5 py-3 text-right font-bold text-foreground">{Number(stock.quantity).toFixed(0)}</td>
-                      <td className="px-5 py-3 text-center">
-                        {hasPermission("products.stock.adjust") && (
-                          <button onClick={() => setSelectedStock(stock)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent transition-colors">
-                            <Settings2 className="h-3 w-3" /> Adjust
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                  productsData.data.map(product => {
+                    const totalStock = (product as any).total_stock ?? 0;
+                    return (
+                      <tr key={product.id} className="hover:bg-accent/30 transition-colors">
+                        <td className="px-5 py-3 font-medium text-foreground">
+                          {product.name}
+                          {product.sku_prefix && <div className="text-xs font-mono text-muted-foreground mt-0.5">{product.sku_prefix}</div>}
+                        </td>
+                        <td className="px-5 py-3 text-muted-foreground">{product.category?.name || "—"}</td>
+                        <td className="px-5 py-3 font-bold text-foreground">{totalStock}</td>
+                        <td className="px-5 py-3 text-center">
+                          {hasPermission("products.stock.adjust") && (
+                            <button
+                              onClick={() => {
+                                setSelectedProductForMatrix(product);
+                                setIsMatrixOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent transition-colors"
+                            >
+                              <Settings2 className="h-3 w-3" /> Adjust Variants
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -572,11 +570,13 @@ export default function ProductStockPage() {
       </div>
 
       {/* Modals */}
-      {selectedStock && <AdjustStockDialog stock={selectedStock} onClose={() => setSelectedStock(null)} />}
-      {isMatrixOpen && (
+      {isMatrixOpen && selectedProductForMatrix && (
         <BatchMatrixStockDialog
-          allStock={stockData?.data || []}
-          onClose={() => setIsMatrixOpen(false)}
+          product={selectedProductForMatrix}
+          onClose={() => {
+            setIsMatrixOpen(false);
+            setSelectedProductForMatrix(null);
+          }}
         />
       )}
     </div>

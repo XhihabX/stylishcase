@@ -382,41 +382,135 @@ class ProductController extends Controller
     {
         try {
             DB::transaction(function () use ($product) {
-                // Delete stored image files from disk and DB
-                foreach ($product->images as $image) {
-                    if ($image->url) {
-                        $relativePath = str_replace('/storage/', '', parse_url($image->url, PHP_URL_PATH) ?? '');
-                        if ($relativePath && Storage::disk('public')->exists($relativePath)) {
-                            Storage::disk('public')->delete($relativePath);
-                        }
-                    }
-                    $image->delete();
-                }
-
-                // Delete variants and their stocks/movements
-                foreach ($product->variants as $variant) {
-                    \App\Models\ProductStockMovement::where('product_variant_id', $variant->id)->delete();
-                    $variant->stocks()->delete();
-                    $variant->delete();
-                }
-
-                // Delete product
-                $product->forceDelete();
+                $product->delete();
             });
 
             return response()->json([
                 'success' => true,
                 'message' => 'Product deleted successfully.'
             ]);
-        } catch (\Illuminate\Database\QueryException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Cannot delete product because it is referenced in active orders or work orders. Change status to archived instead.'
-            ], 422);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to delete product: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function duplicate(Product $product): JsonResponse
+    {
+        try {
+            $newProduct = DB::transaction(function () use ($product) {
+                $newProduct = $product->replicate();
+                $newProduct->name = '[Copy] ' . $product->name;
+                $newProduct->slug = Str::slug($newProduct->name) . '-' . uniqid();
+                $newProduct->status = 'inactive';
+                $newProduct->save();
+
+                foreach ($product->variants as $variant) {
+                    $newVariant = $variant->replicate();
+                    $newVariant->product_id = $newProduct->id;
+                    $newVariant->sku = $variant->sku . '-COPY-' . Str::random(3);
+                    $newVariant->barcode = null; // Clear to prevent unique constraint errors
+                    $newVariant->save();
+
+                    if ($defaultLocation = \App\Models\Location::first()) {
+                        $newVariant->stocks()->create([
+                            'location_id' => $defaultLocation->id,
+                            'quantity' => 0
+                        ]);
+                    }
+                }
+
+                foreach ($product->images as $image) {
+                    $newImage = $image->replicate();
+                    $newImage->product_id = $newProduct->id;
+                    $newImage->save();
+                }
+
+                return $newProduct;
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Product duplicated successfully.',
+                'data' => $newProduct->load(['category', 'variants.stocks', 'images'])
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to duplicate product: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function toggleStatus(Product $product): JsonResponse
+    {
+        // Toggle between active and disabled (or active and inactive if disabled is not in enum, plan says "Status Toggles (Active / Disabled)" but model has draft,active,inactive,archived. Let's toggle active/inactive).
+        $product->status = $product->status === 'active' ? 'inactive' : 'active';
+        $product->save();
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Product status updated to ' . $product->status,
+            'data' => $product
+        ]);
+    }
+
+    public function adjustStock(Request $request, Product $product): JsonResponse
+    {
+        $request->validate([
+            'adjustments' => ['required', 'array'],
+            'adjustments.*.variant_id' => ['required', 'exists:product_variants,id'],
+            'adjustments.*.new_stock' => ['required', 'integer', 'min:0'],
+            'adjustments.*.reason' => ['required', 'string'],
+            'adjustments.*.note' => ['nullable', 'string'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($request, $product) {
+                $defaultLocation = \App\Models\Location::first();
+                
+                foreach ($request->adjustments as $adj) {
+                    $variant = $product->variants()->where('id', $adj['variant_id'])->first();
+                    if (!$variant) continue;
+                    
+                    $stock = $variant->stocks()->firstOrCreate(
+                        ['location_id' => $defaultLocation->id],
+                        ['quantity' => 0]
+                    );
+                    
+                    $oldQty = $stock->quantity;
+                    $newQty = $adj['new_stock'];
+                    $diff = $newQty - $oldQty;
+                    
+                    if ($diff != 0) {
+                        $stock->quantity = $newQty;
+                        $stock->save();
+                        
+                        \App\Models\ProductStockMovement::create([
+                            'product_id' => $product->id,
+                            'product_variant_id' => $variant->id,
+                            'location_id' => $defaultLocation->id,
+                            'user_id' => auth()->id(),
+                            'quantity' => $diff,
+                            'type' => $diff > 0 ? 'in' : 'out',
+                            'reference_type' => 'manual_adjustment',
+                            'reference_id' => null,
+                            'notes' => $adj['reason'] . ($adj['note'] ? ' - ' . $adj['note'] : '')
+                        ]);
+                    }
+                }
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Stock adjusted successfully.'
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to adjust stock: ' . $e->getMessage()
             ], 500);
         }
     }

@@ -18,7 +18,7 @@ import {
   Plus, Search, Tags, Layers, ExternalLink, Loader2, X,
   Package, Archive, Trash2, Download, Upload, Filter,
   RotateCcw, Image as ImageIcon, ChevronLeft, ChevronRight,
-  AlertTriangle, CheckCircle2, Tag, Pencil,
+  AlertTriangle, CheckCircle2, Tag, Pencil, Copy,
   AlertCircle, ShoppingBag, CheckSquare, Square,
 } from "lucide-react";
 
@@ -53,6 +53,7 @@ export default function ProductsPage() {
 
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
+  const duplicateProduct = useDuplicateProduct();
 
   const productsList = data?.data || [];
   const meta = data?.meta;
@@ -506,13 +507,32 @@ export default function ProductsPage() {
                           <Pencil className="h-3.5 w-3.5" /> Edit
                         </Link>
                         {hasPermission("products.manage") && (
-                          <button
-                            onClick={() => { if (confirm("Delete product permanently?")) deleteProduct.mutate(p.id); }}
-                            className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors inline-flex items-center"
-                            title="Delete Product"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => {
+                                if (confirm("Duplicate this product?")) {
+                                  duplicateProduct.mutate(p.id);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 font-bold text-xs inline-flex items-center gap-1.5 transition-all"
+                              title="Duplicate Product"
+                              disabled={duplicateProduct.isPending}
+                            >
+                              <Copy className="h-3.5 w-3.5" /> Duplicate
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (confirm("Move product to recycle bin?")) {
+                                  deleteProduct.mutate(p.id);
+                                }
+                              }}
+                              className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors inline-flex items-center"
+                              title="Delete Product (Soft Delete)"
+                              disabled={deleteProduct.isPending}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
                         )}
                       </td>
 
