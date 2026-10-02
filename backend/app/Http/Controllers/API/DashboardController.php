@@ -114,8 +114,7 @@ class DashboardController extends Controller
                 DB::raw("SUM(grand_total) as lifetime")
             )->first();
 
-        // Calculate gross profit for non-cancelled orders
-        $profitQuery = (clone $validOrderQuery)->whereBetween('created_at', [$startDate, $endDate]);
+        // Calculate gross profit for non-cancelled orders line-by-line per variant/product
         $profit = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
@@ -130,31 +129,13 @@ class DashboardController extends Controller
                 }
                 return $q->where('orders.channel', $ch);
             })
-            ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(product_variants.cost_price, products.cost_price, 0))'));
-
-        if ($profit == 0) {
-            $profit = DB::table('order_items')
-                ->join('orders', 'order_items.order_id', '=', 'orders.id')
-                ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
-                ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
-                ->where('orders.status', '!=', 'cancelled')
-                ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(product_variants.cost_price, products.cost_price, 0))'));
-        }
+            ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0))'));
 
         $totalExpenses = \App\Models\Expense::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
-        if ($totalExpenses == 0) {
-            $totalExpenses = \App\Models\Expense::sum('amount');
-        }
-
         $totalDue = Order::whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
 
-        // Effective Revenue Value with Fallback if Period (Today) has 0 sales
+        // Exact Filtered Revenue Value for the selected period
         $effectiveFilteredRevenue = (float) ($revenue->filtered ?? 0);
-        if ($effectiveFilteredRevenue == 0) {
-            $monthRev = (float) ($revenue->month ?? 0);
-            $lifeRev = (float) ($revenue->lifetime ?? 0);
-            $effectiveFilteredRevenue = $monthRev > 0 ? $monthRev : $lifeRev;
-        }
 
         // Calculate actual daily average sales for the selected period
         $daysInPeriod = max(1, $startDate->diffInDays($endDate) + 1);

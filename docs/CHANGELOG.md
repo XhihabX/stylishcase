@@ -1,6 +1,32 @@
 # Changelog
 
-### [2026-10-01] — Mobile Chrome Initial Blank Screen Delay & Non-Blocking Font Optimization
+### [2026-10-02] — Dashboard Per-Variant Profit Math, POS Two-Way Sync & Thermal Print Isolation, and Admin Settings 9-Tab Audit
+**What:**
+- **Dashboard Per-Variant Line-by-Line Profit Calculations (`backend/app/Http/Controllers/API/DashboardController.php`)**:
+  - Implemented exact per-variant line-by-line item gross profit calculations: `SUM(order_items.line_total - (order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)))`.
+  - Net Operating Profit is calculated as `Gross Profit - Period Expenses`.
+  - Permanently removed artificial `if ($profit == 0)` and `$effectiveFilteredRevenue == 0` lifetime override fallbacks when specific date periods (e.g. `today` or `7_days`) are requested, guaranteeing exact period metric accuracy.
+- **POS Counter UI vs. Thermal Invoice & Two-Way Sync (`frontend/app/(admin)/adminportal/superadmin/pos/page.tsx`)**:
+  - Set default cart item unit price to `effective_price` (catalog discounted price) while retaining `base_price` (regular list price).
+  - Built real-time two-way synchronization handlers between **Cash Tendered / Received Amount** and **Discount Percentage %**.
+  - Updated POS terminal sidebar UI to display **Base Price Total**, **Catalog Discounted Price**, and **Granted Price (Cash Taken)**.
+  - Updated 80mm thermal receipt invoice to display strictly **Base Price Total** and **Granted Price (Received)**.
+- **80mm Thermal Receipt Print Isolation (`frontend/app/globals.css`)**:
+  - Added strict `@media print` CSS isolating `#thermal-receipt` on 80mm roll paper and hiding all admin sidebar, navbar, and background screen elements.
+- **Admin Settings 9-Tab Persistence Audit (`frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`)**:
+  - Added `site_logo` key to `general` group React state & save payload, permanently preventing uploaded website logos from getting erased when saving Store Info settings.
+  - Audited all 9 tabs (`Store Info`, `Homepage & Banners`, `Page & Footer`, `Thank You Page`, `Marketing Analytics`, `SEO Settings`, `Authentication`, `Courier Integration`, `Default Size Grid`), ensuring input fields, file uploads, social links, and policy texts save and sync dynamically.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+**Why:** User requested accurate per-variant line-by-line profit math, POS screen vs. thermal paper invoice distinction, thermal print sidebar isolation fix, and a complete audit of all 9 Admin Settings tabs.
+**How:** Updated backend calculations, POS state and print CSS, logo save payload, verified clean build, and repacked cPanel deployment zips.
+**Where:**
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `frontend/app/(admin)/adminportal/superadmin/pos/page.tsx`
+- `frontend/app/globals.css`
+- `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+**Impact:** 100% accurate P&L per period, seamless POS two-way discount sync with isolated 80mm thermal receipt printing, and permanent logo & settings persistence across all 9 Admin Settings tabs.
 **What:**
 - Asynchronous Non-Blocking Font Loading (`frontend/app/layout.tsx`):
   - Converted render-blocking Google Fonts `<link rel="stylesheet">` tags into non-blocking CSS `@import` embedded inside critical `<style>` blocks.

@@ -470,6 +470,9 @@ function SettingsFormContent() {
       if (tab === "general") {
         Object.entries(general).forEach(([k, v]) => payload[k] = { value: String(v ?? ""), is_encrypted: false });
         Object.entries(social).forEach(([k, v]) => payload[k] = { value: String(v ?? ""), is_encrypted: false });
+        if (logoUrl) {
+          payload["site_logo"] = { value: logoUrl, is_encrypted: false };
+        }
       } else if (tab === "homepage") {
         let p1Payload: Record<string, { value: string; is_encrypted: boolean }> = {};
         Object.entries(promoBanner1).forEach(([k, v]) => p1Payload[k] = { value: String(v ?? ""), is_encrypted: false });

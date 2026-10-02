@@ -47,6 +47,7 @@ interface CartItem {
   variant_name: string;
   sku: string;
   barcode: string | null;
+  base_price: number;
   unit_price: number;
   quantity: number;
   image_url: string;
@@ -84,6 +85,7 @@ export default function PosPage() {
   // Cart State
   const [cart, setCart] = useState<CartItem[]>([]);
   const [discountTotal, setDiscountTotal] = useState<number>(0);
+  const [discountPercentage, setDiscountPercentage] = useState<number | "">("");
   const [customerName, setCustomerName] = useState("Walk-in Customer");
   const [customerPhone, setCustomerPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "card" | "bkash" | "nagad" | "rocket">("cash");
@@ -130,7 +132,11 @@ export default function PosPage() {
     }
   }, [scanMessage]);
 
-  // Calculate cart totals
+  // Calculate cart totals: Base Regular Subtotal vs Discounted Selling Subtotal
+  const baseSubtotal = useMemo(() => {
+    return cart.reduce((sum, item) => sum + (item.base_price || item.unit_price) * item.quantity, 0);
+  }, [cart]);
+
   const subtotal = useMemo(() => {
     return cart.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
   }, [cart]);
@@ -144,10 +150,48 @@ export default function PosPage() {
     return Math.max(0, cashTendered - grandTotal);
   }, [paymentMethod, cashTendered, grandTotal]);
 
+  // ── Two-Way Synchronization Handlers ────────────────────────────────────────
+
+  // When Cash Tendered / Customer Payment Amount is entered
+  const handleCashTenderedChange = (val: number | "") => {
+    setCashTendered(val);
+    if (typeof val === "number" && val >= 0 && subtotal > 0) {
+      if (val < subtotal) {
+        const discAmt = subtotal - val;
+        setDiscountTotal(discAmt);
+        const pct = Math.round((discAmt / subtotal) * 100 * 10) / 10;
+        setDiscountPercentage(pct);
+      } else {
+        setDiscountTotal(0);
+        setDiscountPercentage(0);
+      }
+    }
+  };
+
+  // When Discount Percentage % is entered
+  const handleDiscountPercentageChange = (val: number | "") => {
+    setDiscountPercentage(val);
+    if (typeof val === "number" && val >= 0 && subtotal > 0) {
+      const discAmt = Math.round((subtotal * (val / 100)) * 100) / 100;
+      setDiscountTotal(discAmt);
+      const granted = Math.max(0, subtotal - discAmt);
+      if (paymentMethod === "cash") {
+        setCashTendered(granted);
+      }
+    } else if (val === "" || val === 0) {
+      setDiscountTotal(0);
+      if (paymentMethod === "cash") {
+        setCashTendered(subtotal);
+      }
+    }
+  };
+
   // ── Cart Helper Functions ───────────────────────────────────────────────────
 
   const addToCartFromVariant = (variant: ProductVariant, product: Product) => {
-    const effectivePrice = Number(variant.effective_price || variant.price || product.base_price || 0);
+    const rawBase = Number(variant.price || product.base_price || 0);
+    const effectivePrice = Number(variant.effective_price || variant.discount_price || product.discount_price || rawBase);
+    const basePrice = rawBase > 0 ? rawBase : effectivePrice;
     const variantLabel = [variant.size, variant.color].filter(Boolean).join(" / ") || "Standard";
     const imageUrl = getImageUrl(product.images?.[0] || product.primary_image || product.image_url);
 
@@ -167,6 +211,7 @@ export default function PosPage() {
           variant_name: variantLabel,
           sku: variant.sku,
           barcode: variant.barcode || null,
+          base_price: basePrice,
           unit_price: effectivePrice,
           quantity: 1,
           image_url: imageUrl,
@@ -794,11 +839,11 @@ export default function PosPage() {
               {paymentMethod === "cash" && (
                 <div className="space-y-2 bg-black/40 border border-white/5 rounded-xl p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-medium text-slate-300">Cash Tendered (৳):</label>
+                    <label className="text-xs font-medium text-slate-300">Cash Received / Granted Price (৳):</label>
                     <input
                       type="number"
                       value={cashTendered}
-                      onChange={(e) => setCashTendered(e.target.value ? Number(e.target.value) : "")}
+                      onChange={(e) => handleCashTenderedChange(e.target.value ? Number(e.target.value) : "")}
                       className="admin-input text-right font-mono font-bold text-emerald-400 text-sm py-1 px-3 w-32"
                       placeholder="0"
                     />
@@ -808,7 +853,7 @@ export default function PosPage() {
                   <div className="flex items-center gap-1.5 justify-end">
                     <button
                       type="button"
-                      onClick={() => setQuickCash(grandTotal)}
+                      onClick={() => handleCashTenderedChange(grandTotal)}
                       className="text-[10px] font-bold px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500 hover:text-white transition-colors"
                     >
                       Exact (৳{grandTotal})
@@ -817,7 +862,7 @@ export default function PosPage() {
                       <button
                         key={amt}
                         type="button"
-                        onClick={() => setQuickCash(amt)}
+                        onClick={() => handleCashTenderedChange(amt)}
                         className="text-[10px] font-bold px-2 py-1 rounded bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors font-mono"
                       >
                         ৳{amt}
@@ -839,26 +884,56 @@ export default function PosPage() {
             {/* Summary & Checkout CTA Button */}
             <div className="pt-3 border-t border-white/10 space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-400">
-                <span>Subtotal</span>
-                <span className="font-mono text-white">{formatCurrency(subtotal)}</span>
+                <span>Base Price Total (Regular)</span>
+                <span className="font-mono text-slate-300 line-through">{formatCurrency(baseSubtotal)}</span>
               </div>
 
-              {/* Discount Input */}
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span className="flex items-center gap-1">
-                  <Tag className="h-3 w-3 text-indigo-400" /> Order Discount (৳)
-                </span>
-                <input
-                  type="number"
-                  value={discountTotal || ""}
-                  onChange={(e) => setDiscountTotal(Number(e.target.value) || 0)}
-                  className="admin-input text-right font-mono text-xs py-0.5 px-2 w-24"
-                  placeholder="0"
-                />
+              <div className="flex items-center justify-between text-xs text-slate-300">
+                <span>Discounted Selling Price</span>
+                <span className="font-mono font-bold text-indigo-300">{formatCurrency(subtotal)}</span>
+              </div>
+
+              {/* Discount Inputs (Percentage & Fixed Amount Two-Way Synced) */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                    <Tag className="h-3 w-3 text-indigo-400" /> Discount (%):
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={discountPercentage}
+                    onChange={(e) => handleDiscountPercentageChange(e.target.value !== "" ? Number(e.target.value) : "")}
+                    className="admin-input text-right font-mono text-xs py-1 px-2 w-full"
+                    placeholder="0%"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                    <Tag className="h-3 w-3 text-indigo-400" /> Discount (৳):
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={discountTotal || ""}
+                    onChange={(e) => {
+                      const val = Number(e.target.value) || 0;
+                      setDiscountTotal(val);
+                      if (subtotal > 0) {
+                        const pct = Math.round((val / subtotal) * 100 * 10) / 10;
+                        setDiscountPercentage(pct);
+                      }
+                    }}
+                    className="admin-input text-right font-mono text-xs py-1 px-2 w-full"
+                    placeholder="৳0"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-between text-base font-extrabold text-white pt-2 border-t border-white/10">
-                <span>Grand Total</span>
+                <span>Granted Price (Received)</span>
                 <span className="font-mono text-emerald-400">{formatCurrency(grandTotal)}</span>
               </div>
 
@@ -1058,25 +1133,19 @@ export default function PosPage() {
                 ))}
               </div>
 
-              {/* Totals */}
-              <div className="space-y-1 text-[11px] pt-1 border-b border-dashed border-black/30 pb-2">
-                <div className="flex justify-between">
-                  <span>Subtotal:</span>
-                  <span>{formatCurrency(receiptOrder.subtotal || receiptOrder.grand_total)}</span>
+              {/* Invoice Totals: Base Price Total & Granted Price Received Only */}
+              <div className="space-y-1.5 text-[11px] pt-1 border-b border-dashed border-black/30 pb-2">
+                <div className="flex justify-between text-gray-700">
+                  <span>Base Price Total:</span>
+                  <span className="font-bold">{formatCurrency(receiptOrder.subtotal || receiptOrder.grand_total)}</span>
                 </div>
-                {Number(receiptOrder.discount_total) > 0 && (
-                  <div className="flex justify-between font-bold">
-                    <span>Discount:</span>
-                    <span>-{formatCurrency(receiptOrder.discount_total)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-sm font-black pt-1">
-                  <span>GRAND TOTAL:</span>
-                  <span>{formatCurrency(receiptOrder.grand_total)}</span>
+                <div className="flex justify-between text-xs font-black text-black pt-1 border-t border-dashed border-black/20">
+                  <span>GRANTED PRICE (RECEIVED):</span>
+                  <span className="text-sm font-black">{formatCurrency(receiptOrder.grand_total)}</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-gray-600 pt-1">
                   <span>Payment Method:</span>
-                  <span className="uppercase">{receiptOrder.payments?.[0]?.method || paymentMethod}</span>
+                  <span className="uppercase font-bold">{receiptOrder.payments?.[0]?.method || paymentMethod}</span>
                 </div>
               </div>
 
