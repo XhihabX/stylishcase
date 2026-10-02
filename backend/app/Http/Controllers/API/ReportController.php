@@ -186,9 +186,9 @@ class ReportController extends Controller
             'product_variants.size',
             'product_variants.color',
             DB::raw('SUM(order_items.quantity) as units_sold'),
-            DB::raw('SUM(order_items.line_total) as gross_revenue'),
-            DB::raw('SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, 0)) as total_cogs'),
-            DB::raw('SUM(order_items.line_total) - SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, 0)) as gross_profit')
+            DB::raw('SUM(order_items.line_total - COALESCE(order_items.discount, 0)) as gross_revenue'),
+            DB::raw('SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)) as total_cogs'),
+            DB::raw('SUM(order_items.line_total - COALESCE(order_items.discount, 0)) - SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)) as gross_profit')
         )
         ->groupBy('product_variants.id', 'product_variants.sku', 'products.name', 'product_variants.size', 'product_variants.color')
         ->orderByDesc('gross_profit')

@@ -114,8 +114,8 @@ class DashboardController extends Controller
                 DB::raw("SUM(grand_total) as lifetime")
             )->first();
 
-        // Calculate gross profit for non-cancelled orders line-by-line per variant/product
-        $profit = DB::table('order_items')
+        // Calculate actual product costs (COGS) for valid orders in the selected period
+        $totalCogs = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
             ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
@@ -129,10 +129,22 @@ class DashboardController extends Controller
                 }
                 return $q->where('orders.channel', $ch);
             })
-            ->sum(DB::raw('order_items.line_total - (order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0))'));
+            ->sum(DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
+
+        // Net Product Revenue = Total Received/Discounted Sales Revenue (excluding shipping fee)
+        $netProductRevenue = (clone $validOrderQuery)
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->sum(DB::raw('grand_total - COALESCE(shipping_fee, 0)'));
+
+        // POS Profit = Granted/Received Price - Cost | Ecom Profit = Discounted Price - Cost
+        $grossProfit = max(0, $netProductRevenue - $totalCogs);
 
         $totalExpenses = \App\Models\Expense::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
+        $monthlyExpenses = \App\Models\Expense::whereBetween('date', [$monthStart->toDateString(), $now->toDateString()])->sum('amount');
         $totalDue = Order::whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
+
+        // Net Operating Profit = Gross Profit - Operating Expenses
+        $profit = max(0, $grossProfit - $totalExpenses);
 
         // Exact Filtered Revenue Value for the selected period
         $effectiveFilteredRevenue = (float) ($revenue->filtered ?? 0);
@@ -170,12 +182,15 @@ class DashboardController extends Controller
             ->select(DB::raw('SUM(material_stock.quantity * materials.standard_cost) as total'))
             ->value('total') ?? 0;
 
-        // 2. Sales & Orders
-        $orderCounts = Order::select('status', DB::raw('count(*) as total'))
+        // 2. Sales & Orders (Filtered strictly by selected period)
+        $orderCounts = (clone $validOrderQuery)
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status')->toArray();
 
-        $ordersAgg = Order::whereBetween('created_at', [$startDate, $endDate])
+        $ordersAgg = (clone $validOrderQuery)
+            ->whereBetween('created_at', [$startDate, $endDate])
             ->select(
                 DB::raw('COUNT(*) as total_orders'),
                 DB::raw("SUM(CASE WHEN channel != 'pos' OR channel IS NULL THEN 1 ELSE 0 END) as online_order_count"),
@@ -188,26 +203,27 @@ class DashboardController extends Controller
         $posOrderCount = (int) ($ordersAgg->pos_order_count ?? 0);
         $deliveredOrders = (int) ($ordersAgg->delivered_orders ?? 0);
 
-        if ($totalOrders == 0) {
-            $totalOrders = Order::count();
-            $onlineOrderCount = Order::where(fn($q) => $q->whereNull('channel')->orWhere('channel', '!=', 'pos'))->count();
-            $posOrderCount = Order::where('channel', 'pos')->count();
-            $deliveredOrders = Order::where('status', 'delivered')->count();
-        }
-
-        $ordersToday = Order::where('created_at', '>=', $todayStart)->count();
-
+        $ordersToday = (clone $validOrderQuery)->where('created_at', '>=', $todayStart)->count();
         $aov = $totalOrders > 0 ? round($effectiveFilteredRevenue / $totalOrders, 2) : 0;
 
-        // Dynamic Category Distribution
+        // Dynamic Category Distribution (Strictly within selected period)
         $categoryBreakdown = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
             ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
             ->leftJoin('product_categories', 'products.category_id', '=', 'product_categories.id')
             ->where('orders.status', '!=', 'cancelled')
+            ->whereBetween('orders.created_at', [$startDate, $endDate])
+            ->when($request->channel, function ($q, $ch) {
+                if ($ch === 'online') {
+                    return $q->where(function($sq) {
+                        $sq->whereNull('orders.channel')->orWhere('orders.channel', '!=', 'pos');
+                    });
+                }
+                return $q->where('orders.channel', $ch);
+            })
             ->select(
-                DB::raw("COALESCE(product_categories.name, 'Panjabi Collection') as name"),
+                DB::raw("COALESCE(product_categories.name, 'Uncategorized') as name"),
                 DB::raw("SUM(order_items.line_total) as amount"),
                 DB::raw("SUM(order_items.quantity) as count")
             )
@@ -215,20 +231,6 @@ class DashboardController extends Controller
             ->orderByDesc('amount')
             ->limit(5)
             ->get();
-
-        if ($categoryBreakdown->isEmpty()) {
-            $categoryBreakdown = DB::table('products')
-                ->leftJoin('product_categories', 'products.category_id', '=', 'product_categories.id')
-                ->select(
-                    DB::raw("COALESCE(product_categories.name, 'Panjabi Collection') as name"),
-                    DB::raw("SUM(products.base_price) as amount"),
-                    DB::raw("COUNT(products.id) as count")
-                )
-                ->groupBy('name')
-                ->orderByDesc('count')
-                ->limit(5)
-                ->get();
-        }
 
         // 3. Inventory & Catalog
         $totalProducts = \App\Models\Product::count();
@@ -299,7 +301,7 @@ class DashboardController extends Controller
                     'total_due'         => (float) $totalDue,
                     'material_costs'    => (float) $materialValuation,
                     'monthly_revenue'   => (float) ($revenue->month ?? 0),
-                    'monthly_expenses'  => (float) $totalExpenses,
+                    'monthly_expenses'  => (float) $monthlyExpenses,
                     'monthly_materials_cost' => (float) (\App\Models\MaterialPurchaseOrder::whereBetween('created_at', [$monthStart, $now])->sum('total') ?: $materialValuation),
                     'monthly_payroll_cost'   => (float) (\App\Models\WorkerSalaryRecord::whereBetween('created_at', [$monthStart, $now])->sum('net_salary') ?: $pendingPayroll),
                 ],

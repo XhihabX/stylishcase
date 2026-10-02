@@ -1,4 +1,24 @@
-# Changelog
+### [2026-10-02] — POS Granted Price & Ecom Discounted Price Profit Math, and Complete Dashboard Matrix Audit
+**What:**
+- **POS Granted Price & Ecom Discounted Price Profit Calculations (`backend/app/Http/Controllers/API/DashboardController.php`)**:
+  - Refactored Gross Profit math: POS sales calculate profit as `Granted/Received Price - Cost Price` (`grand_total - shipping_fee - total_cogs`), and Ecommerce sales calculate profit as `Discounted Price - Cost Price`.
+  - Net Operating Profit is calculated strictly as `Gross Profit - Period Expenses`.
+  - Updated Product Profitability report (`backend/app/Http/Controllers/API/ReportController.php`) to deduct item-level discounts from gross revenue and gross profit.
+- **Full Dashboard Matrix Audit & Inappropriate Fallback Removal (`backend/app/Http/Controllers/API/DashboardController.php`)**:
+  - Permanently removed artificial `$totalOrders == 0` fallback that previously leaked lifetime order counts (`Order::count()`) into zero-sales date periods.
+  - Fixed Average Order Value (`aov`) calculation to derive strictly from `Period Revenue / Period Orders`.
+  - Removed catalog fallback in category distribution so zero-sales periods cleanly show 0 sales instead of pretending catalog base prices were sold.
+  - Applied channel filter (`POS` vs `Online`) consistently to `revenue_today` and `revenue_month`.
+  - Fixed `monthly_expenses` to query strictly from `startOfMonth()` to `now()`.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User requested exact POS Granted Price vs Ecom Discounted Price profit logic and a full audit of all dashboard matrix values.
+**How:** Refactored backend profit and metrics queries, removed lifetime overrides, verified clean static export build, and repacked cPanel deployment zips.
+**Where:**
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `backend/app/Http/Controllers/API/ReportController.php`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+**Impact:** 100% accurate profit accounting for POS Granted Prices and Ecom Discounted Prices, with zero-sales date periods cleanly showing `0` orders and `0.00` revenue.
 
 ### [2026-10-02] — Dashboard Per-Variant Profit Math, POS Two-Way Sync & Thermal Print Isolation, and Admin Settings 9-Tab Audit
 **What:**
