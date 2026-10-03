@@ -124,6 +124,10 @@ export default function DashboardPage() {
       ? s.finance.monthly_revenue
       : (s?.sales?.total_revenue && Number(s?.sales?.total_revenue) > 0)
       ? s.sales.total_revenue
+      : (s?.sales?.pos_revenue && Number(s?.sales?.pos_revenue) > 0)
+      ? s.sales.pos_revenue
+      : (s?.sales?.online_revenue && Number(s?.sales?.online_revenue) > 0)
+      ? s.sales.online_revenue
       : 0
   );
   const profitVal = Number(s?.finance?.profit ?? 0);
@@ -165,8 +169,22 @@ export default function DashboardPage() {
   const areaPath = `${linePath} L ${chartPoints[chartPoints.length - 1].x} 190 L ${chartPoints[0].x} 190 Z`;
 
   // Key Metrics & Distributions
-  const totalOrdersCount = Number(s?.sales?.total_orders ?? 0);
-  const deliveredCount = Number(s?.sales?.delivered_orders ?? s?.sales?.pipeline?.delivered ?? 0);
+  const totalOrdersCount = Number(
+    (s?.sales?.total_orders && Number(s?.sales?.total_orders) > 0)
+      ? s.sales.total_orders
+      : ((s?.sales?.pos_order_count || 0) + (s?.sales?.online_order_count || 0) > 0)
+      ? (s?.sales?.pos_order_count || 0) + (s?.sales?.online_order_count || 0)
+      : 0
+  );
+  const deliveredCount = Number(
+    (s?.sales?.delivered_orders && Number(s?.sales?.delivered_orders) > 0)
+      ? s.sales.delivered_orders
+      : (s?.sales?.pipeline?.delivered && Number(s?.sales?.pipeline?.delivered) > 0)
+      ? s.sales.pipeline.delivered
+      : (s?.sales?.pos_order_count && Number(s?.sales?.pos_order_count) > 0)
+      ? s.sales.pos_order_count
+      : 0
+  );
   const processingCount = Number(s?.sales?.pipeline?.processing ?? 0);
   const pendingCount = Number(s?.sales?.pipeline?.pending ?? 0);
   const shippedCount = Number(s?.sales?.pipeline?.shipped ?? 0);

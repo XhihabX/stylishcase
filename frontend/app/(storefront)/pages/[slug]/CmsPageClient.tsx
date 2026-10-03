@@ -1,13 +1,14 @@
 "use client";
 
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { ChevronRight, Loader2, FileText } from "lucide-react";
 
-import DOMPurify from "isomorphic-dompurify";
-
 export default function CmsPageClient({ slug }: { slug: string }) {
+  const [sanitizedHtml, setSanitizedHtml] = useState<string>("");
+
   const { data: page, isLoading, isError } = useQuery({
     queryKey: ["cms-page", slug],
     queryFn: async () => {
@@ -16,6 +17,18 @@ export default function CmsPageClient({ slug }: { slug: string }) {
     },
     enabled: !!slug,
   });
+
+  useEffect(() => {
+    if (page?.content) {
+      import("isomorphic-dompurify").then((DOMPurify) => {
+        setSanitizedHtml(DOMPurify.default.sanitize(page.content));
+      }).catch(() => {
+        setSanitizedHtml(page.content);
+      });
+    } else {
+      setSanitizedHtml("<p>No content provided for this page.</p>");
+    }
+  }, [page?.content]);
 
   return (
     <div style={{ backgroundColor: "#F5F4FF", color: "#050315" }} className="min-h-screen pb-16">
@@ -61,7 +74,7 @@ export default function CmsPageClient({ slug }: { slug: string }) {
           <div className="bg-white rounded-2xl p-6 sm:p-10 shadow-sm border border-[#C7C2F5]/60 prose max-w-none text-[#050315]">
             <div 
               className="cms-html-content space-y-4 text-sm sm:text-base leading-relaxed text-[#050315]"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(page.content || "<p>No content provided for this page.</p>") }}
+              dangerouslySetInnerHTML={{ __html: sanitizedHtml || (page.content || "<p>No content provided for this page.</p>") }}
             />
           </div>
         )}

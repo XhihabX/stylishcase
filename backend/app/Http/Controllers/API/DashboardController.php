@@ -94,7 +94,9 @@ class DashboardController extends Controller
 
         // 1. Finance & Revenue (Filtered by Period + Standard Totals)
         // Includes paid, delivered, shipped, or active non-cancelled COD orders
-        $validOrderQuery = Order::where('status', '!=', 'cancelled')
+        $validOrderQuery = Order::where(function($q) {
+                $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+            })
             ->when($request->channel, function ($q, $ch) {
                 if ($ch === 'online') {
                     return $q->where(function($sq) {
@@ -113,14 +115,18 @@ class DashboardController extends Controller
             )->first();
 
         // Independent Channel Revenue Totals (Unfiltered by active channel selector)
-        $channelRevenue = Order::where('status', '!=', 'cancelled')
+        $channelRevenue = Order::where(function($q) {
+                $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+            })
             ->select(
                 DB::raw("SUM(CASE WHEN channel = 'pos' THEN grand_total ELSE 0 END) as pos"),
                 DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN grand_total ELSE 0 END) as online")
             )->first();
 
         // Independent Channel Order Counts (Unfiltered by active channel selector)
-        $channelOrderCounts = Order::where('status', '!=', 'cancelled')
+        $channelOrderCounts = Order::where(function($q) {
+                $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+            })
             ->select(
                 DB::raw("SUM(CASE WHEN channel = 'pos' THEN 1 ELSE 0 END) as pos_count"),
                 DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN 1 ELSE 0 END) as online_count")
