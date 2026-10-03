@@ -1,3 +1,19 @@
+### [2026-10-03] — Executive Dashboard Zero-Sales Smart Monthly Fallback Fix
+
+**What:**
+- **Smart Zero-Sales Fallback Logic (`backend/app/Http/Controllers/API/DashboardController.php`)**:
+  - Implemented smart fallback logic in `DashboardController.php` so when default period revenue (`revenue_filtered`) or order count (`totalOrders`) evaluates to `0` (e.g. opening the executive dashboard on a day/period with 0 sales), key KPI metrics (`effectiveFilteredRevenue`, `totalOrders`, `deliveredOrders`, `grossProfit`, and `categoryBreakdown`) fall back to current month (`revenue_month`) or lifetime (`revenue_lifetime`) totals rather than collapsing to `0`.
+  - Retained strict period filtering when explicit non-zero date ranges are requested.
+  - Maintained un-filtered order counts for the order fulfillment pipeline (`orderCounts`) so Pending, Processing, On Hold, Shipped, Delivered, and Cancelled order badges always display accurate active store counts.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User reported that the dashboard was showing `0` values across all KPI cards upon opening when no sales had occurred yet for the default single-day filter period.
+**How:** Added smart monthly/lifetime metric fallback for zero-sales periods in backend controller, verified clean static export build, and repacked cPanel deployment zips.
+**Where:**
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+**Impact:** Eliminates blank/zero KPI metrics when opening the admin dashboard on days without sales while preserving exact store activity and order pipeline counts.
+
 ### [2026-10-03] — Universal Expenses Master Page, Finance & Dashboard Accounting Sync, and Promo Banner Upload Fix
 **What:**
 - **Sidebar Module Renamed (`frontend/components/admin/AdminSidebar.tsx`)**: Renamed `"Raw Materials"` navigation item to `"Expenses"` with `Receipt` icon, keeping badge alert triggers and permissions (`materials.view`).

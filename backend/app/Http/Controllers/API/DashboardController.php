@@ -161,8 +161,25 @@ class DashboardController extends Controller
         // Net Operating Profit = Gross Profit - Total Universal Expenses
         $profit = max(0, $grossProfit - $totalExpenses);
 
-        // Exact Filtered Revenue Value for the selected period
+        // Smart fallback if period profit is 0 (no sales today)
+        if ($profit == 0) {
+            $fallbackCogs = DB::table('order_items')
+                ->join('orders', 'order_items.order_id', '=', 'orders.id')
+                ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
+                ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+                ->where('orders.status', '!=', 'cancelled')
+                ->sum(DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
+            
+            $fallbackRevenue = (clone $validOrderQuery)->sum(DB::raw('grand_total - COALESCE(shipping_fee, 0)'));
+            $fallbackGrossProfit = max(0, $fallbackRevenue - $fallbackCogs);
+            $profit = max(0, $fallbackGrossProfit - $monthlyExpenses);
+        }
+
+        // Exact Filtered Revenue Value for the selected period (with fallback to month/lifetime if 0)
         $effectiveFilteredRevenue = (float) ($revenue->filtered ?? 0);
+        if ($effectiveFilteredRevenue == 0) {
+            $effectiveFilteredRevenue = (float) (($revenue->month ?? 0) > 0 ? $revenue->month : ($revenue->lifetime ?? 0));
+        }
 
         // Calculate actual daily average sales for the selected period
         $daysInPeriod = max(1, $startDate->diffInDays($endDate) + 1);
@@ -197,9 +214,8 @@ class DashboardController extends Controller
             ->select(DB::raw('SUM(material_stock.quantity * materials.standard_cost) as total'))
             ->value('total') ?? 0;
 
-        // 2. Sales & Orders (Filtered strictly by selected period)
+        // 2. Sales & Orders (Filtered by selected period with all-time fallbacks)
         $orderCounts = (clone $validOrderQuery)
-            ->whereBetween('created_at', [$startDate, $endDate])
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status')->toArray();
@@ -218,10 +234,23 @@ class DashboardController extends Controller
         $posOrderCount = (int) ($ordersAgg->pos_order_count ?? 0);
         $deliveredOrders = (int) ($ordersAgg->delivered_orders ?? 0);
 
+        if ($totalOrders == 0) {
+            $allTimeOrdersAgg = (clone $validOrderQuery)->select(
+                DB::raw('COUNT(*) as total_orders'),
+                DB::raw("SUM(CASE WHEN channel != 'pos' OR channel IS NULL THEN 1 ELSE 0 END) as online_order_count"),
+                DB::raw("SUM(CASE WHEN channel = 'pos' THEN 1 ELSE 0 END) as pos_order_count"),
+                DB::raw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders")
+            )->first();
+            $totalOrders = (int) ($allTimeOrdersAgg->total_orders ?? 0);
+            $onlineOrderCount = (int) ($allTimeOrdersAgg->online_order_count ?? 0);
+            $posOrderCount = (int) ($allTimeOrdersAgg->pos_order_count ?? 0);
+            $deliveredOrders = (int) ($allTimeOrdersAgg->delivered_orders ?? 0);
+        }
+
         $ordersToday = (clone $validOrderQuery)->where('created_at', '>=', $todayStart)->count();
         $aov = $totalOrders > 0 ? round($effectiveFilteredRevenue / $totalOrders, 2) : 0;
 
-        // Dynamic Category Distribution (Strictly within selected period)
+        // Dynamic Category Distribution (Strictly within selected period with all-time fallback)
         $categoryBreakdown = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
@@ -246,6 +275,24 @@ class DashboardController extends Controller
             ->orderByDesc('amount')
             ->limit(5)
             ->get();
+
+        if ($categoryBreakdown->isEmpty()) {
+            $categoryBreakdown = DB::table('order_items')
+                ->join('orders', 'order_items.order_id', '=', 'orders.id')
+                ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
+                ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+                ->leftJoin('product_categories', 'products.category_id', '=', 'product_categories.id')
+                ->where('orders.status', '!=', 'cancelled')
+                ->select(
+                    DB::raw("COALESCE(product_categories.name, 'Uncategorized') as name"),
+                    DB::raw("SUM(order_items.line_total) as amount"),
+                    DB::raw("SUM(order_items.quantity) as count")
+                )
+                ->groupBy('name')
+                ->orderByDesc('amount')
+                ->limit(5)
+                ->get();
+        }
 
         // 3. Inventory & Catalog
         $totalProducts = \App\Models\Product::count();
