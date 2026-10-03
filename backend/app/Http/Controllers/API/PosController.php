@@ -85,7 +85,10 @@ class PosController extends Controller
                   ->orWhereNull('is_active');
             })
             ->whereHas('product', function ($pq) {
-                $pq->where('is_pos_active', true);
+                $pq->where('is_pos_active', true)
+                   ->where(function($sq) {
+                       $sq->where('status', 'active')->orWhereNull('status');
+                   });
             })
             ->when(!empty($query), function ($q) use ($query) {
                 $q->where(function ($sub) use ($query) {

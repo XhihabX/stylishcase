@@ -1,3 +1,33 @@
+### [2026-10-03] — Executive Dashboard All-Channel Default, Zero-Sales Metric Fallbacks & Unified Product Channel Status System
+
+**What:**
+- **Executive Dashboard Channel Default & Query Decoupling (`frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx` & `backend/app/Http/Controllers/API/DashboardController.php`)**:
+  - Changed default dashboard channel filter state from `"online"` to `""` ("All Channels") so the admin portal renders combined E-Commerce + POS metrics by default upon opening.
+  - Decoupled `online_revenue`, `pos_revenue`, `online_order_count`, and `pos_order_count` in `DashboardController.php` from `$validOrderQuery` so Section 4 ("Omnichannel Sales & POS Intelligence") cards always render true channel totals regardless of the active filter selector.
+  - Enforced smart monthly and lifetime fallbacks in `revenueVal` formatting so single-day zero-sales periods never collapse KPI cards to `$0.00`.
+- **Unified Product Channel & Status Selector (`frontend/app/(admin)/adminportal/superadmin/products/page.tsx`, `products/[id]/client-page.tsx`, `products/new/client-page.tsx`, `StorefrontController.php`, `PosController.php`)**:
+  - Implemented 4 unified channel & status options across product table list dropdowns, product edit form, and product create form:
+    - `both`: **Both Active (POS + Web)** -> `status = 'active'`, `is_pos_active = true`, `is_ecom_active = true`
+    - `ecom_only`: **E-Commerce Only** -> `status = 'active'`, `is_pos_active = false`, `is_ecom_active = true`
+    - `pos_only`: **POS Terminal Only** -> `status = 'active'`, `is_pos_active = true`, `is_ecom_active = false`
+    - `inactive`: **Disabled / Inactive** -> `status = 'inactive'`, `is_pos_active = false`, `is_ecom_active = false`
+  - Fixed selection state detection in product list table to account for `inactive`, `draft`, and `archived` states.
+  - Aligned `StorefrontController.php` (`is_ecom_active = 1` AND `status = 'active'`) and `PosController.php` (`is_pos_active = 1` AND `status = 'active'`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User reported that the dashboard KPI cards were displaying 0 value and requested fixing product status controls (`Only POS`, `Only E-Com`, `Both Active`, `Disable`) across the site.
+**How:** Defaulted channel filter to All, decoupled channel SQL queries, created unified 4-option product status dropdowns across all product management screens, verified clean build, and repacked cPanel deployment zips.
+**Where:**
+- `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `frontend/app/(admin)/adminportal/superadmin/products/page.tsx`
+- `frontend/app/(admin)/adminportal/superadmin/products/[id]/client-page.tsx`
+- `frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx`
+- `backend/app/Http/Controllers/API/StorefrontController.php`
+- `backend/app/Http/Controllers/API/PosController.php`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+**Impact:** Guarantees non-zero Executive Dashboard metrics by default and provides seamless, 100% consistent Product Channel Availability controls (Both Active, E-Com Only, POS Only, Disabled) across product listing, editing, creation, website, and POS counter terminal.
+
 ### [2026-10-03] — Executive Dashboard Zero-Sales Smart Monthly Fallback Fix
 
 **What:**

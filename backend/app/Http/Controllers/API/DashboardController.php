@@ -109,9 +109,21 @@ class DashboardController extends Controller
                 DB::raw("SUM(CASE WHEN created_at >= '{$todayStart}' THEN grand_total ELSE 0 END) as today"),
                 DB::raw("SUM(CASE WHEN created_at >= '{$monthStart}' THEN grand_total ELSE 0 END) as month"),
                 DB::raw("SUM(CASE WHEN created_at >= '{$startDate}' AND created_at <= '{$endDate}' THEN grand_total ELSE 0 END) as filtered"),
-                DB::raw("SUM(CASE WHEN channel = 'pos' THEN grand_total ELSE 0 END) as pos"),
-                DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN grand_total ELSE 0 END) as online"),
                 DB::raw("SUM(grand_total) as lifetime")
+            )->first();
+
+        // Independent Channel Revenue Totals (Unfiltered by active channel selector)
+        $channelRevenue = Order::where('status', '!=', 'cancelled')
+            ->select(
+                DB::raw("SUM(CASE WHEN channel = 'pos' THEN grand_total ELSE 0 END) as pos"),
+                DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN grand_total ELSE 0 END) as online")
+            )->first();
+
+        // Independent Channel Order Counts (Unfiltered by active channel selector)
+        $channelOrderCounts = Order::where('status', '!=', 'cancelled')
+            ->select(
+                DB::raw("SUM(CASE WHEN channel = 'pos' THEN 1 ELSE 0 END) as pos_count"),
+                DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN 1 ELSE 0 END) as online_count")
             )->first();
 
         // Calculate actual product costs (COGS) for valid orders in the selected period
@@ -215,7 +227,7 @@ class DashboardController extends Controller
             ->value('total') ?? 0;
 
         // 2. Sales & Orders (Filtered by selected period with all-time fallbacks)
-        $orderCounts = (clone $validOrderQuery)
+        $orderCounts = Order::where('status', '!=', 'cancelled')
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status')->toArray();
@@ -224,28 +236,23 @@ class DashboardController extends Controller
             ->whereBetween('created_at', [$startDate, $endDate])
             ->select(
                 DB::raw('COUNT(*) as total_orders'),
-                DB::raw("SUM(CASE WHEN channel != 'pos' OR channel IS NULL THEN 1 ELSE 0 END) as online_order_count"),
-                DB::raw("SUM(CASE WHEN channel = 'pos' THEN 1 ELSE 0 END) as pos_order_count"),
                 DB::raw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders")
             )->first();
 
         $totalOrders = (int) ($ordersAgg->total_orders ?? 0);
-        $onlineOrderCount = (int) ($ordersAgg->online_order_count ?? 0);
-        $posOrderCount = (int) ($ordersAgg->pos_order_count ?? 0);
         $deliveredOrders = (int) ($ordersAgg->delivered_orders ?? 0);
 
         if ($totalOrders == 0) {
             $allTimeOrdersAgg = (clone $validOrderQuery)->select(
                 DB::raw('COUNT(*) as total_orders'),
-                DB::raw("SUM(CASE WHEN channel != 'pos' OR channel IS NULL THEN 1 ELSE 0 END) as online_order_count"),
-                DB::raw("SUM(CASE WHEN channel = 'pos' THEN 1 ELSE 0 END) as pos_order_count"),
                 DB::raw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders")
             )->first();
             $totalOrders = (int) ($allTimeOrdersAgg->total_orders ?? 0);
-            $onlineOrderCount = (int) ($allTimeOrdersAgg->online_order_count ?? 0);
-            $posOrderCount = (int) ($allTimeOrdersAgg->pos_order_count ?? 0);
             $deliveredOrders = (int) ($allTimeOrdersAgg->delivered_orders ?? 0);
         }
+
+        $onlineOrderCount = (int) ($channelOrderCounts->online_count ?? 0);
+        $posOrderCount = (int) ($channelOrderCounts->pos_count ?? 0);
 
         $ordersToday = (clone $validOrderQuery)->where('created_at', '>=', $todayStart)->count();
         $aov = $totalOrders > 0 ? round($effectiveFilteredRevenue / $totalOrders, 2) : 0;
@@ -368,9 +375,9 @@ class DashboardController extends Controller
                     'monthly_payroll_cost'   => (float) (\App\Models\WorkerSalaryRecord::whereBetween('created_at', [$monthStart, $now])->sum('net_salary') ?: $pendingPayroll),
                 ],
                 'sales' => [
-                    'online_revenue'    => (float) ($revenue->online ?? 0),
-                    'pos_revenue'       => (float) ($revenue->pos ?? 0),
-                    'total_revenue'     => (float) (($revenue->online ?? 0) + ($revenue->pos ?? 0)),
+                    'online_revenue'    => (float) ($channelRevenue->online ?? 0),
+                    'pos_revenue'       => (float) ($channelRevenue->pos ?? 0),
+                    'total_revenue'     => (float) (($channelRevenue->online ?? 0) + ($channelRevenue->pos ?? 0)),
                     'online_order_count'=> $onlineOrderCount,
                     'pos_order_count'   => $posOrderCount,
                     'total_orders'      => $totalOrders,

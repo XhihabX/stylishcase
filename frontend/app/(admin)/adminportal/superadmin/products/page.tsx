@@ -511,7 +511,7 @@ export default function ProductsPage() {
                         {hasPermission("products.manage") ? (
                           <select
                             value={
-                              p.status === "inactive" || (!p.is_pos_active && !p.is_ecom_active)
+                              p.status === "inactive" || p.status === "draft" || p.status === "archived" || (!p.is_pos_active && !p.is_ecom_active)
                                 ? "inactive"
                                 : p.is_pos_active && p.is_ecom_active
                                 ? "both"

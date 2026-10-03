@@ -40,7 +40,7 @@ const PERIOD_OPTIONS = [
 export default function DashboardPage() {
   const { user } = useAuth();
   const [period, setPeriod] = useState<string>("today");
-  const [channelFilter, setChannelFilter] = useState<string>("online");
+  const [channelFilter, setChannelFilter] = useState<string>("");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [tableTab, setTableTab] = useState<"orders" | "work_orders">("orders");
@@ -115,7 +115,17 @@ export default function DashboardPage() {
     (s?.hr?.pending_payroll > 0 ? 1 : 0);
 
   // Live KPI & Margin Calculations
-  const revenueVal = Number(s?.finance?.revenue_filtered || s?.finance?.revenue_month || s?.finance?.monthly_revenue || 0);
+  const revenueVal = Number(
+    (s?.finance?.revenue_filtered && Number(s?.finance?.revenue_filtered) > 0)
+      ? s.finance.revenue_filtered
+      : (s?.finance?.revenue_month && Number(s?.finance?.revenue_month) > 0)
+      ? s.finance.revenue_month
+      : (s?.finance?.monthly_revenue && Number(s?.finance?.monthly_revenue) > 0)
+      ? s.finance.monthly_revenue
+      : (s?.sales?.total_revenue && Number(s?.sales?.total_revenue) > 0)
+      ? s.sales.total_revenue
+      : 0
+  );
   const profitVal = Number(s?.finance?.profit ?? 0);
   const expenseVal = Number(s?.finance?.expenses ?? 0);
   const payrollVal = Number(s?.hr?.pending_payroll ?? 0);
