@@ -238,8 +238,8 @@ export default function FinancePage() {
           <div className="flex justify-center p-12">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
-        ) : activeTab === "earnings" ? (
-          /* Earnings Tab: Daily Sales Grouped per Date */
+        ) : activeTab === "earnings" || activeTab === "ecommerce" || activeTab === "pos" ? (
+          /* Earnings / Sales Tabs: Daily Sales Grouped per Date */
           <div className="overflow-x-auto">
             <table className="w-full min-w-[650px] text-sm text-left whitespace-nowrap">
               <thead className="text-xs text-muted-foreground uppercase bg-accent/30 border-b border-border">

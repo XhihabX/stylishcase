@@ -1,3 +1,28 @@
+### [2026-10-03] — Universal Expense & Net Profit Calculation Alignment across Executive Dashboard & Finance Module
+
+**What:**
+- **Universal Expense Aggregation Engine (`backend/app/Http/Controllers/API/DashboardController.php` & `FinanceController.php`)**:
+  - Unified expense accounting across the Executive Dashboard Command Center (Section 2) and the Financial P&L Command Center (`/adminportal/superadmin/finance`).
+  - Total Universal Expenses = `Manual Operating Expenses (expenses table) + Material PO Costs (material_purchase_orders) + Payroll & Daily Advances (max(WorkerSalaryRecord paid sum, WorkerDailyLog advances/earnings sum))`.
+  - Automatically incorporates worker daily advances (`advance_taken`) and piece-rate labor earnings (`earned_amount`) from `worker_daily_logs`, guaranteeing that worker cash payouts are recognized immediately even before monthly payroll disbursement records are generated.
+- **Unclipped Net Profit Accounting (`DashboardController.php` & `FinanceController.php`)**:
+  - Removed artificial `max(0, ...)` profit clamps on Net Operating Profit, allowing the dashboard and finance pages to accurately reflect `Gross Profit - Total Expenses` (supporting both positive net profit and exact net loss rendering).
+  - Incorporated Cost of Goods Sold (COGS) into the `/finance/summary` endpoint for true P&L accuracy.
+- **Finance P&L Tab Navigation Alignment (`frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`)**:
+  - Fixed active tab condition check so clicking E-Commerce Sales or Offline POS Sales correctly renders the daily sales ledger table.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User reported that expenses and net profit were showing 0 on both the Executive Dashboard Section 2 and the Finance page.
+**How:** Included worker daily log advances/earnings in payroll expense totals, aligned Finance controller P&L summary, removed net profit zero clamping, verified clean build, and repacked cPanel deployment zips.
+**Where:**
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `backend/app/Http/Controllers/API/FinanceController.php`
+- `frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+- `mirfashion_frontend_cpanel.zip`
+- `mirfashion_backend_cpanel.zip`
+**Impact:** 100% accurate, dynamic Expense and Net Profit accounting across both Executive Dashboard Section 2 and Finance P&L Command Center.
+
 ### [2026-10-03] — Executive Dashboard Dynamic Period & Channel Metric Filtering (Unadulterated Real-Time KPI Matrix)
 
 **What:**

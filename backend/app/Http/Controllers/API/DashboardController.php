@@ -193,18 +193,34 @@ class DashboardController extends Controller
                     ->whereBetween('created_at', [$monthStart, $now])->sum('total');
             }
 
+            $paidSalary = 0;
+            $monthlyPaidSalary = 0;
             if (\Illuminate\Support\Facades\Schema::hasTable('worker_salary_records')) {
-                $payrollExpenses = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
+                $paidSalary = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
                     ->whereBetween('disbursed_at', [$startDate, $endDate])->sum('net_salary');
-                $monthlyPayroll = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
+                $monthlyPaidSalary = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
                     ->whereBetween('disbursed_at', [$monthStart, $now])->sum('net_salary');
             }
+
+            $dailyLogPayroll = 0;
+            $monthlyDailyLogPayroll = 0;
+            if (\Illuminate\Support\Facades\Schema::hasTable('worker_daily_logs')) {
+                $dailyLogPayroll = (float) DB::table('worker_daily_logs')
+                    ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+                    ->sum(DB::raw('GREATEST(COALESCE(advance_taken, 0), COALESCE(earned_amount, 0))'));
+                $monthlyDailyLogPayroll = (float) DB::table('worker_daily_logs')
+                    ->whereBetween('date', [$monthStart->toDateString(), $now->toDateString()])
+                    ->sum(DB::raw('GREATEST(COALESCE(advance_taken, 0), COALESCE(earned_amount, 0))'));
+            }
+
+            $payrollExpenses = max($paidSalary, $dailyLogPayroll);
+            $monthlyPayroll = max($monthlyPaidSalary, $monthlyDailyLogPayroll);
 
             $totalExpenses = $operatingExpenses + $materialExpenses + $payrollExpenses;
             $monthlyExpenses = $monthlyOperating + $monthlyMaterial + $monthlyPayroll;
             $totalDue = (float) Order::whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
 
-            $profit = max(0, $grossProfit - $totalExpenses);
+            $profit = round($grossProfit - $totalExpenses, 2);
 
             $daysInPeriod = max(1, $startDate->diffInDays($endDate) + 1);
             $dailyAvgRevenue = round((float) ($effectiveFilteredRevenue / $daysInPeriod), 2);

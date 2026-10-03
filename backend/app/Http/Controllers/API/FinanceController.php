@@ -177,6 +177,15 @@ class FinanceController extends Controller
         $payrollPaid = (float) $payrollPaidQuery->sum('net_salary');
         $payrollPending = (float) $payrollPendingQuery->sum('net_salary');
 
+        if (\Illuminate\Support\Facades\Schema::hasTable('worker_daily_logs')) {
+            $dailyLogQuery = \Illuminate\Support\Facades\DB::table('worker_daily_logs');
+            if ($startDate && $endDate) {
+                $dailyLogQuery->whereBetween('date', [substr($startDate, 0, 10), substr($endDate, 0, 10)]);
+            }
+            $dailyLogSum = (float) $dailyLogQuery->sum(\Illuminate\Support\Facades\DB::raw('GREATEST(COALESCE(advance_taken, 0), COALESCE(earned_amount, 0))'));
+            $payrollPaid = max($payrollPaid, $dailyLogSum);
+        }
+
         // Material Costs
         $poQuery = \App\Models\MaterialPurchaseOrder::whereIn('status', ['received', 'partially_received', 'approved']);
         if ($startDate && $endDate) {
@@ -187,12 +196,24 @@ class FinanceController extends Controller
         // Manual Expenses
         $expenseQuery = Expense::query();
         if ($startDate && $endDate) {
-            $expenseQuery->whereBetween('date', [$startDate, $endDate]);
+            $expenseQuery->whereBetween('date', [substr($startDate, 0, 10), substr($endDate, 0, 10)]);
         }
         $manualExpenses = (float) $expenseQuery->sum('amount');
 
+        // Cost of Goods Sold (COGS)
+        $cogsQuery = \Illuminate\Support\Facades\DB::table('order_items')
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
+            ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+            ->where('orders.payment_status', 'paid')
+            ->where('orders.status', '!=', 'cancelled');
+        if ($startDate && $endDate) {
+            $cogsQuery->whereBetween('orders.created_at', [$startDate, $endDate]);
+        }
+        $totalCogs = (float) $cogsQuery->sum(\Illuminate\Support\Facades\DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
+
         $totalCosts = $payrollPaid + $materialCosts + $manualExpenses;
-        $netProfit = $totalRevenue - $totalCosts;
+        $netProfit = round($totalRevenue - $totalCogs - $totalCosts, 2);
 
         return response()->json([
             'success' => true,
@@ -206,6 +227,7 @@ class FinanceController extends Controller
                 'payroll_pending'    => $payrollPending,
                 'material_costs'     => $materialCosts,
                 'manual_expenses'    => $manualExpenses,
+                'total_cogs'         => $totalCogs,
                 'total_costs'        => $totalCosts,
                 'net_profit'         => $netProfit,
             ]
