@@ -1,3 +1,28 @@
+### [2026-10-03] — Universal Expenses Master Page, Finance & Dashboard Accounting Sync, and Promo Banner Upload Fix
+**What:**
+- **Sidebar Module Renamed (`frontend/components/admin/AdminSidebar.tsx`)**: Renamed `"Raw Materials"` navigation item to `"Expenses"` with `Receipt` icon, keeping badge alert triggers and permissions (`materials.view`).
+- **Master Universal Expenses Page (`frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`)**:
+  - Upgraded page into a Universal Expense Tracker with 4 top sub-tabs: `All Costs (Master View)`, `Operating Expenses`, `Material Expenses & Inventory`, and `Payroll Disbursements`.
+  - Built the **100% Universal "➕ Record New Expense" Modal** capable of logging ANY unique business cost entry (operating bills, rent, electricity, fabric purchases, packaging, marketing, transport, custom categories with on-the-fly category write-in, and interactive calendar backdating for past date entries).
+- **Homepage Promo Banner Upload Fix (`frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`)**:
+  - Refactored banner image upload handlers (`p1_left`, `p1_right`, `p2_left`, `p2_right`) to use functional state setters (`setPromoBanner1(prev => ...)`), preventing React state overwrites when saving homepage settings.
+- **Dashboard & Finance Accounting Sync (`backend/app/Http/Controllers/API/DashboardController.php` & `FinanceController.php`)**:
+  - Unified `totalExpenses` calculation across Dashboard and Finance modules: `Total Universal Expenses = Operating Expenses + Material PO Expenses + Paid Payroll Disbursements`.
+  - Net Operating Profit is calculated as `max(0, Gross Profit - Total Universal Expenses)`.
+  - Removed lifetime stock fallback in `FinanceController.php` so filtered date ranges report exact costs without leaking lifetime inventory valuations.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User requested upgrading Raw Materials to a Universal Expense Tracker, adding 4 sub-tabs, universal expense logging with past date calendar picker, fixing homepage promo banner uploads, and unifying expenses between Dashboard and Finance sections with zero database migrations.
+**How:** Refactored sidebar nav, built master expenses UI, updated backend controllers, verified clean build, and repacked cPanel deployment zips.
+**Where:**
+- `frontend/components/admin/AdminSidebar.tsx`
+- `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`
+- `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `backend/app/Http/Controllers/API/FinanceController.php`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+**Impact:** One-stop master expense ledger covering every business cost, 100% universal expense entry with backdating, seamless homepage promo banner uploads, and 100% mathematical consistency between Dashboard and Finance with zero database changes.
+
 ### [2026-10-02] — POS Granted Price & Ecom Discounted Price Profit Math, and Complete Dashboard Matrix Audit
 **What:**
 - **POS Granted Price & Ecom Discounted Price Profit Calculations (`backend/app/Http/Controllers/API/DashboardController.php`)**:

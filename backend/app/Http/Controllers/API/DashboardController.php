@@ -139,11 +139,26 @@ class DashboardController extends Controller
         // POS Profit = Granted/Received Price - Cost | Ecom Profit = Discounted Price - Cost
         $grossProfit = max(0, $netProductRevenue - $totalCogs);
 
-        $totalExpenses = \App\Models\Expense::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
-        $monthlyExpenses = \App\Models\Expense::whereBetween('date', [$monthStart->toDateString(), $now->toDateString()])->sum('amount');
+        // Universal Expenses calculation for selected period (Operating + Material POs + Payroll)
+        $operatingExpenses = (float) \App\Models\Expense::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
+        $materialExpenses = (float) \App\Models\MaterialPurchaseOrder::whereIn('status', ['received', 'partially_received', 'approved'])
+            ->whereBetween('created_at', [$startDate, $endDate])->sum('total');
+        $payrollExpenses = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
+            ->whereBetween('disbursed_at', [$startDate, $endDate])->sum('net_salary');
+
+        $totalExpenses = $operatingExpenses + $materialExpenses + $payrollExpenses;
+
+        // Universal Expenses for the current calendar month
+        $monthlyOperating = (float) \App\Models\Expense::whereBetween('date', [$monthStart->toDateString(), $now->toDateString()])->sum('amount');
+        $monthlyMaterial = (float) \App\Models\MaterialPurchaseOrder::whereIn('status', ['received', 'partially_received', 'approved'])
+            ->whereBetween('created_at', [$monthStart, $now])->sum('total');
+        $monthlyPayroll = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
+            ->whereBetween('disbursed_at', [$monthStart, $now])->sum('net_salary');
+
+        $monthlyExpenses = $monthlyOperating + $monthlyMaterial + $monthlyPayroll;
         $totalDue = Order::whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
 
-        // Net Operating Profit = Gross Profit - Operating Expenses
+        // Net Operating Profit = Gross Profit - Total Universal Expenses
         $profit = max(0, $grossProfit - $totalExpenses);
 
         // Exact Filtered Revenue Value for the selected period

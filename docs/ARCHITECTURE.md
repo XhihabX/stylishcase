@@ -87,10 +87,10 @@ Mirfashion (Universal Inventory & Commerce System — UICS) is an enterprise-gra
 - **Key design decisions / implementation details:** Instant keyboard/barcode input handling; filters search to active products (`status = 'active'`); status filter tabs housed inside an integrated header container bar; fetches official Steadfast consignment label links (`https://portal.packzy.com/user/consignments/label/{consignment_id}`) directly via backend controller.
 - **Depends on:** Finished Goods Inventory, Orders & Payments
 
-### Raw Materials Inventory & Purchase Orders
-- **What it does:** Catalogs raw fabric/materials, reorder point thresholds, parent-child material categories, supplier directories, purchase order creation/fulfillment receiving into stock, supplier payment tracking, and wastage logging.
-- **Where it lives:** `frontend/app/(admin)/adminportal/superadmin/raw-materials/`, `backend/app/Http/Controllers/API/MaterialController.php`, `backend/app/Services/MaterialStockService.php`
-- **Key design decisions / implementation details:** Material inventory separates physical stock receiving from purchasing financial ledger entries to accommodate partial order deliveries.
+### Universal Expenses Master Page & Cost Management
+- **What it does:** Centralized Universal Expense Tracker and Cost Center replacing the raw materials list with a 4-tab master ledger (`All Costs`, `Operating Expenses`, `Material Expenses & Inventory`, `Payroll Disbursements`). Features a **Truly Universal "➕ Record New Expense" Modal** supporting ANY unique business cost entry (operating bills, rent, electricity, fabric purchases, packaging, marketing, transport, custom categories with on-the-fly category write-in, and interactive calendar backdating for past date entries). Automatically posts double-entry accounting journal vouchers, unifies expense calculations across the Dashboard Command Center (`DashboardController.php`) and Finance Module (`FinanceController.php`), and maintains 100% data safety with zero database migrations.
+- **Where it lives:** `frontend/app/(admin)/adminportal/superadmin/raw-materials/`, `frontend/components/admin/AdminSidebar.tsx`, `backend/app/Http/Controllers/API/DashboardController.php`, `backend/app/Http/Controllers/API/FinanceController.php`, `backend/app/Services/MaterialStockService.php`
+- **Key design decisions / implementation details:** Universal expense formula (`Total Expenses = Operating Expenses + Material PO Expenses + Paid Payroll Disbursements`) shared between Dashboard and Finance sections; sidebar module renamed to "Expenses" with `Receipt` icon; 100% preserved database tables (`expenses`, `material_purchase_orders`, `worker_salary_records`).
 - **Depends on:** Suppliers, Finance & Accounting
 
 ### Production, Daily Entries & Worker Accounting System

@@ -64,9 +64,9 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Production",
     items: [
       {
-        label: "Raw Materials",
+        label: "Expenses",
         href: "/adminportal/superadmin/raw-materials/",
-        icon: Package,
+        icon: Receipt,
         permission: "materials.view",
       },
       {
@@ -271,7 +271,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                       pathname === item.href ||
                       pathname.startsWith(item.href.replace(/\/$/, ""));
                     const Icon = item.icon;
-                    const showBadge = (item.label === "Raw Materials" || item.label === "Products") && alertCount > 0;
+                    const showBadge = (item.label === "Expenses" || item.label === "Raw Materials" || item.label === "Products") && alertCount > 0;
                     const showShipmentBadge = item.label === "Shipments" && shipmentAlertCount > 0;
                     const badgeValue = item.label === "Shipments" ? shipmentAlertCount : alertCount;
 

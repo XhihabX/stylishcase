@@ -178,19 +178,11 @@ class FinanceController extends Controller
         $payrollPending = (float) $payrollPendingQuery->sum('net_salary');
 
         // Material Costs
-        $poQuery = \App\Models\MaterialPurchaseOrder::whereIn('status', ['received', 'partially_received']);
+        $poQuery = \App\Models\MaterialPurchaseOrder::whereIn('status', ['received', 'partially_received', 'approved']);
         if ($startDate && $endDate) {
             $poQuery->whereBetween('created_at', [$startDate, $endDate]);
         }
         $materialCosts = (float) $poQuery->sum('total');
-        if ($materialCosts == 0) {
-            $materials = \App\Models\Material::with('stocks')->where('is_active', true)->get();
-            $materialCosts = (float) $materials->sum(function ($m) {
-                $qty = (float) ($m->stocks->sum('quantity') ?: 0);
-                $unitCost = (float) ($m->standard_cost ?: 0);
-                return $qty * $unitCost;
-            });
-        }
 
         // Manual Expenses
         $expenseQuery = Expense::query();

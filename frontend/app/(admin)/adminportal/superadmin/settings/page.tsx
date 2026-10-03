@@ -960,7 +960,7 @@ function SettingsFormContent() {
                                 formData.append("image", file);
                                 const { adminClient } = await import("@/lib/api/adminClient");
                                 const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner1({ ...promoBanner1, left_image: res.data.image_url });
+                                if (res.data?.image_url) setPromoBanner1((prev) => ({ ...prev, left_image: res.data.image_url }));
                               } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
                               finally { setUploadingImageKey(null); }
                             }}
@@ -1032,7 +1032,7 @@ function SettingsFormContent() {
                                 formData.append("image", file);
                                 const { adminClient } = await import("@/lib/api/adminClient");
                                 const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner1({ ...promoBanner1, right_image: res.data.image_url });
+                                if (res.data?.image_url) setPromoBanner1((prev) => ({ ...prev, right_image: res.data.image_url }));
                               } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
                               finally { setUploadingImageKey(null); }
                             }}
@@ -1159,7 +1159,7 @@ function SettingsFormContent() {
                                 formData.append("image", file);
                                 const { adminClient } = await import("@/lib/api/adminClient");
                                 const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner2({ ...promoBanner2, left_image: res.data.image_url });
+                                if (res.data?.image_url) setPromoBanner2((prev) => ({ ...prev, left_image: res.data.image_url }));
                               } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
                               finally { setUploadingImageKey(null); }
                             }}
@@ -1231,7 +1231,7 @@ function SettingsFormContent() {
                                 formData.append("image", file);
                                 const { adminClient } = await import("@/lib/api/adminClient");
                                 const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner2({ ...promoBanner2, right_image: res.data.image_url });
+                                if (res.data?.image_url) setPromoBanner2((prev) => ({ ...prev, right_image: res.data.image_url }));
                               } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
                               finally { setUploadingImageKey(null); }
                             }}
