@@ -115,27 +115,13 @@ export default function DashboardPage() {
     (s?.hr?.pending_payroll > 0 ? 1 : 0);
 
   // Live KPI & Margin Calculations
-  const revenueVal = Number(
-    (s?.finance?.revenue_filtered && Number(s?.finance?.revenue_filtered) > 0)
-      ? s.finance.revenue_filtered
-      : (s?.finance?.revenue_month && Number(s?.finance?.revenue_month) > 0)
-      ? s.finance.revenue_month
-      : (s?.finance?.monthly_revenue && Number(s?.finance?.monthly_revenue) > 0)
-      ? s.finance.monthly_revenue
-      : (s?.sales?.total_revenue && Number(s?.sales?.total_revenue) > 0)
-      ? s.sales.total_revenue
-      : (s?.sales?.pos_revenue && Number(s?.sales?.pos_revenue) > 0)
-      ? s.sales.pos_revenue
-      : (s?.sales?.online_revenue && Number(s?.sales?.online_revenue) > 0)
-      ? s.sales.online_revenue
-      : 0
-  );
+  const revenueVal = Number(s?.finance?.revenue_filtered ?? 0);
   const profitVal = Number(s?.finance?.profit ?? 0);
   const expenseVal = Number(s?.finance?.expenses ?? 0);
   const payrollVal = Number(s?.hr?.pending_payroll ?? 0);
   const marginPct = revenueVal > 0 ? Math.round((profitVal / revenueVal) * 100) : 0;
   const expensePct = revenueVal > 0 ? Math.round((expenseVal / revenueVal) * 100) : 0;
-  const dailyAvgSales = Number(s?.finance?.daily_avg_revenue ?? (revenueVal > 0 ? Math.round(revenueVal / 30) : 0));
+  const dailyAvgSales = Number(s?.finance?.daily_avg_revenue ?? 0);
 
   // Dynamic 12-Month Sales Trend Data Points
   const rawTrend = Array.isArray(s?.sales_trend) && s.sales_trend.length > 0 ? s.sales_trend : [];
@@ -169,22 +155,8 @@ export default function DashboardPage() {
   const areaPath = `${linePath} L ${chartPoints[chartPoints.length - 1].x} 190 L ${chartPoints[0].x} 190 Z`;
 
   // Key Metrics & Distributions
-  const totalOrdersCount = Number(
-    (s?.sales?.total_orders && Number(s?.sales?.total_orders) > 0)
-      ? s.sales.total_orders
-      : ((s?.sales?.pos_order_count || 0) + (s?.sales?.online_order_count || 0) > 0)
-      ? (s?.sales?.pos_order_count || 0) + (s?.sales?.online_order_count || 0)
-      : 0
-  );
-  const deliveredCount = Number(
-    (s?.sales?.delivered_orders && Number(s?.sales?.delivered_orders) > 0)
-      ? s.sales.delivered_orders
-      : (s?.sales?.pipeline?.delivered && Number(s?.sales?.pipeline?.delivered) > 0)
-      ? s.sales.pipeline.delivered
-      : (s?.sales?.pos_order_count && Number(s?.sales?.pos_order_count) > 0)
-      ? s.sales.pos_order_count
-      : 0
-  );
+  const totalOrdersCount = Number(s?.sales?.total_orders ?? 0);
+  const deliveredCount = Number(s?.sales?.delivered_orders ?? 0);
   const processingCount = Number(s?.sales?.pipeline?.processing ?? 0);
   const pendingCount = Number(s?.sales?.pipeline?.pending ?? 0);
   const shippedCount = Number(s?.sales?.pipeline?.shipped ?? 0);
@@ -196,7 +168,7 @@ export default function DashboardPage() {
   const pendingPct = totalOrdersCount > 0 ? Math.round((pendingCount / totalOrdersCount) * 100) : 0;
   const cancelledPct = totalOrdersCount > 0 ? Math.round((cancelledCount / totalOrdersCount) * 100) : 0;
 
-  const aovVal = Number(s?.sales?.aov ?? (totalOrdersCount > 0 ? Math.round(revenueVal / totalOrdersCount) : 0));
+  const aovVal = Number(s?.sales?.aov ?? 0);
   const finishedStockVal = Number(s?.inventory?.finished_stock ?? 0);
   const activeProductsVal = Number(s?.inventory?.active_products ?? s?.inventory?.total_products ?? 0);
 

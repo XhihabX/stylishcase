@@ -92,7 +92,7 @@ class DashboardController extends Controller
         $todayStart = Carbon::today();
         $monthStart = Carbon::now()->startOfMonth();
 
-        // 1. Finance & Revenue (Filtered by Period + Standard Totals)
+        // 1. Finance & Revenue (Strictly Filtered by Active Period and Channel)
         $revenue = null;
         $channelRevenue = null;
         $channelOrderCounts = null;
@@ -114,7 +114,8 @@ class DashboardController extends Controller
         $salesTrend = [];
         $materialValuation = 0;
 
-        $validOrderQuery = Order::where(function($q) {
+        // Base valid orders query matching channel filter and non-cancelled status
+        $baseOrderQuery = Order::where(function($q) {
             $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
         })
         ->when($request->channel, function ($q, $ch) {
@@ -126,26 +127,34 @@ class DashboardController extends Controller
             return $q->where('channel', $ch);
         });
 
+        // Valid orders query strictly scoped within the active date period [startDate, endDate]
+        $validOrderQuery = (clone $baseOrderQuery)->whereBetween('created_at', [$startDate, $endDate]);
+
         try {
             $revenueQuery = (clone $validOrderQuery);
             $revenue = $revenueQuery->select(
                     DB::raw("SUM(CASE WHEN created_at >= '{$todayStart}' THEN grand_total ELSE 0 END) as today"),
                     DB::raw("SUM(CASE WHEN created_at >= '{$monthStart}' THEN grand_total ELSE 0 END) as month"),
-                    DB::raw("SUM(CASE WHEN created_at >= '{$startDate}' AND created_at <= '{$endDate}' THEN grand_total ELSE 0 END) as filtered"),
-                    DB::raw("SUM(grand_total) as lifetime")
+                    DB::raw("SUM(grand_total) as filtered")
                 )->first();
 
+            $effectiveFilteredRevenue = (float) ($revenue->filtered ?? 0);
+
+            // Channel revenue totals strictly within active date period
             $channelRevenue = Order::where(function($q) {
                     $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
                 })
+                ->whereBetween('created_at', [$startDate, $endDate])
                 ->select(
                     DB::raw("SUM(CASE WHEN channel = 'pos' THEN grand_total ELSE 0 END) as pos"),
                     DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN grand_total ELSE 0 END) as online")
                 )->first();
 
+            // Channel order counts strictly within active date period
             $channelOrderCounts = Order::where(function($q) {
                     $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
                 })
+                ->whereBetween('created_at', [$startDate, $endDate])
                 ->select(
                     DB::raw("SUM(CASE WHEN channel = 'pos' THEN 1 ELSE 0 END) as pos_count"),
                     DB::raw("SUM(CASE WHEN channel IS NULL OR channel != 'pos' THEN 1 ELSE 0 END) as online_count")
@@ -168,7 +177,6 @@ class DashboardController extends Controller
                 ->sum(DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
 
             $netProductRevenue = (float) (clone $validOrderQuery)
-                ->whereBetween('created_at', [$startDate, $endDate])
                 ->sum(DB::raw('grand_total - COALESCE(shipping_fee, 0)'));
 
             $grossProfit = max(0, $netProductRevenue - $totalCogs);
@@ -198,30 +206,20 @@ class DashboardController extends Controller
 
             $profit = max(0, $grossProfit - $totalExpenses);
 
-            if ($profit == 0) {
-                $fallbackCogs = (float) DB::table('order_items')
-                    ->join('orders', 'order_items.order_id', '=', 'orders.id')
-                    ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
-                    ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
-                    ->where('orders.status', '!=', 'cancelled')
-                    ->sum(DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
-                
-                $fallbackRevenue = (float) (clone $validOrderQuery)->sum(DB::raw('grand_total - COALESCE(shipping_fee, 0)'));
-                $fallbackGrossProfit = max(0, $fallbackRevenue - $fallbackCogs);
-                $profit = max(0, $fallbackGrossProfit - $monthlyExpenses);
-            }
-
-            $effectiveFilteredRevenue = (float) ($revenue->filtered ?? 0);
-            if ($effectiveFilteredRevenue == 0) {
-                $effectiveFilteredRevenue = (float) (($revenue->month ?? 0) > 0 ? $revenue->month : ($revenue->lifetime ?? 0));
-            }
-
             $daysInPeriod = max(1, $startDate->diffInDays($endDate) + 1);
             $dailyAvgRevenue = round((float) ($effectiveFilteredRevenue / $daysInPeriod), 2);
 
             $twelveMonthsAgo = Carbon::now()->subMonths(11)->startOfMonth();
             $rawMonthlySales = Order::where('status', '!=', 'cancelled')
                 ->where('created_at', '>=', $twelveMonthsAgo)
+                ->when($request->channel, function ($q, $ch) {
+                    if ($ch === 'online') {
+                        return $q->where(function($sq) {
+                            $sq->whereNull('channel')->orWhere('channel', '!=', 'pos');
+                        });
+                    }
+                    return $q->where('channel', $ch);
+                })
                 ->select(
                     DB::raw("DATE_FORMAT(created_at, '%Y-%m') as ym"),
                     DB::raw("SUM(grand_total) as revenue")
@@ -250,7 +248,7 @@ class DashboardController extends Controller
             \Illuminate\Support\Facades\Log::error('Dashboard Summary Finance Error: ' . $e->getMessage());
         }
 
-        // 2. Sales & Orders (Filtered by selected period with all-time fallbacks)
+        // 2. Sales & Orders (Strictly Filtered by Period and Channel)
         $orderCounts = [];
         $totalOrders = 0;
         $deliveredOrders = 0;
@@ -261,13 +259,12 @@ class DashboardController extends Controller
         $categoryBreakdown = collect([]);
 
         try {
-            $orderCounts = Order::where('status', '!=', 'cancelled')
+            $orderCounts = (clone $validOrderQuery)
                 ->select('status', DB::raw('count(*) as total'))
                 ->groupBy('status')
                 ->pluck('total', 'status')->toArray();
 
             $ordersAgg = (clone $validOrderQuery)
-                ->whereBetween('created_at', [$startDate, $endDate])
                 ->select(
                     DB::raw('COUNT(*) as total_orders'),
                     DB::raw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders")
@@ -276,19 +273,10 @@ class DashboardController extends Controller
             $totalOrders = (int) ($ordersAgg->total_orders ?? 0);
             $deliveredOrders = (int) ($ordersAgg->delivered_orders ?? 0);
 
-            if ($totalOrders == 0) {
-                $allTimeOrdersAgg = (clone $validOrderQuery)->select(
-                    DB::raw('COUNT(*) as total_orders'),
-                    DB::raw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders")
-                )->first();
-                $totalOrders = (int) ($allTimeOrdersAgg->total_orders ?? 0);
-                $deliveredOrders = (int) ($allTimeOrdersAgg->delivered_orders ?? 0);
-            }
-
             $onlineOrderCount = (int) ($channelOrderCounts->online_count ?? 0);
             $posOrderCount = (int) ($channelOrderCounts->pos_count ?? 0);
 
-            $ordersToday = (clone $validOrderQuery)->where('created_at', '>=', $todayStart)->count();
+            $ordersToday = (clone $baseOrderQuery)->where('created_at', '>=', $todayStart)->count();
             $aov = $totalOrders > 0 ? round($effectiveFilteredRevenue / $totalOrders, 2) : 0;
 
             $categoryBreakdown = DB::table('order_items')
@@ -315,24 +303,6 @@ class DashboardController extends Controller
                 ->orderByDesc('amount')
                 ->limit(5)
                 ->get();
-
-            if ($categoryBreakdown->isEmpty()) {
-                $categoryBreakdown = DB::table('order_items')
-                    ->join('orders', 'order_items.order_id', '=', 'orders.id')
-                    ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
-                    ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
-                    ->leftJoin('product_categories', 'products.category_id', '=', 'product_categories.id')
-                    ->where('orders.status', '!=', 'cancelled')
-                    ->select(
-                        DB::raw("COALESCE(product_categories.name, 'Uncategorized') as name"),
-                        DB::raw("SUM(order_items.line_total) as amount"),
-                        DB::raw("SUM(order_items.quantity) as count")
-                    )
-                    ->groupBy('name')
-                    ->orderByDesc('amount')
-                    ->limit(5)
-                    ->get();
-            }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Dashboard Summary Orders Error: ' . $e->getMessage());
         }

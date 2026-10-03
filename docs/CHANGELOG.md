@@ -1,3 +1,22 @@
+### [2026-10-03] — Executive Dashboard Dynamic Period & Channel Metric Filtering (Unadulterated Real-Time KPI Matrix)
+
+**What:**
+- **Dynamic Unadulterated Period & Channel Metric Filtering (`backend/app/Http/Controllers/API/DashboardController.php` & `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`)**:
+  - Permanently removed artificial zero-value fallback overrides (`$effectiveFilteredRevenue == 0` and `$totalOrders == 0`) that previously forced single-day or low-sales periods to output monthly or lifetime figures.
+  - Scoped `$validOrderQuery` and all metric calculations (`revenue_filtered`, `total_orders`, `delivered_orders`, `online_revenue`, `pos_revenue`, `online_order_count`, `pos_order_count`, `totalCogs`, `netProductRevenue`, `grossProfit`, `totalExpenses`, `profit`, `aov`, `orderCounts` pipeline, and `categoryBreakdown`) strictly within `[$startDate, $endDate]` and active channel filter (`all`, `online`, `pos`).
+  - Removed multi-level fallback conditionals (`s.finance.revenue_filtered || s.finance.revenue_month || s.sales.total_revenue`) on the frontend, mapping KPI card values directly to filtered API response fields.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User requested that selecting ANY filter (`Today`, `7D`, `30D`, `1M`, `3M`, `6M`, `1Y`, `Custom`, `All`, `E-Com`, `POS`) dynamically outputs exact, proper values corresponding to that specific filter choice without freezing or repeating numbers across tabs.
+**How:** Purged fallback overrides in backend controller, bound frontend KPI cards directly to returned period metrics, verified 0 build errors, and repacked cPanel deployment zips.
+**Where:**
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+- `mirfashion_frontend_cpanel.zip`
+- `mirfashion_backend_cpanel.zip`
+**Impact:** 100% accurate, unadulterated metric updates across every single period and channel filter choice in the Executive Dashboard matrix.
+
 ### [2026-10-03] — Executive Dashboard Zero-Value Matrix Root Cause Fix & Dynamic Origin API Resolver
 
 **What:**
