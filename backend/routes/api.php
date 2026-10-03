@@ -542,12 +542,15 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('can:finance.expenses.manage')->group(function () {
-        Route::get('/finance/summary',             [FinanceController::class, 'getSummary']);
-        Route::get('/finance/daily-ledger',        [FinanceController::class, 'getDailyLedger']);
-        Route::get('/finance/expense-categories',  [FinanceController::class, 'getExpenseCategories']);
-        Route::post('/finance/expense-categories', [FinanceController::class, 'createExpenseCategory']);
-        Route::get('/finance/expenses',            [FinanceController::class, 'getExpenses']);
-        Route::post('/finance/expenses',           [FinanceController::class, 'storeExpense']);
+        Route::get('/finance/summary',                      [FinanceController::class, 'getSummary']);
+        Route::get('/finance/daily-ledger',                 [FinanceController::class, 'getDailyLedger']);
+        Route::get('/finance/expense-categories',           [FinanceController::class, 'getExpenseCategories']);
+        Route::post('/finance/expense-categories',          [FinanceController::class, 'createExpenseCategory']);
+        Route::delete('/finance/expense-categories/{category}', [FinanceController::class, 'deleteExpenseCategory']);
+        Route::get('/finance/expenses',                     [FinanceController::class, 'getExpenses']);
+        Route::post('/finance/expenses',                    [FinanceController::class, 'storeExpense']);
+        Route::put('/finance/expenses/{expense}',           [FinanceController::class, 'updateExpense']);
+        Route::delete('/finance/expenses/{expense}',        [FinanceController::class, 'destroyExpense']);
     });
     Route::middleware('can:finance.supplier_payments.manage')->group(function () {
         Route::get('/finance/supplier-payments',   [FinanceController::class, 'getSupplierPayments']);

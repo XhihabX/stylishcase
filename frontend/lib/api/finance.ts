@@ -57,6 +57,10 @@ export const financeApi = {
     return data.data;
   },
 
+  deleteExpenseCategory: async (id: number): Promise<void> => {
+    await apiClient.delete(`/finance/expense-categories/${id}`);
+  },
+
   getExpenses: async (params?: { category_id?: number; start_date?: string; end_date?: string; page?: number }): Promise<PaginatedResponse<Expense>> => {
     const { data } = await apiClient.get("/finance/expenses", { params });
     return data;
@@ -65,6 +69,15 @@ export const financeApi = {
   createExpense: async (payload: Partial<Expense>): Promise<Expense> => {
     const { data } = await apiClient.post<ApiResponse<Expense>>("/finance/expenses", payload);
     return data.data;
+  },
+
+  updateExpense: async (id: number, payload: Partial<Expense>): Promise<Expense> => {
+    const { data } = await apiClient.put<ApiResponse<Expense>>(`/finance/expenses/${id}`, payload);
+    return data.data;
+  },
+
+  deleteExpense: async (id: number): Promise<void> => {
+    await apiClient.delete(`/finance/expenses/${id}`);
   },
 
   getSupplierPayments: async (params?: { supplier_id?: number; page?: number }): Promise<PaginatedResponse<SupplierPayment>> => {

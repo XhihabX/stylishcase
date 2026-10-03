@@ -86,6 +86,32 @@ class FinanceController extends Controller
         return response()->json(['success' => true, 'data' => $expense], 201);
     }
 
+    public function updateExpense(Request $request, Expense $expense): JsonResponse
+    {
+        $data = $request->validate([
+            'expense_category_id' => 'required|exists:expense_categories,id',
+            'amount'              => 'required|numeric|min:0',
+            'date'                => 'required|date',
+            'notes'               => 'nullable|string',
+        ]);
+
+        $expense->update($data);
+
+        return response()->json(['success' => true, 'data' => $expense->load(['category', 'user'])]);
+    }
+
+    public function destroyExpense(Expense $expense): JsonResponse
+    {
+        $expense->delete();
+        return response()->json(['success' => true, 'message' => 'Expense deleted successfully']);
+    }
+
+    public function deleteExpenseCategory(ExpenseCategory $category): JsonResponse
+    {
+        $category->delete();
+        return response()->json(['success' => true, 'message' => 'Category deleted successfully']);
+    }
+
     public function getSupplierPayments(Request $request): JsonResponse
     {
         $query = SupplierPayment::with(['supplier', 'user']);

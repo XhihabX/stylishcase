@@ -188,6 +188,21 @@ export default function UniversalExpensesPage() {
     }
   };
 
+  const handleDeleteExpense = async (id: number) => {
+    if (confirm("Are you sure you want to delete this expense record?")) {
+      try {
+        await adminClient.delete(`/finance/expenses/${id}`);
+        fetchExpensesAndCategories();
+        queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+        queryClient.invalidateQueries({ queryKey: ["finance_summary"] });
+        queryClient.invalidateQueries({ queryKey: ["expenses"] });
+        queryClient.invalidateQueries({ queryKey: ["daily_ledger"] });
+      } catch (e: any) {
+        alert("Failed to delete expense: " + (e?.response?.data?.message || e.message));
+      }
+    }
+  };
+
   const handleCreateCategoryInline = async () => {
     if (!newCatName.trim()) return;
     setIsCreatingCategory(true);

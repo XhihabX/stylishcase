@@ -41,6 +41,43 @@ export function useCreateExpense() {
   });
 }
 
+export function useUpdateExpense() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<Expense> }) =>
+      financeApi.updateExpense(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [EXPENSES_KEY] });
+      qc.invalidateQueries({ queryKey: [FINANCE_SUMMARY_KEY] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["daily_ledger"] });
+    },
+  });
+}
+
+export function useDeleteExpense() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => financeApi.deleteExpense(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [EXPENSES_KEY] });
+      qc.invalidateQueries({ queryKey: [FINANCE_SUMMARY_KEY] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["daily_ledger"] });
+    },
+  });
+}
+
+export function useDeleteExpenseCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => financeApi.deleteExpenseCategory(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [EXPENSE_CATEGORIES_KEY] });
+    },
+  });
+}
+
 export function useSupplierPayments(params?: { supplier_id?: number; page?: number }) {
   return useQuery({
     queryKey: [SUPPLIER_PAYMENTS_KEY, params],

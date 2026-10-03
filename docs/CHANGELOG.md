@@ -1,3 +1,34 @@
+### [2026-10-03] — Redesigned Universal Expense Entry System, Full CRUD Engine & Glassmorphism UI Alignment
+
+**What:**
+- **Full Operating Expense CRUD Backend Engine (`backend/app/Http/Controllers/API/FinanceController.php` & `routes/api.php`)**:
+  - Added `PUT /api/v1/finance/expenses/{expense}` -> `updateExpense()` supporting 1-click editing of existing expense entries.
+  - Added `DELETE /api/v1/finance/expenses/{expense}` -> `destroyExpense()` with soft-delete safety.
+  - Added `DELETE /api/v1/finance/expense-categories/{category}` -> `deleteExpenseCategory()`.
+- **Frontend API & Mutation Hooks (`frontend/lib/api/finance.ts` & `useFinance.ts`)**:
+  - Created `useUpdateExpense`, `useDeleteExpense`, `useDeleteExpenseCategory` custom React Query hooks with automatic multi-query cache invalidation (`["expenses"]`, `["finance_summary"]`, `["dashboard-summary"]`, `["daily_ledger"]`).
+- **Redesigned Universal Expense Entry System (`frontend/app/(admin)/adminportal/superadmin/finance/page.tsx` & `raw-materials/page.tsx`)**:
+  - Rebuilt `<AddEditExpenseModal />` featuring 7 structured business fields: Expense Title/Purpose, Category (with inline "+ Add Custom Category"), Amount (৳ BDT), Date Picker (backdating supported), Payment Method (*Cash*, *bKash*, *Nagad*, *Bank*, *Card*), Voucher/Invoice Ref #, and Detailed Notes.
+  - Added a **Real-Time Live Calculation & Summary Voucher Preview Card** directly inside the entry modal.
+- **Glassmorphic Theme Alignment & Filter Controls (`finance/page.tsx` & `raw-materials/page.tsx`)**:
+  - Re-skinned the Operating Expenses table to align 100% with the master superadmin design system (`.admin-glass-card`, `.admin-glass-header`, hairline borders, Lucide iconography, high-contrast badges).
+  - Added real-time search input bar, category dropdown selector, date filter, pagination, and `[✏️ Edit]` / `[🗑️ Delete]` action buttons per row.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.91MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User requested a proper, appropriate expense entry system, full CRUD controls, and complete UI alignment with the rest of the codebase.
+**How:** Built update/delete API endpoints, created custom hooks, redesigned entry modal with 7 fields and live preview, aligned glassmorphic UI, added search/filters, verified clean build, and repacked cPanel deployment zips.
+**Where:**
+- `backend/app/Http/Controllers/API/FinanceController.php`
+- `backend/routes/api.php`
+- `frontend/lib/api/finance.ts`
+- `frontend/lib/hooks/useFinance.ts`
+- `frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`
+- `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+- `mirfashion_frontend_cpanel.zip`
+- `mirfashion_backend_cpanel.zip`
+**Impact:** Provides a 100% appropriate, structured Expense Entry System with complete 1-click Edit/Delete controls, instant search/filtering, and seamless ultra-premium glassmorphism UI alignment.
+
 ### [2026-10-03] — Comprehensive Architectural Inter-Module Integration of Expense, Finance & Executive Dashboard
 
 **What:**
