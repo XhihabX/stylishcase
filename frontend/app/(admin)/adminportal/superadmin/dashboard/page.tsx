@@ -50,7 +50,7 @@ export default function DashboardPage() {
   const [expenseNote, setExpenseNote] = useState<string>("");
   const [isSubmittingExpense, setIsSubmittingExpense] = useState<boolean>(false);
 
-  const { data: summary, isLoading, refetch, isFetching } = useQuery<any>({
+  const { data: summary, isLoading, refetch, isFetching, isError, error } = useQuery<any>({
     queryKey: ["dashboard-summary", period, startDate, endDate, channelFilter],
     queryFn: async () => {
       let url = `/dashboard/summary?period=${period}`;
@@ -221,6 +221,45 @@ export default function DashboardPage() {
   return (
     <div className="text-foreground pb-12 space-y-6 w-full max-w-[1700px] mx-auto px-2 sm:px-4 lg:px-6 font-sans">
       
+      {/* ── ⚠️ TELEMETRY CONNECTION & AUTH ERROR BANNER ── */}
+      {isError && (
+        <div className="bg-rose-50 dark:bg-rose-950/80 border-2 border-rose-500/60 p-4 sm:p-5 rounded-2xl shadow-md text-rose-950 dark:text-rose-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/30 flex items-center justify-center shrink-0 mt-0.5">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold tracking-tight text-rose-900 dark:text-rose-200">
+                Dashboard Telemetry Connection Alert
+              </h3>
+              <p className="text-xs text-rose-700 dark:text-rose-300 mt-1 font-medium">
+                {(error as any)?.response?.status === 401
+                  ? "Your admin session token has expired or is invalid. Please re-authenticate to view live metrics."
+                  : (error as any)?.message || "Failed to reach live backend telemetry service. Displaying last cached metrics."}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
+            {(error as any)?.response?.status === 401 && (
+              <Link
+                href="/adminportal/superadmin/login/"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs"
+              >
+                Re-Authenticate Login
+              </Link>
+            )}
+            <button
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 hover:bg-rose-100 dark:hover:bg-slate-800 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2 transition-all shadow-xs"
+            >
+              <RefreshCcw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-rose-500" : ""}`} />
+              <span>Retry Connection</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── TOP EXECUTIVE HEADER BAR & PERIOD FILTER ── */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700/80 p-5 sm:p-6 rounded-2xl shadow-xs">
         <div>

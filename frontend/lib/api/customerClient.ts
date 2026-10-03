@@ -13,18 +13,18 @@ export const customerClient = axios.create({
 
 customerClient.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
-    // Dynamic guard: ensure baseURL points directly to production backend if running on a live domain
     const isLocal =
       window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1";
-    if (
-      !isLocal &&
-      config.baseURL &&
-      (config.baseURL.includes("localhost") ||
-        config.baseURL.includes("127.0.0.1") ||
-        config.baseURL.includes("yourdomain.com"))
-    ) {
-      config.baseURL = PRODUCTION_API_URL;
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname.endsWith(".local");
+
+    if (!isLocal) {
+      // Dynamic origin resolver: ensure live production domains always call their own backend (/api/v1)
+      config.baseURL = `${window.location.origin}/api/v1`;
+    } else if (process.env.NEXT_PUBLIC_API_URL) {
+      config.baseURL = process.env.NEXT_PUBLIC_API_URL;
+    } else {
+      config.baseURL = "http://localhost:8000/api/v1";
     }
 
     const token = localStorage.getItem(CUSTOMER_TOKEN_KEY);
