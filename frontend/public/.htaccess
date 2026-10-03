@@ -10,6 +10,10 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # 0) Allow cPanel AutoSSL / Let's Encrypt ACME challenges to pass through directly
+    RewriteCond %{REQUEST_URI} ^/\.well-known/acme-challenge/
+    RewriteRule ^ - [L]
+
     # 1) If the requested path is an existing file or directory, serve it directly.
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
@@ -74,7 +78,7 @@ Options -Indexes
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-XSS-Protection "1; mode=block"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https: https://www.facebook.com https://images.unsplash.com https://mirfashion.shop; connect-src 'self' https://mirfashion.shop https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net;"
+    Header always set Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:; img-src 'self' data: blob: https:; font-src 'self' https: data:; connect-src 'self' https: wss:;"
     # Cache-busting for HTML files
     <FilesMatch "\.html$">
         Header set Cache-Control "no-cache, no-store, must-revalidate"
@@ -93,4 +97,5 @@ Options -Indexes
 </IfModule>
 
 # ── Custom Error Pages ───────────────────────────────────────────────────────
+ErrorDocument 403 /404.html
 ErrorDocument 404 /404.html
