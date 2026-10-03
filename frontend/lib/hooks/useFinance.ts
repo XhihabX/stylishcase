@@ -32,7 +32,12 @@ export function useCreateExpense() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: Partial<Expense>) => financeApi.createExpense(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [EXPENSES_KEY] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [EXPENSES_KEY] });
+      qc.invalidateQueries({ queryKey: [FINANCE_SUMMARY_KEY] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["daily_ledger"] });
+    },
   });
 }
 
@@ -47,7 +52,12 @@ export function useCreateSupplierPayment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: Partial<SupplierPayment>) => financeApi.createSupplierPayment(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [SUPPLIER_PAYMENTS_KEY] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [SUPPLIER_PAYMENTS_KEY] });
+      qc.invalidateQueries({ queryKey: [FINANCE_SUMMARY_KEY] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["daily_ledger"] });
+    },
   });
 }
 

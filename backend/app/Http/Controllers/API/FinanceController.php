@@ -149,8 +149,10 @@ class FinanceController extends Controller
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
 
-        // Sales Revenue
-        $ordersQuery = \App\Models\Order::where('payment_status', 'paid');
+        // Sales Revenue (All non-cancelled orders matching Dashboard logic)
+        $ordersQuery = \App\Models\Order::where(function($q) {
+            $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+        });
         if ($startDate && $endDate) {
             $ordersQuery->whereBetween('created_at', [$startDate, $endDate]);
         }
@@ -158,7 +160,7 @@ class FinanceController extends Controller
 
         // E-Commerce (Online) vs Offline (POS) Revenue Breakdown
         $onlineQuery = (clone $ordersQuery)->where(function($q) {
-            $q->whereNull('channel')->orWhere('channel', 'online');
+            $q->whereNull('channel')->orWhere('channel', '!=', 'pos');
         });
         $onlineRevenue = (float) $onlineQuery->sum('grand_total');
         $onlineCount = $onlineQuery->count();
@@ -167,7 +169,11 @@ class FinanceController extends Controller
         $posRevenue = (float) $posQuery->sum('grand_total');
         $posCount = $posQuery->count();
 
-        // Payroll
+        // Paid Revenue vs Pending Receivables
+        $paidRevenue = (float) (clone $ordersQuery)->where('payment_status', 'paid')->sum('grand_total');
+        $pendingReceivables = (float) (clone $ordersQuery)->whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
+
+        // Payroll & Worker Daily Advances/Earnings
         $payrollPaidQuery = \App\Models\WorkerSalaryRecord::where('status', 'paid');
         $payrollPendingQuery = \App\Models\WorkerSalaryRecord::where('status', 'pending');
         if ($startDate && $endDate) {
@@ -186,14 +192,24 @@ class FinanceController extends Controller
             $payrollPaid = max($payrollPaid, $dailyLogSum);
         }
 
-        // Material Costs
+        // Material Costs (Purchase Orders)
         $poQuery = \App\Models\MaterialPurchaseOrder::whereIn('status', ['received', 'partially_received', 'approved']);
         if ($startDate && $endDate) {
             $poQuery->whereBetween('created_at', [$startDate, $endDate]);
         }
         $materialCosts = (float) $poQuery->sum('total');
 
-        // Manual Expenses
+        // Supplier Cash Payments
+        $supplierPaymentCosts = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('supplier_payments')) {
+            $spQuery = SupplierPayment::query();
+            if ($startDate && $endDate) {
+                $spQuery->whereBetween('paid_at', [$startDate, $endDate]);
+            }
+            $supplierPaymentCosts = (float) $spQuery->sum('amount');
+        }
+
+        // Manual Operating Expenses
         $expenseQuery = Expense::query();
         if ($startDate && $endDate) {
             $expenseQuery->whereBetween('date', [substr($startDate, 0, 10), substr($endDate, 0, 10)]);
@@ -205,14 +221,13 @@ class FinanceController extends Controller
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
             ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
-            ->where('orders.payment_status', 'paid')
             ->where('orders.status', '!=', 'cancelled');
         if ($startDate && $endDate) {
             $cogsQuery->whereBetween('orders.created_at', [$startDate, $endDate]);
         }
         $totalCogs = (float) $cogsQuery->sum(\Illuminate\Support\Facades\DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
 
-        $totalCosts = $payrollPaid + $materialCosts + $manualExpenses;
+        $totalCosts = $payrollPaid + $materialCosts + $supplierPaymentCosts + $manualExpenses;
         $netProfit = round($totalRevenue - $totalCogs - $totalCosts, 2);
 
         return response()->json([
@@ -223,9 +238,12 @@ class FinanceController extends Controller
                 'pos_revenue'        => $posRevenue,
                 'online_order_count' => $onlineCount,
                 'pos_order_count'    => $posCount,
+                'paid_revenue'       => $paidRevenue,
+                'pending_receivables'=> $pendingReceivables,
                 'payroll_paid'       => $payrollPaid,
                 'payroll_pending'    => $payrollPending,
                 'material_costs'     => $materialCosts,
+                'supplier_payments'  => $supplierPaymentCosts,
                 'manual_expenses'    => $manualExpenses,
                 'total_cogs'         => $totalCogs,
                 'total_costs'        => $totalCosts,

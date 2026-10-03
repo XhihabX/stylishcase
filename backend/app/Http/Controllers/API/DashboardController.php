@@ -193,6 +193,13 @@ class DashboardController extends Controller
                     ->whereBetween('created_at', [$monthStart, $now])->sum('total');
             }
 
+            $supplierExpenses = 0;
+            $monthlySupplierExpenses = 0;
+            if (\Illuminate\Support\Facades\Schema::hasTable('supplier_payments')) {
+                $supplierExpenses = (float) \App\Models\SupplierPayment::whereBetween('paid_at', [$startDate, $endDate])->sum('amount');
+                $monthlySupplierExpenses = (float) \App\Models\SupplierPayment::whereBetween('paid_at', [$monthStart, $now])->sum('amount');
+            }
+
             $paidSalary = 0;
             $monthlyPaidSalary = 0;
             if (\Illuminate\Support\Facades\Schema::hasTable('worker_salary_records')) {
@@ -216,8 +223,8 @@ class DashboardController extends Controller
             $payrollExpenses = max($paidSalary, $dailyLogPayroll);
             $monthlyPayroll = max($monthlyPaidSalary, $monthlyDailyLogPayroll);
 
-            $totalExpenses = $operatingExpenses + $materialExpenses + $payrollExpenses;
-            $monthlyExpenses = $monthlyOperating + $monthlyMaterial + $monthlyPayroll;
+            $totalExpenses = $operatingExpenses + $materialExpenses + $supplierExpenses + $payrollExpenses;
+            $monthlyExpenses = $monthlyOperating + $monthlyMaterial + $monthlySupplierExpenses + $monthlyPayroll;
             $totalDue = (float) Order::whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
 
             $profit = round($grossProfit - $totalExpenses, 2);

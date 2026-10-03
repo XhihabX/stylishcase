@@ -143,6 +143,7 @@ export function useMarkSalaryPaid() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [SALARY_KEY] });
       qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["finance_summary"] });
     },
   });
 }
@@ -271,6 +272,8 @@ export function useUpdateWorkerMonthlyLedger() {
     onSuccess: (_data, { workerId }) => {
       qc.invalidateQueries({ queryKey: [WORKERS_KEY, "monthly-ledger", workerId] });
       qc.invalidateQueries({ queryKey: [WORKERS_KEY] });
+      qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["finance_summary"] });
     },
   });
 }

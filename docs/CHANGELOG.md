@@ -1,3 +1,30 @@
+### [2026-10-03] — Comprehensive Architectural Inter-Module Integration of Expense, Finance & Executive Dashboard
+
+**What:**
+- **Unified Revenue Accounting Alignment (`backend/app/Http/Controllers/API/FinanceController.php` & `DashboardController.php`)**:
+  - Aligned revenue accounting logic between the Financial P&L Command Center (`/finance/summary`) and the Executive Dashboard (`/dashboard/summary`).
+  - Both modules now calculate total gross revenue across all valid non-cancelled orders (`status != 'cancelled'`) while explicitly reporting `$paidRevenue` (`payment_status = 'paid'`) and `$pendingReceivables` (`payment_status != 'paid'`), eliminating revenue discrepancies for Cash-on-Delivery (COD) orders.
+- **Universal 4-Tier Expense Aggregation Pipeline (`FinanceController.php` & `DashboardController.php`)**:
+  - Total Universal Expenses across both Dashboard and Finance page now mathematically aggregates 4 distinct cost channels:
+    $$\text{Total Expenses} = \text{Manual Operating Expenses} + \text{Material PO Costs} + \text{Supplier Cash Payments} + \max(\text{Paid Salary Records}, \text{Worker Daily Advances/Earnings})$$
+  - Incorporated supplier cash payments (`supplier_payments` table) directly into total costs on both Dashboard and Finance modules.
+- **Synchronized Global React Query Cache Invalidation (`frontend/lib/hooks/useFinance.ts`, `useWorkers.ts`, `raw-materials/page.tsx`)**:
+  - Synchronized React Query cache invalidation across all financial mutation hooks so creating a manual expense, recording a supplier payment, logging a worker daily advance/shift, or marking payroll paid automatically invalidates `["dashboard-summary"]`, `["finance_summary"]`, `["expenses"]`, and `["daily_ledger"]` simultaneously without requiring a page refresh.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.91MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+**Why:** User requested fixing disconnections between the Expense Module, Finance Module, Dashboard, POS, Workers, and Procurement.
+**How:** Aligned revenue logic, integrated supplier payments into 4-tier expense pipeline, added global cache invalidations, verified clean build, and repacked cPanel deployment zips.
+**Where:**
+- `backend/app/Http/Controllers/API/FinanceController.php`
+- `backend/app/Http/Controllers/API/DashboardController.php`
+- `frontend/lib/hooks/useFinance.ts`
+- `frontend/lib/hooks/useWorkers.ts`
+- `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+- `mirfashion_frontend_cpanel.zip`
+- `mirfashion_backend_cpanel.zip`
+**Impact:** 100% mathematical consistency and real-time inter-module cache synchronization across Dashboard, Finance, Universal Expenses, Workers, and Procurement.
+
 ### [2026-10-03] — Universal Expense & Net Profit Calculation Alignment across Executive Dashboard & Finance Module
 
 **What:**

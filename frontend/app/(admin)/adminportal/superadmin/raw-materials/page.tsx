@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useMaterials,
   useCreateMaterial,
@@ -35,6 +36,7 @@ const UOM_OPTIONS = [
 ];
 
 export default function UniversalExpensesPage() {
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"all" | "materials" | "operating" | "payroll">("all");
   const [search, setSearch] = useState("");
   const { hasPermission } = useAuth();
@@ -175,6 +177,10 @@ export default function UniversalExpensesPage() {
       setIsCustomCategory(false);
       setCustomCategoryName("");
       fetchExpensesAndCategories();
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["finance_summary"] });
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["daily_ledger"] });
     } catch (err: any) {
       alert("Failed to record expense: " + (err.response?.data?.message || err.message));
     } finally {
