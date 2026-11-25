@@ -16,6 +16,7 @@ import {
   CheckCircle2, 
   CreditCard, 
   Heart, 
+  Search,
   ExternalLink 
 } from "lucide-react";
 import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
@@ -29,10 +30,10 @@ export default function StorefrontFooter() {
   const { items, setIsCartOpen } = useCart();
   
   const general = config?.general || (config as any)?.data?.general || (config as any) || {};
-  const siteName = general.store_name || general.site_name || "Mirfashion";
+  const siteName = general.store_name || general.site_name || "Stylish Case";
   const supportPhone = general.support_phone || "+880 1700-000000";
-  const supportEmail = general.support_email || "support@mirfashion.shop";
-  const facebookUrl = (general.facebook_url && general.facebook_url.trim()) ? general.facebook_url : "https://www.facebook.com/mirfashion";
+  const supportEmail = general.support_email || "support@stylishcase.shop";
+  const facebookUrl = (general.facebook_url && general.facebook_url.trim()) ? general.facebook_url : "https://www.facebook.com/stylishcase";
   const facebookPageName = (general.facebook_page_name && general.facebook_page_name.trim()) ? general.facebook_page_name : siteName;
   const facebookFollowers = (general.facebook_followers_text && general.facebook_followers_text.trim()) ? general.facebook_followers_text : "935K followers • 1 following";
   const whatsappNumber = general.whatsapp_number || supportPhone.replace(/[^0-9]/g, "");
@@ -119,8 +120,8 @@ export default function StorefrontFooter() {
               </h4>
               <ul className="space-y-2.5 text-xs text-neutral-300">
                 <li><Link href="/about" className="hover:text-white transition-colors block">About Us</Link></li>
-                <li><Link href="/" className="hover:text-white transition-colors block">Mirfashion</Link></li>
-                <li><Link href="/products?category=panjabi" className="hover:text-white transition-colors block">Panjabi Collection</Link></li>
+                <li><Link href="/" className="hover:text-white transition-colors block">Stylish Case</Link></li>
+                <li><Link href="/products?category=iphone-case" className="hover:text-white transition-colors block">iPhone Cases</Link></li>
                 {companyPages.length > 0 && companyPages.map(p => (
                   <li key={p.id}>
                     <Link href={getPageUrl(p.slug)} className="hover:text-white transition-colors block">{p.title}</Link>
@@ -241,6 +242,17 @@ export default function StorefrontFooter() {
         </div>
       </div>
 
+      {/* ── FLOATING BLACK CHAT BUBBLE (Exact Screenshot Standard) ── */}
+      <a 
+        href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, "")}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-16 right-4 z-40 w-12 h-12 rounded-full bg-black text-white flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all"
+        aria-label="Direct WhatsApp Chat"
+      >
+        <MessageCircle className="h-6 w-6 text-white" />
+      </a>
+
       {/* ── STICKY MOBILE BOTTOM NAVIGATION BAR (Exact Mockup Standard) ── */}
       <nav 
         aria-label="Mobile Navigation"
@@ -248,59 +260,49 @@ export default function StorefrontFooter() {
       >
         <div className="grid grid-cols-5 items-center text-center">
 
-          {/* 1. Home */}
+          {/* 1. HOME */}
           <Link 
             href="/" 
-            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#050315] active:scale-95 transition-all"
+            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#e8590c] active:scale-95 transition-all"
           >
             <Home className="h-5 w-5" />
-            <span className="text-[10px] font-bold mt-0.5">Home</span>
+            <span className="text-[9px] font-bold mt-0.5 tracking-wider uppercase">HOME</span>
           </Link>
 
-          {/* 2. Category */}
+          {/* 2. SHOP */}
           <Link 
             href="/products" 
-            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#050315] active:scale-95 transition-all"
+            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#e8590c] active:scale-95 transition-all"
           >
-            <LayoutGrid className="h-5 w-5" />
-            <span className="text-[10px] font-bold mt-0.5">Category</span>
+            <ShoppingBag className="h-5 w-5" />
+            <span className="text-[9px] font-bold mt-0.5 tracking-wider uppercase">SHOP</span>
           </Link>
 
-          {/* 3. Cart with Badge & Drawer Opener */}
-          <button 
-            type="button"
-            onClick={() => setIsCartOpen(true)}
-            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#050315] active:scale-95 transition-all relative"
+          {/* 3. CATEGORIES */}
+          <Link 
+            href="/products" 
+            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#e8590c] active:scale-95 transition-all"
           >
-            <div className="relative">
-              <ShoppingBag className="h-5 w-5" />
-              {totalCartCount > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 h-4 min-w-[16px] px-1 bg-[#E87A1E] text-white rounded-full text-[9px] font-black flex items-center justify-center shadow-sm animate-pulse">
-                  {totalCartCount}
-                </span>
-              )}
-            </div>
-            <span className="text-[10px] font-bold mt-0.5">Cart</span>
-          </button>
+            <LayoutGrid className="h-5 w-5" />
+            <span className="text-[9px] font-bold mt-0.5 tracking-wider uppercase">CATEGORIES</span>
+          </Link>
 
-          {/* 4. Chat / WhatsApp */}
-          <a 
-            href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, "")}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-emerald-600 active:scale-95 transition-all"
+          {/* 4. SEARCH */}
+          <Link 
+            href="/products" 
+            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#e8590c] active:scale-95 transition-all"
           >
-            <MessageCircle className="h-5 w-5 text-emerald-600" />
-            <span className="text-[10px] font-bold mt-0.5">Chat</span>
-          </a>
+            <Search className="h-5 w-5" />
+            <span className="text-[9px] font-bold mt-0.5 tracking-wider uppercase">SEARCH</span>
+          </Link>
 
-          {/* 5. Account / Login */}
+          {/* 5. ACCOUNT */}
           <Link 
             href="/account" 
-            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#050315] active:scale-95 transition-all"
+            className="flex flex-col items-center justify-center py-1 text-slate-700 hover:text-[#e8590c] active:scale-95 transition-all"
           >
             <User className="h-5 w-5" />
-            <span className="text-[10px] font-bold mt-0.5">Login</span>
+            <span className="text-[9px] font-bold mt-0.5 tracking-wider uppercase">ACCOUNT</span>
           </Link>
 
         </div>

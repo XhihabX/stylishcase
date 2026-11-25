@@ -4,7 +4,7 @@ import { apiClient } from '@/lib/api/client';
 export const dynamic = 'force-static';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://mirfashion.com';
+  const baseUrl = 'https://stylishcase.com';
 
   // Fetch all active products
   let products = [];

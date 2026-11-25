@@ -55,7 +55,7 @@ export default function PrivacyPage() {
           ) : (
             <div className="space-y-6 text-[#57547A] leading-relaxed text-sm sm:text-base">
               <p>
-                At <strong className="text-[#050315]">Mirfashion</strong>, we respect your privacy and are committed to protecting your personal data. This Privacy Policy outlines how we collect, use, and safeguard your information when you visit our store or place an order with us.
+                At <strong className="text-[#050315]">Stylish Case</strong>, we respect your privacy and are committed to protecting your personal data. This Privacy Policy outlines how we collect, use, and safeguard your information when you visit our store or place an order with us.
               </p>
 
               <div className="p-5 rounded-2xl bg-[#F5F4FF] border border-[#C7C2F5]">

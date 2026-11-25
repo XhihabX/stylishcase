@@ -50,11 +50,11 @@ export default function NotificationsPage() {
   // Load dismissed notifications from localStorage
   useEffect(() => {
     try {
-      const stored = localStorage.getItem("mirfashion_dismissed_notifs");
+      const stored = localStorage.getItem("stylishcase_dismissed_notifs");
       if (stored) {
         setDismissedIds(JSON.parse(stored));
       }
-      const soundPref = localStorage.getItem("mirfashion_notif_sound");
+      const soundPref = localStorage.getItem("stylishcase_notif_sound");
       if (soundPref !== null) {
         setSoundEnabled(soundPref === "true");
       }
@@ -85,7 +85,7 @@ export default function NotificationsPage() {
     const updated = [...dismissedIds, id];
     setDismissedIds(updated);
     try {
-      localStorage.setItem("mirfashion_dismissed_notifs", JSON.stringify(updated));
+      localStorage.setItem("stylishcase_dismissed_notifs", JSON.stringify(updated));
     } catch {
       // ignore
     }
@@ -96,7 +96,7 @@ export default function NotificationsPage() {
     const updated = Array.from(new Set([...dismissedIds, ...allIds]));
     setDismissedIds(updated);
     try {
-      localStorage.setItem("mirfashion_dismissed_notifs", JSON.stringify(updated));
+      localStorage.setItem("stylishcase_dismissed_notifs", JSON.stringify(updated));
     } catch {
       // ignore
     }
@@ -105,7 +105,7 @@ export default function NotificationsPage() {
   const handleResetDismissed = () => {
     setDismissedIds([]);
     try {
-      localStorage.removeItem("mirfashion_dismissed_notifs");
+      localStorage.removeItem("stylishcase_dismissed_notifs");
     } catch {
       // ignore
     }
@@ -115,7 +115,7 @@ export default function NotificationsPage() {
     const next = !soundEnabled;
     setSoundEnabled(next);
     try {
-      localStorage.setItem("mirfashion_notif_sound", String(next));
+      localStorage.setItem("stylishcase_notif_sound", String(next));
     } catch {
       // ignore
     }
@@ -477,7 +477,7 @@ export default function NotificationsPage() {
             <div>
               <h2 className="text-base font-bold text-foreground">Alert Preferences & Sound</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Configure how you receive critical operational warnings inside Mirfashion UICS.
+                Configure how you receive critical operational warnings inside Stylish Case UICS.
               </p>
             </div>
 

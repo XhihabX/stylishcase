@@ -611,7 +611,7 @@ export default function PosPage() {
                             alt={product.name}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src = "/placeholder-panjabi.svg";
+                              (e.target as HTMLImageElement).src = "/placeholder-case.svg";
                             }}
                           />
                           <span className="absolute top-1.5 right-1.5 text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 text-indigo-300 font-mono">
@@ -720,7 +720,7 @@ export default function PosPage() {
                         alt={item.product_name}
                         className="w-10 h-10 rounded-lg object-cover bg-black/50 shrink-0"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/placeholder-panjabi.svg";
+                          (e.target as HTMLImageElement).src = "/placeholder-case.svg";
                         }}
                       />
                       <div className="min-w-0">
@@ -1111,8 +1111,8 @@ export default function PosPage() {
             {/* Printable Content Container */}
             <div id="thermal-receipt" className="space-y-3 p-4">
               <div className="text-center pb-2 border-b border-dashed border-black/30">
-                <h2 className="text-base font-black uppercase tracking-wider">MIRFASHION</h2>
-                <p className="text-[10px] text-gray-600">Luxury Panjabi & Apparel</p>
+                <h2 className="text-base font-black uppercase tracking-wider">STYLISH CASE</h2>
+                <p className="text-[10px] text-gray-600">Premium Cases & Phone Accessories</p>
                 <p className="text-[10px] text-gray-600">POS Sales Receipt</p>
                 <p className="text-[10px] font-bold text-black mt-1">Order #{receiptOrder.order_number || receiptOrder.id}</p>
                 <p className="text-[9px] text-gray-500">{new Date().toLocaleString()}</p>
@@ -1151,7 +1151,7 @@ export default function PosPage() {
 
               <div className="text-center pt-2 text-[9px] text-gray-500">
                 <p className="font-bold text-black">Thank you for your purchase!</p>
-                <p>www.mirfashion.shop</p>
+                <p>www.stylishcase.com</p>
               </div>
             </div>
 

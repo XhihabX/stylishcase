@@ -92,45 +92,45 @@ export function getImageUrl(input?: any): string {
   return `${apiBase}/storage/${cleanPath}`;
 }
 
-// Graceful, ultra-clean luxury Panjabi silhouette SVG fallback (Zero broken icons)
-export const PLACEHOLDER_PANJABI_SVG =
+// Graceful, ultra-clean luxury Phone Case vector SVG fallback (Zero broken icons)
+export const PLACEHOLDER_PRODUCT_SVG =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="100%" height="100%">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F8F7FF"/>
-      <stop offset="50%" stop-color="#F1EFFE"/>
-      <stop offset="100%" stop-color="#E5E1FD"/>
+    <linearGradient id="casebg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18181b"/>
+      <stop offset="50%" stop-color="#09090b"/>
+      <stop offset="100%" stop-color="#000000"/>
     </linearGradient>
-    <linearGradient id="fabric" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#F8F7FD"/>
+    <linearGradient id="goldgrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
     </linearGradient>
   </defs>
-  <rect width="400" height="500" fill="url(#bg)"/>
-  <circle cx="200" cy="180" r="130" fill="#E8E4FD" opacity="0.6"/>
-  <!-- Panjabi Silhouette -->
-  <g transform="translate(100, 60)">
-    <path d="M 40 55 L 100 25 L 160 55 L 175 145 L 155 330 L 45 330 L 25 145 Z" fill="url(#fabric)" stroke="#C7C2F5" stroke-width="2"/>
-    <path d="M 40 55 L 8 150 L 36 160 L 55 95 Z" fill="url(#fabric)" stroke="#C7C2F5" stroke-width="2"/>
-    <path d="M 160 55 L 192 150 L 164 160 L 145 95 Z" fill="url(#fabric)" stroke="#C7C2F5" stroke-width="2"/>
-    <!-- Bandhgala Collar -->
-    <path d="M 80 25 C 80 15, 120 15, 120 25 L 122 42 C 122 48, 78 48, 78 42 Z" fill="#FFFFFF" stroke="#050315" stroke-width="2"/>
-    <!-- Buttons -->
-    <rect x="96" y="42" width="8" height="110" fill="#FFFFFF" stroke="#C7C2F5" stroke-width="1.5"/>
-    <circle cx="100" cy="56" r="2.5" fill="#050315"/>
-    <circle cx="100" cy="78" r="2.5" fill="#050315"/>
-    <circle cx="100" cy="100" r="2.5" fill="#050315"/>
-    <circle cx="100" cy="122" r="2.5" fill="#050315"/>
-    <circle cx="100" cy="144" r="2.5" fill="#050315"/>
+  <rect width="400" height="500" fill="#0c0a09"/>
+  <circle cx="200" cy="220" r="140" fill="#1c1917" opacity="0.8"/>
+  <!-- Phone Case Silhouette -->
+  <g transform="translate(110, 60)">
+    <rect x="0" y="0" width="180" height="320" rx="36" fill="url(#casebg)" stroke="#27272a" stroke-width="4"/>
+    <!-- Camera Island -->
+    <rect x="18" y="20" width="60" height="65" rx="16" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
+    <circle cx="36" cy="38" r="10" fill="#09090b" stroke="#52525b" stroke-width="2"/>
+    <circle cx="36" cy="67" r="10" fill="#09090b" stroke="#52525b" stroke-width="2"/>
+    <circle cx="60" cy="52" r="7" fill="#09090b" stroke="#52525b" stroke-width="2"/>
+    <circle cx="62" cy="33" r="3" fill="#fbbf24"/>
+    <!-- MagSafe Ring -->
+    <circle cx="90" cy="180" r="42" fill="none" stroke="#3f3f46" stroke-width="3" stroke-dasharray="4 2"/>
+    <rect x="87" y="226" width="6" height="18" rx="3" fill="#3f3f46"/>
   </g>
   <!-- Luxury Monogram Pill -->
-  <rect x="70" y="420" width="260" height="34" rx="17" fill="#050315"/>
-  <text x="200" y="442" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="900" fill="#DEDCFF" text-anchor="middle" letter-spacing="2">MIRFASHION EXCLUSIVE</text>
-  <text x="200" y="475" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#57547A" text-anchor="middle">Handcrafted Luxury Panjabi</text>
+  <rect x="70" y="420" width="260" height="34" rx="17" fill="#1c1917" stroke="#3f3f46" stroke-width="1"/>
+  <text x="200" y="442" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="900" fill="#fbbf24" text-anchor="middle" letter-spacing="2">STYLISH CASE</text>
+  <text x="200" y="475" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#a1a1aa" text-anchor="middle">Premium Mobile Accessories</text>
 </svg>`
   );
+
+export const PLACEHOLDER_PANJABI_SVG = PLACEHOLDER_PRODUCT_SVG;
 
 export function formatApiErrorMessage(err: any): string {
   if (err?.response?.data?.errors) {

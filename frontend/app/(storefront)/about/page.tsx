@@ -28,7 +28,7 @@ export default function AboutPage() {
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-3 uppercase tracking-tight font-serif-brand">Our Story</h1>
           <p className="text-[#DEDCFF]/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Premium men's Panjabis rooted in tradition, crafted for the modern gentleman.
+            Premium protective smartphone covers, MagSafe accessories, and precision-engineered mobile tech.
           </p>
         </div>
       </div>
@@ -39,31 +39,31 @@ export default function AboutPage() {
           <div>
             <p className="text-[10px] font-extrabold tracking-[0.25em] uppercase text-[#57547A] mb-3">Who We Are</p>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#050315] uppercase tracking-tight mb-5 font-serif-brand leading-tight">
-              Habib Panjabi House
+              Stylish Case
             </h2>
             <div className="space-y-4 text-sm text-[#57547A] leading-relaxed">
               <p>
-                Welcome to <strong className="text-[#050315]">Habib Panjabi House</strong>, the premier destination for high-quality, elegant men's Panjabis in Bangladesh. Established with a passion for traditional craftsmanship and modern design, we blend cultural heritage with contemporary fashion.
+                Welcome to <strong className="text-[#050315]">Stylish Case</strong> — your premier destination for high-protection, luxury smartphone covers and certified mobile accessories in Bangladesh. We believe that your phone case should not only protect your device against drops and scratches, but also make a bold style statement.
               </p>
               <p>
-                Our mission is simple: to provide the modern man with Panjabis that fit perfectly, feel luxurious, and make a statement — whether for a wedding, Eid, or everyday elegance.
+                Our mission is simple: to provide flagship device owners with precision-fit cases that look stunning, feel premium, and deliver certified drop protection — from military-grade bumpers to luxury vegan leather and MagSafe magnetic kickstands.
               </p>
               <p>
-                We source only the finest fabrics and employ skilled artisans to craft each piece. From intricate embroidery to precision stitching, every garment is a testament to our commitment to excellence.
+                Every product is tested for exact model compatibility, responsive tactile buttons, and lens bezel clearance. With nationwide doorstep verification and Cash on Delivery via Steadfast Logistics, you can shop with 100% confidence.
               </p>
             </div>
           </div>
           <div className="relative">
             <div className="aspect-[4/5] rounded-3xl overflow-hidden shadow-xl">
               <img
-                src="https://images.unsplash.com/photo-1594938291221-94f18cbb5660?q=80&w=800&auto=format&fit=crop"
-                alt="Our craft"
+                src="https://images.unsplash.com/photo-1603539947678-cd3954ed515d?q=80&w=800&auto=format&fit=crop"
+                alt="Stylish Case Collection"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="absolute -bottom-4 -left-4 bg-[#050315] text-[#DEDCFF] rounded-2xl p-4 shadow-xl">
               <p className="text-2xl font-extrabold">100%</p>
-              <p className="text-[10px] font-bold tracking-widest uppercase text-[#DEDCFF]/70">Genuine</p>
+              <p className="text-[10px] font-bold tracking-widest uppercase text-[#DEDCFF]/70">Genuine Fit</p>
             </div>
           </div>
         </div>

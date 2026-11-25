@@ -158,18 +158,18 @@ function SettingsFormContent() {
   });
   
   const [general, setGeneral] = useState({
-    store_name: "Mirfashion",
+    store_name: "Stylish Case",
     support_phone: "+880 1700-000000",
-    support_email: "support@mirfashion.com",
+    support_email: "support@stylishcase.shop",
     currency_symbol: "৳",
     store_address: "Dhaka, Bangladesh",
-    announcement_bar_text: "Free Nationwide Delivery  ·  Premium Men's Panjabi  ·  Mirfashion",
+    announcement_bar_text: "Free Delivery All Over Bangladesh · Cash on Delivery · 24/7 Support",
   });
 
   const [social, setSocial] = useState({
-    facebook_url: "https://www.facebook.com/mirfashion",
-    facebook_page_name: "Mirfashion",
-    facebook_followers_text: "935K followers • 1 following",
+    facebook_url: "https://www.facebook.com/stylishcasebd",
+    facebook_page_name: "Stylish Case",
+    facebook_followers_text: "150K followers • 1 following",
     whatsapp_number: "+8801700000000",
     instagram_url: "",
     youtube_url: "",
@@ -182,7 +182,7 @@ function SettingsFormContent() {
     thank_you_notice: "Estimated Delivery: 24 to 72 Hours via Steadfast Courier",
     thank_you_support_text: "Need urgent assistance? Call our customer service hotline or message us on WhatsApp.",
     thank_you_fb_group_label: "Join Our Official Facebook Group",
-    thank_you_fb_group_url: "https://www.facebook.com/groups/mirfashion",
+    thank_you_fb_group_url: "https://www.facebook.com/groups/stylishcase",
     terms_content: "",
     privacy_content: "",
     shipping_return_policy: "",
@@ -233,9 +233,9 @@ function SettingsFormContent() {
     left_image: "",
     right_image: "",
     left_button_text: "Explore Collection",
-    left_button_url: "/products?category=panjabi",
+    left_button_url: "/products?category=iphone-case",
     right_button_text: "ORDER NOW",
-    right_button_url: "/products?category=panjabi",
+    right_button_url: "/products?category=iphone-case",
   });
 
   const [promoBanner2, setPromoBanner2] = useState({
@@ -266,7 +266,7 @@ function SettingsFormContent() {
       location: "Dhaka",
       avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
       rating: 5,
-      comment: "The Panjabi quality is absolutely world-class! The fabric is so comfortable and fitting is 100% perfect.",
+      comment: "The phone case quality is absolutely world-class! The grip feels premium and fitting is 100% snug on my iPhone 16 Pro Max.",
       verified: true
     },
     {
@@ -284,7 +284,7 @@ function SettingsFormContent() {
       location: "Sylhet",
       avatar_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
       rating: 5,
-      comment: "Bought 2 Panjabis for Eid and a wallet. The stitch work and luxury look are unmatched. Will order again!",
+      comment: "Bought 2 MagSafe cases and a camera lens protector. The magnetic hold and luxury look are unmatched. Will order again!",
       verified: true
     },
     {
@@ -352,17 +352,17 @@ function SettingsFormContent() {
       }
 
       setGeneral({
-        store_name: allSettings.general?.store_name || "Mirfashion",
+        store_name: allSettings.general?.store_name || "Stylish Case",
         support_phone: allSettings.general?.support_phone || "+880 1700-000000",
-        support_email: allSettings.general?.support_email || "support@mirfashion.shop",
+        support_email: allSettings.general?.support_email || "support@stylishcase.shop",
         currency_symbol: allSettings.general?.currency_symbol || "৳",
         store_address: allSettings.general?.store_address || "Dhaka, Bangladesh",
-        announcement_bar_text: allSettings.general?.announcement_bar_text || "Free Nationwide Delivery  ·  Premium Men's Panjabi  ·  Mirfashion",
+        announcement_bar_text: allSettings.general?.announcement_bar_text || "Free Delivery All Over Bangladesh · Cash on Delivery · 24/7 Support",
       });
       setSocial({
-        facebook_url: allSettings.general?.facebook_url || "https://www.facebook.com/mirfashion",
-        facebook_page_name: allSettings.general?.facebook_page_name || "Mirfashion",
-        facebook_followers_text: allSettings.general?.facebook_followers_text || "935K followers • 1 following",
+        facebook_url: allSettings.general?.facebook_url || "https://www.facebook.com/stylishcasebd",
+        facebook_page_name: allSettings.general?.facebook_page_name || "Stylish Case",
+        facebook_followers_text: allSettings.general?.facebook_followers_text || "150K followers • 1 following",
         whatsapp_number: allSettings.general?.whatsapp_number || "+8801700000000",
         instagram_url: allSettings.general?.instagram_url || "",
         youtube_url: allSettings.general?.youtube_url || "",
@@ -374,7 +374,7 @@ function SettingsFormContent() {
         thank_you_notice: allSettings.general?.thank_you_notice || "Estimated Delivery: 24 to 72 Hours via Steadfast Courier",
         thank_you_support_text: allSettings.general?.thank_you_support_text || "Need urgent assistance? Call our customer service hotline or message us on WhatsApp.",
         thank_you_fb_group_label: allSettings.general?.thank_you_fb_group_label || "Join Our Official Facebook Group",
-        thank_you_fb_group_url: allSettings.general?.thank_you_fb_group_url || "https://www.facebook.com/groups/mirfashion",
+        thank_you_fb_group_url: allSettings.general?.thank_you_fb_group_url || "https://www.facebook.com/groups/stylishcase",
         terms_content: allSettings.general?.terms_content || "",
         privacy_content: allSettings.general?.privacy_content || "",
         shipping_return_policy: allSettings.general?.shipping_return_policy || "",
@@ -412,9 +412,9 @@ function SettingsFormContent() {
           left_image: allSettings.promo_banner_1.left_image || "",
           right_image: allSettings.promo_banner_1.right_image || "",
           left_button_text: allSettings.promo_banner_1.left_button_text || "Explore Collection",
-          left_button_url: allSettings.promo_banner_1.left_button_url || "/products?category=panjabi",
+          left_button_url: allSettings.promo_banner_1.left_button_url || "/products?category=iphone-case",
           right_button_text: allSettings.promo_banner_1.right_button_text || "ORDER NOW",
-          right_button_url: allSettings.promo_banner_1.right_button_url || "/products?category=panjabi",
+          right_button_url: allSettings.promo_banner_1.right_button_url || "/products?category=iphone-case",
         });
       }
 
@@ -707,7 +707,7 @@ function SettingsFormContent() {
                 </label>
                 <input
                   className={fc}
-                  placeholder="Free Nationwide Delivery  ·  Premium Men's Panjabi  ·  Mirfashion"
+                  placeholder="Free Nationwide Delivery  ·  Premium Phone Cases  ·  Stylish Case"
                   value={general.announcement_bar_text}
                   onChange={e => setGeneral({...general, announcement_bar_text: e.target.value})}
                 />
@@ -718,7 +718,7 @@ function SettingsFormContent() {
 
               <div className="space-y-1.5 w-full min-w-0">
                 <label className="text-xs font-medium text-muted-foreground">Store Name</label>
-                <input className={fc} placeholder="Mirfashion" value={general.store_name} onChange={e => setGeneral({...general, store_name: e.target.value})} />
+                <input className={fc} placeholder="Stylish Case" value={general.store_name} onChange={e => setGeneral({...general, store_name: e.target.value})} />
               </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -770,7 +770,7 @@ function SettingsFormContent() {
                       <label className="text-xs font-medium text-foreground">Facebook Page URL (Redirect Target)</label>
                       <input 
                         className={fc} 
-                        placeholder="https://www.facebook.com/mirfashion" 
+                        placeholder="https://www.facebook.com/stylishcase" 
                         value={social.facebook_url} 
                         onChange={e => setSocial({...social, facebook_url: e.target.value})} 
                       />
@@ -782,7 +782,7 @@ function SettingsFormContent() {
                         <label className="text-xs font-medium text-foreground">Facebook Display Name</label>
                         <input 
                           className={fc} 
-                          placeholder="Mirfashion" 
+                          placeholder="Stylish Case" 
                           value={social.facebook_page_name} 
                           onChange={e => setSocial({...social, facebook_page_name: e.target.value})} 
                         />
@@ -817,7 +817,7 @@ function SettingsFormContent() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-black text-xs sm:text-sm text-slate-900 truncate">
-                                  {social.facebook_page_name || general.store_name || "Mirfashion"}
+                                  {social.facebook_page_name || general.store_name || "Stylish Case"}
                                 </span>
                                 <BadgeCheck className="h-3.5 w-3.5 text-[#1877F2] fill-[#1877F2] text-white shrink-0" />
                               </div>
@@ -843,17 +843,17 @@ function SettingsFormContent() {
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-muted-foreground">Instagram Profile URL</label>
-                      <input className={fc} placeholder="https://instagram.com/mirfashion" value={social.instagram_url} onChange={e => setSocial({...social, instagram_url: e.target.value})} />
+                      <input className={fc} placeholder="https://instagram.com/stylishcase" value={social.instagram_url} onChange={e => setSocial({...social, instagram_url: e.target.value})} />
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-muted-foreground">YouTube Channel URL</label>
-                      <input className={fc} placeholder="https://youtube.com/@mirfashion" value={social.youtube_url} onChange={e => setSocial({...social, youtube_url: e.target.value})} />
+                      <input className={fc} placeholder="https://youtube.com/@stylishcase" value={social.youtube_url} onChange={e => setSocial({...social, youtube_url: e.target.value})} />
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-muted-foreground">TikTok Profile URL</label>
-                      <input className={fc} placeholder="https://tiktok.com/@mirfashion" value={social.tiktok_url} onChange={e => setSocial({...social, tiktok_url: e.target.value})} />
+                      <input className={fc} placeholder="https://tiktok.com/@stylishcase" value={social.tiktok_url} onChange={e => setSocial({...social, tiktok_url: e.target.value})} />
                     </div>
                   </div>
                 </div>
@@ -878,12 +878,12 @@ function SettingsFormContent() {
                 </span>
               </div>
 
-              {/* ── 1. MID-PAGE PROMO SHOWCASE (BANNER 1: Between Panjabi & Wallet) ── */}
+              {/* ── 1. MID-PAGE PROMO SHOWCASE (BANNER 1: Between iPhone & Samsung Cases) ── */}
               <div className="p-5 sm:p-6 rounded-2xl bg-black/40 border border-indigo-500/30 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                    Section 1: Mid-Page 3-Column Promo Banner (Between Panjabi & Wallet)
+                    Section 1: Mid-Page 3-Column Promo Banner (Between iPhone & Samsung Cases)
                   </h3>
                   <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded font-mono font-semibold">
                     Homepage Mid-Section
@@ -895,7 +895,7 @@ function SettingsFormContent() {
                     <label className="text-xs font-semibold text-foreground">Center Header Title</label>
                     <input
                       className={fc}
-                      placeholder="MIR FASHION"
+                      placeholder="STYLISH CASE"
                       value={promoBanner1.title}
                       onChange={(e) => setPromoBanner1({ ...promoBanner1, title: e.target.value })}
                     />
@@ -1529,7 +1529,7 @@ function SettingsFormContent() {
                           <label className="text-xs font-medium text-foreground">Facebook Group Destination URL</label>
                           <input
                             className={fc}
-                            placeholder="https://www.facebook.com/groups/mirfashion"
+                            placeholder="https://www.facebook.com/groups/stylishcase"
                             value={storefrontTexts.thank_you_fb_group_url}
                             onChange={e => setStorefrontTexts({...storefrontTexts, thank_you_fb_group_url: e.target.value})}
                           />
@@ -1706,12 +1706,12 @@ function SettingsFormContent() {
               <div className="space-y-4 w-full min-w-0">
                 <div className="space-y-1.5 w-full min-w-0">
                   <label className="text-xs font-medium text-muted-foreground">Default Title Template</label>
-                  <input className={fc} placeholder="Habib Panjabi House | Premium Collections" value={seo.default_meta_title_template} onChange={e => setSeo({...seo, default_meta_title_template: e.target.value})} />
+                  <input className={fc} placeholder="Stylish Case | Premium Phone Cases & Accessories" value={seo.default_meta_title_template} onChange={e => setSeo({...seo, default_meta_title_template: e.target.value})} />
                 </div>
 
                 <div className="space-y-1.5 w-full min-w-0">
                   <label className="text-xs font-medium text-muted-foreground">Default Meta Description</label>
-                  <textarea className={`${fc} h-24 resize-none`} placeholder="Discover premium Panjabis and luxury menswear..." value={seo.default_meta_description} onChange={e => setSeo({...seo, default_meta_description: e.target.value})} />
+                  <textarea className={`${fc} h-24 resize-none`} placeholder="Discover premium shockproof phone cases, MagSafe covers, camera lens protectors, and chargers..." value={seo.default_meta_description} onChange={e => setSeo({...seo, default_meta_description: e.target.value})} />
                 </div>
               </div>
             </div>
@@ -1737,7 +1737,7 @@ function SettingsFormContent() {
                 <div className="p-3 rounded-lg bg-accent/30 border border-border/60 space-y-1">
                   <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">Google OAuth Redirect URI:</span>
                   <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all">
-                    https://mirfashion.shop/api/v1/auth/google/callback
+                    https://stylishcase.shop/api/v1/auth/google/callback
                   </div>
                 </div>
               </div>
@@ -1849,7 +1849,7 @@ function SettingsFormContent() {
                   <div className="p-3 rounded-lg bg-accent/30 border border-border/60 space-y-1">
                     <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">Steadfast Webhook URL (For Merchant Portal):</span>
                     <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all">
-                    https://mirfashion.shop/api/v1/webhooks/courier/steadfast
+                    https://stylishcase.shop/api/v1/webhooks/courier/steadfast
                   </div>
                   </div>
 

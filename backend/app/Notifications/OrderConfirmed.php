@@ -36,7 +36,7 @@ class OrderConfirmed extends Notification implements ShouldQueue
         // Optionally list items if needed here.
 
         $mail->action('View Order', url('/'))
-             ->line('Thank you for shopping with Mirfashion!');
+             ->line('Thank you for shopping with Stylish Case!');
 
         return $mail;
     }

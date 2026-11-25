@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getImageUrl } from "@/lib/utils";
 
 interface PromoShowcaseProps {
-  showcaseType?: "panjabi" | "wallet";
+  showcaseType?: "cases" | "accessories" | "panjabi" | "wallet";
   title?: string;
   subtitle?: string;
   body?: string;
@@ -18,7 +18,7 @@ interface PromoShowcaseProps {
 }
 
 export default function HomePromoShowcase({
-  showcaseType = "panjabi",
+  showcaseType = "cases",
   title,
   subtitle,
   body,
@@ -30,22 +30,22 @@ export default function HomePromoShowcase({
   rightButtonText,
   rightButtonUrl,
 }: PromoShowcaseProps) {
-  const isWallet = showcaseType === "wallet" || 
-    (leftButtonUrl && leftButtonUrl.includes("wallet")) || 
-    (title && title.toLowerCase().includes("wallet"));
+  const isAccessories = showcaseType === "accessories" || showcaseType === "wallet" || 
+    (leftButtonUrl && (leftButtonUrl.includes("accessories") || leftButtonUrl.includes("wallet"))) || 
+    (title && (title.toLowerCase().includes("accessories") || title.toLowerCase().includes("wallet")));
 
-  const defaultTitle = isWallet ? "EXCLUSIVE ACCESSORIES" : "MIR FASHION";
-  const defaultSubtitle = isWallet ? "CRAFTED WITH PRECISION" : "WHERE COMFORT MEETS CONFIDENCE.";
-  const defaultBody = isWallet 
-    ? "ELEVATE YOUR EVERYDAY ESSENTIALS WITH OUR PREMIUM HANDCRAFTED LEATHER WALLETS AND DEDICATED FASHION ACCESSORIES." 
-    : "WE BELIEVE GREAT CLOTHING IS MORE THAN JUST STYLE—IT'S ABOUT COMFORT, QUALITY, AND CONFIDENCE. THAT'S WHY WE CAREFULLY CHOOSE QUALITY FABRICS, ELEGANT DESIGNS, AND COMFORTABLE FITS TO GIVE YOU THE BEST.";
-  const defaultTagline = isWallet ? "GENUINE LEATHER. TIMELESS ELEGANCE." : "YOUR STYLE. YOUR CONFIDENCE. OUR COMMITMENT.";
-  const defaultLeftBtnText = isWallet ? "Shop Wallets" : "Explore Collection";
-  const defaultLeftBtnUrl = isWallet ? "/products?category=wallet" : "/products?category=panjabi";
-  const defaultRightBtnText = isWallet ? "BUY NOW" : "ORDER NOW";
-  const defaultRightBtnUrl = isWallet ? "/products?category=wallet" : "/products?category=panjabi";
-  const defaultLeftImg = isWallet ? "/banner3.jpg" : "/banner1.jpeg";
-  const defaultRightImg = isWallet ? "/banner4.jpg" : "/banner2.jpeg";
+  const defaultTitle = isAccessories ? "EXCLUSIVE ACCESSORIES" : "STYLISH CASE";
+  const defaultSubtitle = isAccessories ? "CRAFTED WITH PRECISION" : "WHERE STYLE MEETS ULTIMATE PROTECTION.";
+  const defaultBody = isAccessories 
+    ? "ELEVATE YOUR EVERYDAY ESSENTIALS WITH OUR PREMIUM CHARGERS, TEMPERED GLASS, AND PHONE ACCESSORIES." 
+    : "WE BELIEVE A PHONE CASE IS MORE THAN JUST PROTECTION—IT'S ABOUT STYLE, QUALITY, AND CONFIDENCE. THAT'S WHY WE CAREFULLY CRAFT PREMIUM COVERS FOR EVERY LATEST SMARTPHONE.";
+  const defaultTagline = isAccessories ? "CERTIFIED QUALITY. TIMELESS DURABILITY." : "YOUR STYLE. YOUR CASE. OUR COMMITMENT.";
+  const defaultLeftBtnText = isAccessories ? "Shop Accessories" : "Explore Cases";
+  const defaultLeftBtnUrl = isAccessories ? "/products?category=accessories" : "/products?category=iphone-case";
+  const defaultRightBtnText = isAccessories ? "BUY NOW" : "ORDER NOW";
+  const defaultRightBtnUrl = isAccessories ? "/products?category=accessories" : "/products?category=iphone-case";
+  const defaultLeftImg = isAccessories ? "/brand_samsung_banner.jpg" : "/brand_hero_stylish_case.jpg";
+  const defaultRightImg = isAccessories ? "/brand_case_lineup.jpg" : "/brand_case_lineup.jpg";
 
   const displayTitle = (title && title.trim() !== "") ? title : defaultTitle;
   const displaySubtitle = (subtitle && subtitle.trim() !== "") ? subtitle : defaultSubtitle;
@@ -68,7 +68,7 @@ export default function HomePromoShowcase({
         <div className="lg:col-span-4 relative overflow-hidden group min-h-[300px] lg:min-h-[440px] bg-slate-900 flex flex-col justify-end p-0 m-0">
           <img
             src={resolvedLeftImage}
-            alt="Mirfashion Luxury Collection"
+            alt="Stylish Case Collection"
             className="absolute inset-0 w-full h-full object-contain lg:object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
             onError={(e) => {
               (e.target as HTMLImageElement).src = defaultLeftImg;
@@ -78,13 +78,13 @@ export default function HomePromoShowcase({
           
           <div className="relative z-10 p-6 sm:p-8 space-y-3">
             <span className="text-[11px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-white/20 text-white backdrop-blur-md border border-white/30">
-              {isWallet ? "Handcrafted Leather" : "Comfortable Panjabi"}
+              {isAccessories ? "Fast Charging & Sound" : "Drop-Tested Protection"}
             </span>
             <h3 className="text-2xl font-serif font-bold text-white tracking-wide leading-tight">
-              {isWallet ? "Premium Wallets" : "Classy Panjabi Collection"}
+              {isAccessories ? "Premium Accessories" : "Luxury Case Collection"}
             </h3>
             <p className="text-xs text-slate-200 line-clamp-2">
-              {isWallet ? "Crafted from selected genuine leather with timeless elegance." : "Celebrate traditional apparel with modern tailoring and comfort fits."}
+              {isAccessories ? "Crafted for durability and maximum charging efficiency." : "Engineered with military-grade shockproof borders and crystal clear backplates."}
             </p>
             {displayLeftBtnText && (
               <Link
@@ -130,7 +130,7 @@ export default function HomePromoShowcase({
         <div className="lg:col-span-4 relative overflow-hidden group min-h-[300px] lg:min-h-[440px] bg-slate-900 flex flex-col justify-end p-0 m-0">
           <img
             src={resolvedRightImage}
-            alt="Mirfashion Campaign Banner"
+            alt="Stylish Case Campaign Banner"
             className="absolute inset-0 w-full h-full object-contain lg:object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
             onError={(e) => {
               (e.target as HTMLImageElement).src = defaultRightImg;
@@ -143,10 +143,10 @@ export default function HomePromoShowcase({
               Limited Edition
             </span>
             <h3 className="text-2xl font-serif font-bold text-white tracking-wide">
-              {isWallet ? "Accessories Edition" : "Top-Quality Finish"}
+              {isAccessories ? "Accessories Edition" : "Camera & Shock Guard"}
             </h3>
             <p className="text-xs text-slate-200 line-clamp-2">
-              {isWallet ? "Slim, durable, and refined for your daily carry." : "Crafted from selected threads for long-lasting luxury and daily confidence."}
+              {isAccessories ? "Slim, durable, and refined for your daily setup." : "Engineered with shock-absorbent edges and tactile metal buttons."}
             </p>
             {displayRightBtnText && (
               <Link

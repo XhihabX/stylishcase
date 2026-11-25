@@ -5,11 +5,11 @@ import FacebookPixel from "@/components/storefront/FacebookPixel";
 
 export const metadata: Metadata = {
   title: {
-    default: "Habib Panjabi House — Premium Men's Panjabi",
-    template: "%s | Habib Panjabi House",
+    default: "Stylish Case — Your Style, Our Case | Premium Phone Cases & Mobile Accessories",
+    template: "%s | Stylish Case",
   },
   description:
-    "Discover premium men's Panjabi at Habib Panjabi House. Shop our exclusive collection of casual, wedding, embroidered, and cotton Panjabi. Free nationwide delivery.",
+    "Discover premium smartphone cases, MagSafe covers, lens protectors, and fast chargers at Stylish Case. Free nationwide delivery across Bangladesh with cash on delivery.",
   robots: {
     index: true,
     follow: true,

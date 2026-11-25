@@ -1,16 +1,16 @@
 <?php
 /**
- * Mirfashion 1-Click .env Null-Byte Cleaner
+ * Stylish Case 1-Click .env Null-Byte Cleaner
  */
 
 header('Content-Type: text/html; charset=utf-8');
 
-echo "<h2>Mirfashion cPanel .env Sanitizer</h2>";
+echo "<h2>Stylish Case cPanel .env Sanitizer</h2>";
 
 $possiblePaths = [
-    __DIR__ . '/../mirfashion/.env',
-    __DIR__ . '/../../mirfashion/.env',
-    dirname(__DIR__, 2) . '/mirfashion/.env',
+    __DIR__ . '/../stylishcase/.env',
+    __DIR__ . '/../../stylishcase/.env',
+    dirname(__DIR__, 2) . '/stylishcase/.env',
 ];
 
 $cleaned = false;

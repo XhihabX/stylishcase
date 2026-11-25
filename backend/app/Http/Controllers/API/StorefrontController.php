@@ -22,21 +22,21 @@ class StorefrontController extends Controller
             'success' => true,
             'data' => [
                 'general' => [
-                    'store_name' => $all['general']['store_name'] ?? $all['general']['site_name'] ?? 'Mirfashion',
-                    'site_name'  => $all['general']['store_name'] ?? $all['general']['site_name'] ?? 'Mirfashion',
+                    'store_name' => $all['general']['store_name'] ?? $all['general']['site_name'] ?? 'Stylish Case',
+                    'site_name'  => $all['general']['store_name'] ?? $all['general']['site_name'] ?? 'Stylish Case',
                     'support_phone' => $all['general']['support_phone'] ?? '+880 1700-000000',
-                    'support_email' => $all['general']['support_email'] ?? 'support@mirfashion.shop',
+                    'support_email' => $all['general']['support_email'] ?? 'support@stylishcase.shop',
                     'currency_symbol' => $all['general']['currency_symbol'] ?? '৳',
                     'store_address' => $all['general']['store_address'] ?? 'Dhaka, Bangladesh',
-                    'announcement_bar_text' => $all['general']['announcement_bar_text'] ?? 'Free Nationwide Delivery  ·  Premium Men\'s Panjabi  ·  Mirfashion',
+                    'announcement_bar_text' => $all['general']['announcement_bar_text'] ?? 'Free Delivery All Over Bangladesh  ·  Cash on Delivery  ·  24/7 Support',
                     'site_logo' => isset($all['general']['site_logo']) && $all['general']['site_logo']
                         ? (str_starts_with($all['general']['site_logo'], 'http') 
                             ? $all['general']['site_logo'] 
                             : asset('storage/' . preg_replace('/^\/?storage\//', '', $all['general']['site_logo'])))
                         : null,
                     'default_size_guide' => $all['general']['default_size_guide'] ?? null,
-                    'facebook_url' => (!empty($all['general']['facebook_url'])) ? $all['general']['facebook_url'] : 'https://www.facebook.com/mirfashion',
-                    'facebook_page_name' => (!empty($all['general']['facebook_page_name'])) ? $all['general']['facebook_page_name'] : 'Mirfashion',
+                    'facebook_url' => (!empty($all['general']['facebook_url'])) ? $all['general']['facebook_url'] : 'https://www.facebook.com/stylishcase',
+                    'facebook_page_name' => (!empty($all['general']['facebook_page_name'])) ? $all['general']['facebook_page_name'] : 'Stylish Case',
                     'facebook_followers_text' => (!empty($all['general']['facebook_followers_text'])) ? $all['general']['facebook_followers_text'] : '935K followers • 1 following',
                     'whatsapp_number' => (!empty($all['general']['whatsapp_number'])) ? $all['general']['whatsapp_number'] : '+8801700000000',
                     'instagram_url' => $all['general']['instagram_url'] ?? '',
@@ -47,16 +47,16 @@ class StorefrontController extends Controller
                     'thank_you_notice' => $all['general']['thank_you_notice'] ?? 'Estimated Delivery: 24 to 72 Hours via Steadfast Courier',
                     'thank_you_support_text' => $all['general']['thank_you_support_text'] ?? 'Need urgent assistance? Call our customer service hotline or message us on WhatsApp.',
                     'thank_you_fb_group_label' => $all['general']['thank_you_fb_group_label'] ?? 'Join Our Official Facebook Group',
-                    'thank_you_fb_group_url' => (!empty($all['general']['thank_you_fb_group_url'])) ? $all['general']['thank_you_fb_group_url'] : 'https://www.facebook.com/groups/mirfashion',
+                    'thank_you_fb_group_url' => (!empty($all['general']['thank_you_fb_group_url'])) ? $all['general']['thank_you_fb_group_url'] : 'https://www.facebook.com/groups/stylishcase',
                     'terms_content' => $all['general']['terms_content'] ?? null,
                     'privacy_content' => $all['general']['privacy_content'] ?? null,
                     'shipping_return_policy' => $all['general']['shipping_return_policy'] ?? null,
                 ],
                 'promo_banner_1' => [
-                    'title' => $all['promo_banner_1']['title'] ?? 'MIR FASHION',
-                    'subtitle' => $all['promo_banner_1']['subtitle'] ?? 'WHERE COMFORT MEETS CONFIDENCE.',
-                    'body' => $all['promo_banner_1']['body'] ?? 'WE BELIEVE GREAT CLOTHING IS MORE THAN JUST STYLE—IT\'S ABOUT COMFORT, QUALITY, AND CONFIDENCE. THAT\'S WHY WE CAREFULLY CHOOSE QUALITY FABRICS, ELEGANT DESIGNS, AND COMFORTABLE FITS TO GIVE YOU THE BEST.',
-                    'tagline' => $all['promo_banner_1']['tagline'] ?? 'YOUR STYLE. YOUR CONFIDENCE. OUR COMMITMENT.',
+                    'title' => $all['promo_banner_1']['title'] ?? 'STYLISH CASE',
+                    'subtitle' => $all['promo_banner_1']['subtitle'] ?? 'YOUR STYLE, YOUR CASE.',
+                    'body' => $all['promo_banner_1']['body'] ?? 'PREMIUM MOBILE COVERS AND ACCESSORIES DESIGNED FOR ELEVATED PROTECTION AND A LUXURY IN-HAND FEEL.',
+                    'tagline' => $all['promo_banner_1']['tagline'] ?? 'YOUR STYLE. YOUR CASE. OUR COMMITMENT.',
                     'left_image' => $all['promo_banner_1']['left_image'] ?? '',
                     'right_image' => $all['promo_banner_1']['right_image'] ?? '',
                     'left_button_text' => $all['promo_banner_1']['left_button_text'] ?? 'Explore Collection',
@@ -124,8 +124,8 @@ class StorefrontController extends Controller
                     'gtm_container_id' => $all['marketing']['gtm_container_id'] ?? null,
                 ],
                 'seo' => [
-                    'default_meta_title_template' => $all['seo']['default_meta_title_template'] ?? 'Mirfashion | Premium Apparel',
-                    'default_meta_description' => $all['seo']['default_meta_description'] ?? 'Premium fashion, menswear & apparel.',
+                    'default_meta_title_template' => $all['seo']['default_meta_title_template'] ?? 'Stylish Case | Premium Mobile Accessories',
+                    'default_meta_description' => $all['seo']['default_meta_description'] ?? 'Premium phone cases, lens protectors, MagSafe chargers and mobile accessories in Bangladesh.',
                 ],
             ]
         ]);

@@ -237,7 +237,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-sm font-bold text-foreground tracking-tight leading-none">Mirfashion</p>
+              <p className="text-sm font-bold text-foreground tracking-tight leading-none">Stylish Case</p>
               <p className="text-[10px] text-muted-foreground mt-0.5 font-medium uppercase tracking-wider">Command Center</p>
             </div>
           </div>

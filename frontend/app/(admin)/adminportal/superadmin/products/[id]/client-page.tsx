@@ -136,7 +136,7 @@ export default function ProductDetailPage() {
         const colors = Array.from(new Set(product.variants.map((v) => v.color).filter(Boolean))) as string[];
 
         setOptions([
-          { name: "Size", values: sizes },
+          { name: "Model", values: sizes },
           { name: "Color", values: colors },
         ]);
 
@@ -219,12 +219,13 @@ export default function ProductDetailPage() {
     const rawCombos = combinations(initial, 1);
 
     const newVars = rawCombos.map((c) => {
+      const modelVal = c.size || c.model || "";
       const existing = variants.find(
-        (v) => (v.size || "") === (c.size || "") && (v.color || "") === (c.color || "")
+        (v) => (v.size || "") === modelVal && (v.color || "") === (c.color || "")
       );
       return (
         existing || {
-          size: c.size || "",
+          size: modelVal,
           color: c.color || "",
           sku: "",
           barcode: "",

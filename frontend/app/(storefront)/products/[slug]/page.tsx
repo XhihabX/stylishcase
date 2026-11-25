@@ -7,8 +7,8 @@ export async function generateMetadata(
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   const resolvedParams = await params;
-  let title = "Product - Mir Fashion";
-  let description = "View our exclusive product details.";
+  let title = "Product - Stylish Case";
+  let description = "View our exclusive mobile accessories and protective phone cases.";
   let images: string[] = [];
   let price = "";
   
@@ -16,7 +16,7 @@ export async function generateMetadata(
     const { data } = await apiClient.get(`/storefront/products/${resolvedParams.slug}`);
     if (data?.data) {
       const product = data.data;
-      title = product.name ? `${product.name} - Mir Fashion` : title;
+      title = product.name ? `${product.name} - Stylish Case` : title;
       description = product.description 
         ? product.description.replace(/<[^>]+>/g, '').substring(0, 160) 
         : description;
@@ -60,16 +60,15 @@ export async function generateStaticParams() {
     }
   } catch (e) {}
 
-  // Current active live database slugs and IDs to guarantee prerendered HTML
+  // Current active mobile accessory slugs and IDs to guarantee prerendered HTML
   const guaranteedSlugs = [
-    "eligzant-printed-ktn-panjabi-grme-aramer-sathe-klasik-stail-6a80c27a5491a",
-    "klasik-sada-dhuti-kapder-primizam-panjabi-eligzant-oo-klasik-luk-6a7df851e4bf1",
-    "klasik-sada-dhuti-kapder-primizam-panjabi-eligzant-oo-klasik-luk-6a7df6d822866",
-    "klasik-sada-dhuti-kapder-primizam-panjabi-eligzant-oo-klasik-luk-6a7d5a0d8fd7a",
-    "doijfkdjfkdjfd-6a7af1a1cb6f0",
-    "eoutfoidhugfoidsjfoidsjfkdjf-6a793d10d73f4",
-    "premium-cotton-panjabi-indian-premium-cotton-6a785cbacd3c5",
-    "1", "2", "7", "9", "10", "11", "12",
+    "piblue-leather-camshield-phone-case-for-iphone",
+    "non-yellowing-acrylic-clear-case",
+    "case-pro-magsafe-magnetic-camera-stand-case",
+    "premium-carbon-fiber-magnetic-case-samsung-s24",
+    "9h-sapphire-camera-lens-protector-ultra",
+    "35w-dual-usb-c-gan-fast-charger-adapter",
+    "1", "2", "3", "4", "5", "6", "item"
   ];
 
   for (const s of guaranteedSlugs) {

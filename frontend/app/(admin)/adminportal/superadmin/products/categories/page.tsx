@@ -89,7 +89,7 @@ function CategoryDialog({ category, onClose }: { category?: ProductCategory, onC
                   {categoryType === 'main' && <CheckCircle2 className="h-4 w-4 text-indigo-400" />}
                 </div>
                 <span className="text-[11px] text-slate-400 leading-tight">
-                  Top-level section on homepage (e.g. Panjabi, Wallet)
+                  Top-level section on homepage (e.g. iPhone Case, Samsung Case)
                 </span>
               </button>
 
@@ -107,7 +107,7 @@ function CategoryDialog({ category, onClose }: { category?: ProductCategory, onC
                   {categoryType === 'sub' && <CheckCircle2 className="h-4 w-4 text-violet-400" />}
                 </div>
                 <span className="text-[11px] text-slate-400 leading-tight">
-                  Nested under a Main Category (e.g. Silk Panjabi)
+                  Nested under a Main Category (e.g. Leather Case, Clear Case)
                 </span>
               </button>
             </div>
@@ -121,7 +121,7 @@ function CategoryDialog({ category, onClose }: { category?: ProductCategory, onC
             <input 
               autoFocus
               className="w-full rounded-xl border border-white/10 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20" 
-              placeholder={categoryType === 'main' ? "e.g. Accessories, Shirts, Footwear" : "e.g. Embroidered Panjabi, Bi-Fold Wallet"}
+              placeholder={categoryType === 'main' ? "e.g. iPhone Case, Samsung Case, Charger" : "e.g. Leather Case, Clear MagSafe Case"}
               value={name} 
               onChange={e => setName(e.target.value)} 
               required 

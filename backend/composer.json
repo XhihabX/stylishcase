@@ -1,6 +1,6 @@
 {
-    "name": "mirfashion/uics-backend",
-    "description": "Universal Inventory & Commerce System — Laravel API",
+    "name": "stylishcase/uics-backend",
+    "description": "Universal Inventory & Commerce System — Stylish Case Laravel API",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {

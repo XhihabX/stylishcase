@@ -77,18 +77,18 @@ export default function NewProductClientPage() {
 
   // Variant Matrix state
   const [options, setOptions] = useState([
-    { name: "Size", values: ["M", "L", "XL"] as string[] },
-    { name: "Color", values: ["Black", "White"] as string[] },
+    { name: "Model", values: ["iPhone 16 Pro Max", "iPhone 16 Pro", "iPhone 16", "Samsung S24 Ultra"] as string[] },
+    { name: "Color", values: ["Black", "Titanium", "Clear"] as string[] },
   ]);
-  const [optionInputs, setOptionInputs] = useState<{ [key: string]: string }>({ Size: "", Color: "" });
+  const [optionInputs, setOptionInputs] = useState<{ [key: string]: string }>({ Model: "", Color: "" });
   const [colorImageMap, setColorImageMap] = useState<{ [colorName: string]: number | undefined }>({});
   const [variants, setVariants] = useState<any[]>([
-    { size: "M", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
-    { size: "L", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
-    { size: "XL", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
-    { size: "M", color: "White", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
-    { size: "L", color: "White", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
-    { size: "XL", color: "White", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
+    { size: "iPhone 16 Pro Max", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
+    { size: "iPhone 16 Pro", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
+    { size: "iPhone 16", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
+    { size: "Samsung S24 Ultra", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
+    { size: "iPhone 16 Pro Max", color: "Clear", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
+    { size: "iPhone 16 Pro", color: "Clear", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
   ]);
 
   const [error, setError] = useState<string | null>(null);
@@ -205,12 +205,13 @@ export default function NewProductClientPage() {
     const rawCombos = combinations(initial, 1);
 
     const newVars = rawCombos.map((c) => {
+      const modelVal = c.size || c.model || c["phone model"] || "";
       const existing = variants.find(
-        (v) => (v.size || "") === (c.size || "") && (v.color || "") === (c.color || "")
+        (v) => (v.size || "") === modelVal && (v.color || "") === (c.color || "")
       );
       return (
         existing || {
-          size: c.size || "",
+          size: modelVal,
           color: c.color || "",
           sku: "",
           barcode: "",
@@ -466,7 +467,7 @@ export default function NewProductClientPage() {
               <label className="block text-xs font-semibold text-muted-foreground mb-1">Product Title *</label>
               <input
                 type="text"
-                placeholder="e.g. Premium Cotton Embroidery Panjabi"
+                placeholder="e.g. Piblue Leather Camshield Phone Case"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:border-cyan-500"
@@ -1036,7 +1037,7 @@ export default function NewProductClientPage() {
               <label className="block text-xs font-semibold text-muted-foreground mb-1">Brand Name</label>
               <input
                 type="text"
-                placeholder="e.g. Mirfashion Premium"
+                placeholder="e.g. Stylish Case Premium"
                 value={form.brand}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2 text-sm text-foreground focus:outline-none focus:border-cyan-500"

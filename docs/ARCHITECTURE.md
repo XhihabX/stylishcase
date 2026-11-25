@@ -3,7 +3,7 @@
 *This file describes the current state of the system. Update it in place whenever something changes — this is not a log, see CHANGELOG.md for history.*
 
 ## Overview
-Mirfashion (Universal Inventory & Commerce System — UICS) is an enterprise-grade Fashion E-commerce and Manufacturing ERP platform designed for clothing brands, tailor shops, and multi-location retail chains. It combines a customer-facing online storefront for browsing, ordering, and tracking fashion items with a comprehensive back-office admin portal for Point of Sale (POS), raw materials inventory, purchase orders, manufacturing work order execution, worker attendance & payroll processing, multi-location stock movements, courier shipping integrations, and automated financial P&L reporting.
+Stylish Case (Universal Inventory & Commerce System — UICS) is an enterprise-grade Mobile Accessories E-commerce and Retail Operations platform tailored for smartphone accessories, flagship phone cases, tempered glass protectors, and charging gadgets. It combines an ultra-fast, high-converting customer-facing online storefront for browsing, ordering, and tracking mobile accessories with a comprehensive back-office admin portal for Point of Sale (POS), finished goods inventory, purchase orders, multi-location stock movements, courier shipping integrations (Steadfast Logistics), and automated financial P&L reporting.
 
 ## Tech Stack
 - **Frontend Framework & Language**: Next.js 15.0.3 (App Router, React 19, TypeScript 5)

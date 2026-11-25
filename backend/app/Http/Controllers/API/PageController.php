@@ -33,7 +33,7 @@ class PageController extends Controller
                 [
                     'title'          => 'About Us',
                     'slug'           => 'about',
-                    'content'        => '<h1>About Habib Panjabi House</h1><p>Welcome to Habib Panjabi House (Mirfashion). We craft premium menswear, luxury Panjabis, and authentic fashion for every occasion.</p>',
+                    'content'        => '<h1>About Stylish Case</h1><p>Welcome to Stylish Case. We provide premium mobile cases, MagSafe covers, lens protectors, and phone accessories crafted for style, grip, and protection.</p>',
                     'footer_section' => 'Company',
                     'sort_order'     => 1,
                 ],

@@ -55,7 +55,7 @@ export default function TermsPage() {
           ) : (
             <div className="space-y-6 text-[#57547A] leading-relaxed text-sm sm:text-base">
               <p>
-                Welcome to <strong className="text-[#050315]">Mirfashion</strong>. By accessing our website and ordering our products, you agree to comply with the following Terms & Conditions.
+                Welcome to <strong className="text-[#050315]">Stylish Case</strong>. By accessing our website and ordering our products, you agree to comply with the following Terms & Conditions.
               </p>
 
               <div className="p-5 rounded-2xl bg-[#F5F4FF] border border-[#C7C2F5]">

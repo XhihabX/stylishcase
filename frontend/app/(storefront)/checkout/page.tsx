@@ -88,14 +88,14 @@ export default function CheckoutPage() {
 
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const target = e.currentTarget;
-    // Tier 1: Try switching to portal API domain if URL was relative or on mirfashion.shop
+    // Tier 1: Try switching to portal API domain if URL was relative or on stylishcase.shop
     if (!target.dataset.triedPortal && target.src) {
       target.dataset.triedPortal = "true";
-      if (target.src.includes("mirfashion.shop.mirhost.xyz")) {
-        target.src = target.src.replace("mirfashion.shop.mirhost.xyz", "portal.mirfashion.mirhost.xyz");
+      if (target.src.includes("stylishcase.shop.mirhost.xyz")) {
+        target.src = target.src.replace("stylishcase.shop.mirhost.xyz", "portal.stylishcase.mirhost.xyz");
         return;
       } else if (target.src.startsWith("/")) {
-        target.src = `https://portal.mirfashion.mirhost.xyz${target.src}`;
+        target.src = `https://portal.stylishcase.mirhost.xyz${target.src}`;
         return;
       }
     }
@@ -106,7 +106,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const directRaw = sessionStorage.getItem("mirfashion_direct_buy");
+      const directRaw = sessionStorage.getItem("stylishcase_direct_buy") || sessionStorage.getItem("stylishcase_direct_buy");
       if (directRaw) {
         try {
           const parsed = JSON.parse(directRaw);
@@ -275,7 +275,8 @@ export default function CheckoutPage() {
 
       if (isDirectBuy) {
         if (typeof window !== "undefined") {
-          sessionStorage.removeItem("mirfashion_direct_buy");
+          sessionStorage.removeItem("stylishcase_direct_buy");
+          sessionStorage.removeItem("stylishcase_direct_buy");
         }
       } else {
         clearCart();
@@ -293,7 +294,7 @@ export default function CheckoutPage() {
     const thankYouNotice = storefrontConfig?.general?.thank_you_notice || "Estimated Delivery: 24 to 72 Hours via Steadfast Courier";
     const thankYouSupport = storefrontConfig?.general?.thank_you_support_text || "Need urgent assistance? Reach out to our customer care team or join our community.";
     const fbGroupLabel = storefrontConfig?.general?.thank_you_fb_group_label || "Join Our Official Facebook Group";
-    const fbGroupUrl = storefrontConfig?.general?.thank_you_fb_group_url || "https://facebook.com/groups/mirfashion";
+    const fbGroupUrl = storefrontConfig?.general?.thank_you_fb_group_url || "https://facebook.com/groups/stylishcase";
 
     return (
       <div className="min-h-screen bg-[#F5F4FF] py-12 px-4 sm:px-6 pb-28 md:pb-12">
@@ -430,7 +431,7 @@ export default function CheckoutPage() {
                   {successOrder.items.map((item: any, idx: number) => (
                     <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs">
                       <div>
-                        <p className="font-bold text-[#050315]">{item.product_name || item.name || "Panjabi Item"}</p>
+                        <p className="font-bold text-[#050315]">{item.product_name || item.name || "Stylish Case Item"}</p>
                         <p className="text-[11px] text-[#57547A]">{item.variant_details || item.size || "Standard"}</p>
                       </div>
                       <div className="text-right font-mono font-bold text-[#050315]">
@@ -479,7 +480,7 @@ export default function CheckoutPage() {
             href="/products"
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-[#050315] text-[#DEDCFF] text-xs font-extrabold tracking-widest uppercase hover:bg-[#57547A] transition-all"
           >
-            Browse Panjabi Collection
+            Browse Phone Cases
           </Link>
         </div>
       </div>

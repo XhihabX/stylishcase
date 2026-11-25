@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (data?.data) {
       const product = data.data;
       return {
-        title: product.meta_title || `${product.name} | Mirfashion`,
+        title: product.meta_title || `${product.name} | Stylish Case`,
         description: product.meta_description || product.description?.substring(0, 160),
         openGraph: {
           title: product.name,
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return {
-    title: "Product | Mirfashion",
+    title: "Product | Stylish Case",
   };
 }
 

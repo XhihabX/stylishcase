@@ -7,9 +7,9 @@ import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 export default function ContactPage() {
   const { data: config } = useStorefrontConfig();
   const phone = config?.general?.support_phone || config?.data?.general?.support_phone || "+880 1700-000000";
-  const email = config?.general?.support_email || config?.data?.general?.support_email || "support@mirfashion.com";
+  const email = config?.general?.support_email || config?.data?.general?.support_email || "support@stylishcase.com";
   const address = config?.general?.store_address || config?.data?.general?.store_address || "Dhaka, Bangladesh";
-  const storeName = config?.general?.store_name || config?.general?.site_name || "Mirfashion";
+  const storeName = config?.general?.store_name || config?.general?.site_name || "Stylish Case";
 
   const cleanPhone = phone.replace(/[^0-9]/g, "");
 

@@ -70,16 +70,16 @@ export default function AdminLoginPage() {
               <Sparkles className="h-5 w-5 text-white" />
             </div>
             <div>
-              <p className="text-lg font-bold text-white">Mirfashion</p>
+              <p className="text-lg font-bold text-white">Stylish Case</p>
               <p className="text-xs text-indigo-300/70">UICS Admin Panel</p>
             </div>
           </div>
 
           <h1 className="text-4xl font-bold text-white leading-tight mb-4">
-            Complete control over your fashion business
+            Complete control over your accessories business
           </h1>
           <p className="text-indigo-200/70 text-lg leading-relaxed">
-            From raw fabric to the customer's door — production, inventory,
+            From inventory to customer doorstep — cases, screen protectors,
             e-commerce and POS unified in one dashboard.
           </p>
         </div>
@@ -87,7 +87,7 @@ export default function AdminLoginPage() {
         {/* Feature pills */}
         <div className="relative space-y-3">
           {[
-            "📦 Raw materials & production tracking",
+            "📦 Smartphone models & variant inventory tracking",
             "🛒 E-commerce + POS with shared stock",
             "👥 Granular RBAC — full control over who sees what",
             "📊 Real-time dashboard with live KPIs",
@@ -102,7 +102,7 @@ export default function AdminLoginPage() {
         </div>
 
         <p className="relative text-xs text-indigo-300/40">
-          © 2026 Mirfashion. All rights reserved.
+          © 2026 Stylish Case. All rights reserved.
         </p>
       </div>
 
@@ -114,7 +114,7 @@ export default function AdminLoginPage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg">
               <Sparkles className="h-4.5 w-4.5 text-white" />
             </div>
-            <p className="text-xl font-bold text-foreground">Mirfashion UICS</p>
+            <p className="text-xl font-bold text-foreground">Stylish Case UICS</p>
           </div>
 
           <div className="mb-8 text-center sm:text-left">
