@@ -91,6 +91,8 @@ export interface FinanceSummary {
   material_costs: number;
   supplier_payments?: number;
   manual_expenses: number;
+  manual_expenses_paid?: number;
+  manual_expenses_due?: number;
   total_cogs?: number;
   total_costs: number;
   net_profit: number;

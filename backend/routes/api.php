@@ -559,6 +559,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('can:reports.view')->group(function () {
         Route::get('/reports/sales',                 [ReportController::class, 'sales']);
+        Route::get('/reports/expenses',              [ReportController::class, 'expenses']);
         Route::get('/reports/inventory-valuation',   [ReportController::class, 'inventoryValuation']);
         Route::get('/reports/production-cost',       [ReportController::class, 'productionCost']);
         Route::get('/reports/wastage',               [ReportController::class, 'wastage']);

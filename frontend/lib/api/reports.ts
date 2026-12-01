@@ -7,6 +7,17 @@ export const reportsApi = {
     return data.data;
   },
 
+  getExpensesReport: async (params?: {
+    start_date?: string;
+    end_date?: string;
+    category_id?: number;
+    payment_method?: string;
+    status?: string;
+  }) => {
+    const { data } = await apiClient.get<ApiResponse<any>>("/reports/expenses", { params });
+    return data.data;
+  },
+
   getInventoryValuation: async () => {
     const { data } = await apiClient.get<ApiResponse<any>>("/reports/inventory-valuation");
     return data.data;

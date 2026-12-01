@@ -199,7 +199,11 @@ export default function FinancePage() {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return (
+      (exp.title && exp.title.toLowerCase().includes(q)) ||
       (exp.notes && exp.notes.toLowerCase().includes(q)) ||
+      (exp.vendor_name && exp.vendor_name.toLowerCase().includes(q)) ||
+      (exp.reference_no && exp.reference_no.toLowerCase().includes(q)) ||
+      (exp.payment_method && exp.payment_method.toLowerCase().includes(q)) ||
       (exp.category?.name && exp.category.name.toLowerCase().includes(q)) ||
       (exp.user?.name && exp.user.name.toLowerCase().includes(q)) ||
       String(exp.amount).includes(q)
@@ -295,10 +299,15 @@ export default function FinancePage() {
               <Wallet className="h-3.5 w-3.5 sm:h-4 sm:w-4 xl:h-5 xl:w-5" />
             </div>
           </div>
-          <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-amber-300 font-mono mt-1.5 sm:mt-2.5 truncate">
+          <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-amber-500 dark:text-amber-300 font-mono mt-1.5 sm:mt-2.5 truncate">
             {summaryLoading ? "..." : formatCurrency(summary?.manual_expenses ?? 0)}
           </h3>
-          <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1 truncate">Ads, Rent, Packaging &amp; Bills</p>
+          <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-muted-foreground mt-1">
+            <span>Paid: {formatCurrency(summary?.manual_expenses_paid ?? summary?.manual_expenses ?? 0)}</span>
+            <span className={(summary?.manual_expenses_due ?? 0) > 0 ? "text-amber-500 font-bold" : ""}>
+              Due: {formatCurrency(summary?.manual_expenses_due ?? 0)}
+            </span>
+          </div>
         </div>
 
         {/* 5. Net Operating Profit */}
@@ -361,7 +370,7 @@ export default function FinancePage() {
       </div>
 
       {/* ── 📋 FINANCIAL LEDGER TABLE VIEW ── */}
-      <div className="bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl p-5 space-y-4">
+      <div className="admin-glass-card rounded-2xl p-5 space-y-4">
         {/* Filter & Action Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border/50">
           <div className="flex items-center gap-2">
@@ -462,69 +471,97 @@ export default function FinancePage() {
             </table>
           </div>
         ) : (
-          /* Expenses Tab: Daily Operating Expense Ledger with full Edit/Delete CRUD */
+          /* Expenses Tab: Complete Universal Expense Ledger with Paid/Due & Full Edit/Delete CRUD */
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[750px] text-sm text-left whitespace-nowrap">
+            <table className="w-full min-w-[820px] text-sm text-left whitespace-nowrap">
               <thead className="text-xs text-muted-foreground uppercase bg-accent/30 border-b border-border">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3">Notes & Payment Ref</th>
-                  <th className="px-4 py-3">Recorded By</th>
+                  <th className="px-4 py-3">Description / Vendor</th>
+                  <th className="px-4 py-3 text-center">Method</th>
+                  <th className="px-4 py-3 text-right">Total (৳)</th>
+                  <th className="px-4 py-3 text-right">Paid (৳)</th>
+                  <th className="px-4 py-3 text-right">Due (৳)</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
                 {filteredExpenses.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground font-medium">
+                    <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground font-medium">
                       No operating expenses match your filter criteria.
                     </td>
                   </tr>
                 )}
-                {filteredExpenses.map((expense: any) => (
-                  <tr key={expense.id} className="hover:bg-accent/20 transition-colors">
-                    <td className="px-4 py-3 text-xs text-muted-foreground font-medium">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-3.5 w-3.5 text-rose-400" />
-                        {expense.date ? new Date(expense.date).toLocaleDateString() : "—"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-bold text-foreground">
-                      <span className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-300 border border-rose-500/20 text-xs inline-block">
-                        {expense.category?.name || "General Expense"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-black text-rose-400 font-mono text-base">
-                      {formatCurrency(expense.amount)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground max-w-xs truncate">
-                      {expense.notes || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground font-medium">
-                      {expense.user?.name || "System Admin"}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => openEditModal(expense)}
-                          className="p-1.5 rounded-lg border border-border hover:bg-accent text-indigo-400 hover:text-indigo-300 transition-all cursor-pointer"
-                          title="Edit Expense Entry"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteExpense(expense.id)}
-                          className="p-1.5 rounded-lg border border-border hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-all cursor-pointer"
-                          title="Delete Expense Entry"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {filteredExpenses.map((expense: any) => {
+                  const paid = expense.paid_amount !== null && expense.paid_amount !== undefined ? Number(expense.paid_amount) : Number(expense.amount || 0);
+                  const due = expense.due_amount !== null && expense.due_amount !== undefined ? Number(expense.due_amount) : Math.max(0, Number(expense.amount || 0) - paid);
+                  return (
+                    <tr key={expense.id} className="hover:bg-accent/20 transition-colors">
+                      <td className="px-4 py-3 text-xs text-muted-foreground font-mono font-semibold">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-3.5 w-3.5 text-rose-500" />
+                          {expense.date ? expense.date.split("T")[0] : "—"}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-bold text-foreground">
+                        <span className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 text-xs inline-block">
+                          {expense.category?.name || "General Expense"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs max-w-xs">
+                        <p className="font-bold text-foreground truncate">
+                          {expense.title || expense.notes || "Daily Expense"}
+                        </p>
+                        {(expense.vendor_name || expense.reference_no || (expense.title && expense.notes) || (expense.quantity && Number(expense.quantity) > 1)) && (
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {[
+                              expense.quantity && Number(expense.quantity) > 1 ? `Qty ${expense.quantity} × ${formatCurrency(expense.unit_rate || expense.amount)}` : "",
+                              expense.vendor_name ? `Vendor: ${expense.vendor_name}` : "",
+                              expense.reference_no ? `Ref: ${expense.reference_no}` : "",
+                              expense.title && expense.notes ? expense.notes : "",
+                            ].filter(Boolean).join(" · ")}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-center text-[11px] font-bold uppercase text-muted-foreground">
+                        {expense.payment_method || "cash"}
+                      </td>
+                      <td className="px-4 py-3 text-right font-black text-rose-500 font-mono text-sm">
+                        {formatCurrency(expense.amount)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-emerald-500 font-mono text-xs">
+                        {formatCurrency(paid)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold font-mono text-xs">
+                        {due > 0 ? (
+                          <span className="text-amber-500">{formatCurrency(due)}</span>
+                        ) : (
+                          <span className="text-emerald-500 text-[10px]">Settled</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => openEditModal(expense)}
+                            className="p-1.5 rounded-lg border border-border hover:bg-accent text-indigo-500 hover:text-indigo-400 transition-all cursor-pointer"
+                            title="Edit Expense Entry"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteExpense(expense.id)}
+                            className="p-1.5 rounded-lg border border-border hover:bg-red-500/20 text-red-500 hover:text-red-400 transition-all cursor-pointer"
+                            title="Delete Expense Entry"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -558,7 +595,7 @@ export default function FinancePage() {
       {/* ── ➕ REDESIGNED UNIVERSAL EXPENSE ENTRY / EDIT MODAL ── */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in overflow-y-auto">
-          <div className="w-full max-w-xl bg-black/90 backdrop-blur-3xl border border-white/10 shadow-2xl rounded-3xl overflow-hidden my-8">
+          <div className="w-full max-w-xl bg-card border border-border shadow-2xl rounded-3xl overflow-hidden my-8">
             <div className="flex items-center justify-between p-5 sm:p-6 border-b border-border bg-accent/20">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30">

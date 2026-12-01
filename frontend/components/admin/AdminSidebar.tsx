@@ -146,6 +146,12 @@ const NAV_GROUPS: NavGroup[] = [
         icon: BarChart3,
         permission: "finance.expenses.manage",
       },
+      {
+        label: "Reports",
+        href: "/adminportal/superadmin/reports/",
+        icon: FileText,
+        permission: "reports.view",
+      },
     ],
   },
   {

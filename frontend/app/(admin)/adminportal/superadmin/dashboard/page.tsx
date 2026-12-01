@@ -1270,7 +1270,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <span className="font-mono font-bold text-rose-600 dark:text-rose-400 text-xs">
-                {formatCurrency(s?.revenue?.expenses || 0)}
+                {formatCurrency(s?.finance?.expenses || 0)}
               </span>
             </Link>
           </div>

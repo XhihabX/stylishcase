@@ -284,8 +284,8 @@ class FinanceController extends Controller
                     ->where('reference_id', $expense->id)
                     ->pluck('id');
                 if ($ids->isNotEmpty()) {
-                    if (\Illuminate\Support\Facades\Schema::hasTable('journal_lines')) {
-                        \Illuminate\Support\Facades\DB::table('journal_lines')->whereIn('journal_entry_id', $ids)->delete();
+                    if (\Illuminate\Support\Facades\Schema::hasTable('journal_entry_lines')) {
+                        \Illuminate\Support\Facades\DB::table('journal_entry_lines')->whereIn('journal_entry_id', $ids)->delete();
                     }
                     \Illuminate\Support\Facades\DB::table('journal_entries')->whereIn('id', $ids)->delete();
                 }
@@ -541,12 +541,15 @@ class FinanceController extends Controller
             $supplierPaymentCosts = (float) $spQuery->sum('amount');
         }
 
-        // Manual Operating Expenses
+        // Manual Operating Expenses (Total, Paid & Due)
         $expenseQuery = Expense::query();
         if ($startDate && $endDate) {
-            $expenseQuery->whereBetween('date', [substr($startDate, 0, 10), substr($endDate, 0, 10)]);
+            $expenseQuery->whereDate('date', '>=', substr($startDate, 0, 10))
+                         ->whereDate('date', '<=', substr($endDate, 0, 10));
         }
-        $manualExpenses = (float) $expenseQuery->sum('amount');
+        $manualExpenses = round((float) (clone $expenseQuery)->sum('amount'), 2);
+        $manualExpensesPaid = round((float) (clone $expenseQuery)->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(paid_amount, amount)')), 2);
+        $manualExpensesDue = round(max(0.0, $manualExpenses - $manualExpensesPaid), 2);
 
         // Cost of Goods Sold (COGS)
         $cogsQuery = \Illuminate\Support\Facades\DB::table('order_items')
@@ -576,7 +579,9 @@ class FinanceController extends Controller
                 'payroll_pending'    => $payrollPending,
                 'material_costs'     => $materialCosts,
                 'supplier_payments'  => $supplierPaymentCosts,
-                'manual_expenses'    => $manualExpenses,
+                'manual_expenses'      => $manualExpenses,
+                'manual_expenses_paid' => $manualExpensesPaid,
+                'manual_expenses_due'  => $manualExpensesDue,
                 'total_cogs'         => $totalCogs,
                 'total_costs'        => $totalCosts,
                 'net_profit'         => $netProfit,

@@ -182,8 +182,12 @@ class DashboardController extends Controller
             $grossProfit = max(0, $netProductRevenue - $totalCogs);
 
             if (\Illuminate\Support\Facades\Schema::hasTable('expenses')) {
-                $operatingExpenses = (float) \App\Models\Expense::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->sum('amount');
-                $monthlyOperating = (float) \App\Models\Expense::whereBetween('date', [$monthStart->toDateString(), $now->toDateString()])->sum('amount');
+                $operatingExpenses = (float) \App\Models\Expense::whereDate('date', '>=', $startDate->toDateString())
+                    ->whereDate('date', '<=', $endDate->toDateString())
+                    ->sum('amount');
+                $monthlyOperating = (float) \App\Models\Expense::whereDate('date', '>=', $monthStart->toDateString())
+                    ->whereDate('date', '<=', $now->toDateString())
+                    ->sum('amount');
             }
 
             if (\Illuminate\Support\Facades\Schema::hasTable('material_purchase_orders')) {

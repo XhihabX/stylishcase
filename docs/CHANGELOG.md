@@ -1,3 +1,24 @@
+### [2026-12-01] — Complete Expenses Report Suite, Dashboard & Finance Expense Sync, and General Ledger Cleanup Fix
+
+**What:**
+- **Dedicated Universal Expenses Report API (`backend/app/Http/Controllers/API/ReportController.php`, `routes/api.php`)**:
+  - Added `GET /api/v1/reports/expenses` supporting date range (`start_date`, `end_date`), `category_id`, `payment_method`, `status` (`paid`/`due`), and `export=csv`, returning summary KPIs (`total_amount`, `total_paid`, `total_due`, `daily_average`, `days_with_expenses`), `by_category` with `%` share, `by_payment_method`, `daily` totals, and full itemized `entries`.
+  - Enhanced `GET /api/v1/reports/profitability` with `operating_expenses`, true `net_profit`, and `net_margin`.
+- **Backend Accuracy & Ledger Fixes (`FinanceController.php`, `DashboardController.php`)**:
+  - Fixed `removeExpenseJournals()` table name typo (`journal_lines` → `journal_entry_lines`) so editing or deleting an expense cleanly removes its old double-entry lines from Trial Balance / General Ledger.
+  - Switched expense date-range filtering to `whereDate()` for 100% SQLite & MySQL consistency, and exposed `manual_expenses_paid` & `manual_expenses_due` in `GET /api/v1/finance/summary`.
+- **Admin UI Fixes Across Reports, Finance, Dashboard & Sidebar**:
+  - Built full **Expenses Report** tab in `frontend/app/(admin)/adminportal/superadmin/reports/page.tsx` (date presets `Today`/`7D`/`This Month`/`30D`, category progress bars, payment-method cards, daily totals, itemized table, Print & CSV export), added **Operating Expenses** & **True Net Profit** cards to Profitability, and fixed all Light-Mode `bg-black/60` surfaces.
+  - Fixed Dashboard's Daily & Operating Expenses card (`s?.revenue?.expenses` → `s?.finance?.expenses`) so live expense totals render accurately.
+  - Upgraded Finance → *Operating Expenses* tab (`finance/page.tsx`) to display full structured columns (`Date | Category | Description/Vendor | Method | Total | Paid | Due | Actions`), Paid/Due KPI subtext, and full search across title/vendor/ref/method.
+  - Added **Reports** (`/adminportal/superadmin/reports/`) link to `AdminSidebar.tsx`.
+
+**Why:** The user reported that the expenses report shown was not proper and requested a 100% complete, production-ready solution.
+**How:** Built the dedicated `/reports/expenses` API + full Expenses Report UI, unified Dashboard & Finance expense displays with the new daily expense schema, fixed journal cleanup, verified all assertions live, rebuilt cPanel zips, and pushed to `XhihabX/stylishcase`.
+**Impact:** Every expense entered anywhere in the Admin Panel now reports accurately and consistently across Dashboard, Universal Daily Expenses, Finance P&L, General Ledger, and Executive Reports (with CSV export and Print support).
+
+---
+
 ### [2026-12-01] — Full-Codebase Stabilization, Left Mobile Sidebar Drawer, Storefront Theme Unification & Production SQL Sync
 
 **What:**

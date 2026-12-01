@@ -8,6 +8,19 @@ export function useSalesReport(params?: { start_date?: string; end_date?: string
   });
 }
 
+export function useExpensesReport(params?: {
+  start_date?: string;
+  end_date?: string;
+  category_id?: number;
+  payment_method?: string;
+  status?: string;
+}) {
+  return useQuery({
+    queryKey: ["reports_expenses", params],
+    queryFn: () => reportsApi.getExpensesReport(params),
+  });
+}
+
 export function useInventoryValuation() {
   return useQuery({
     queryKey: ["reports_inventory_valuation"],

@@ -209,6 +209,12 @@ class ReportController extends Controller
         $totalProfit  = $items->sum('gross_profit');
         $overallMargin = $totalRevenue > 0 ? round(($totalProfit / $totalRevenue) * 100, 2) : 0.0;
 
+        $operatingExpenses = (float) \App\Models\Expense::whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('amount');
+        $netProfit = round($totalProfit - $operatingExpenses, 2);
+        $netMargin = $totalRevenue > 0 ? round(($netProfit / $totalRevenue) * 100, 2) : 0.0;
+
         if ($request->query('export') === 'csv') {
             return $this->exportCsv($items->toArray(), 'profitability_report.csv');
         }
@@ -218,13 +224,175 @@ class ReportController extends Controller
             'data'    => [
                 'items'   => $items,
                 'summary' => [
-                    'total_units_sold' => $items->sum('units_sold'),
-                    'total_revenue'    => round($totalRevenue, 2),
-                    'total_cogs'       => round($totalCogs, 2),
-                    'total_profit'     => round($totalProfit, 2),
-                    'overall_margin'   => $overallMargin,
+                    'total_units_sold'   => $items->sum('units_sold'),
+                    'total_revenue'      => round($totalRevenue, 2),
+                    'total_cogs'         => round($totalCogs, 2),
+                    'total_profit'       => round($totalProfit, 2),
+                    'operating_expenses' => round($operatingExpenses, 2),
+                    'net_profit'         => $netProfit,
+                    'overall_margin'     => $overallMargin,
+                    'net_margin'         => $netMargin,
                 ]
             ]
+        ]);
+    }
+
+    /**
+     * GET /api/v1/reports/expenses
+     * Comprehensive Universal Expenses Report (Summary, Category, Payment Method, Daily Breakdown, Itemized Entries & CSV).
+     */
+    public function expenses(Request $request)
+    {
+        $startDate = $request->query('start_date', now()->startOfMonth()->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
+
+        $query = \App\Models\Expense::with(['category', 'user'])
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate);
+
+        if ($request->filled('category_id')) {
+            $query->where('expense_category_id', $request->query('category_id'));
+        }
+        if ($request->filled('payment_method')) {
+            $query->where('payment_method', $request->query('payment_method'));
+        }
+        if ($request->filled('status')) {
+            if ($request->query('status') === 'due') {
+                $query->whereRaw('COALESCE(paid_amount, amount) < amount');
+            } elseif ($request->query('status') === 'paid') {
+                $query->whereRaw('COALESCE(paid_amount, amount) >= amount');
+            }
+        }
+
+        $records = $query->orderBy('date', 'desc')->orderBy('id', 'desc')->get();
+
+        $totalAmount = 0.0;
+        $totalPaid = 0.0;
+        $totalDue = 0.0;
+
+        $categoryMap = [];
+        $methodMap = [];
+        $dailyMap = [];
+        $entries = [];
+
+        foreach ($records as $exp) {
+            $dateStr = $exp->date instanceof \Carbon\Carbon ? $exp->date->toDateString() : substr((string) $exp->date, 0, 10);
+            $amt = round((float) $exp->amount, 2);
+            $paid = $exp->paid_amount !== null ? round((float) $exp->paid_amount, 2) : $amt;
+            $due = round(max(0.0, $amt - $paid), 2);
+            $catId = (int) ($exp->expense_category_id ?? 0);
+            $catName = $exp->category?->name ?? 'General Expense';
+            $method = strtolower((string) ($exp->payment_method ?: 'cash'));
+
+            $totalAmount += $amt;
+            $totalPaid += $paid;
+            $totalDue += $due;
+
+            if (! isset($categoryMap[$catName])) {
+                $categoryMap[$catName] = [
+                    'category_id'  => $catId,
+                    'name'         => $catName,
+                    'total_amount' => 0.0,
+                    'total_paid'   => 0.0,
+                    'total_due'    => 0.0,
+                    'entry_count'  => 0,
+                ];
+            }
+            $categoryMap[$catName]['total_amount'] = round($categoryMap[$catName]['total_amount'] + $amt, 2);
+            $categoryMap[$catName]['total_paid'] = round($categoryMap[$catName]['total_paid'] + $paid, 2);
+            $categoryMap[$catName]['total_due'] = round($categoryMap[$catName]['total_due'] + $due, 2);
+            $categoryMap[$catName]['entry_count']++;
+
+            if (! isset($methodMap[$method])) {
+                $methodMap[$method] = [
+                    'method'       => $method,
+                    'total_amount' => 0.0,
+                    'total_paid'   => 0.0,
+                    'entry_count'  => 0,
+                ];
+            }
+            $methodMap[$method]['total_amount'] = round($methodMap[$method]['total_amount'] + $amt, 2);
+            $methodMap[$method]['total_paid'] = round($methodMap[$method]['total_paid'] + $paid, 2);
+            $methodMap[$method]['entry_count']++;
+
+            if (! isset($dailyMap[$dateStr])) {
+                $dailyMap[$dateStr] = [
+                    'date'         => $dateStr,
+                    'entry_count'  => 0,
+                    'total_amount' => 0.0,
+                    'total_paid'   => 0.0,
+                    'total_due'    => 0.0,
+                ];
+            }
+            $dailyMap[$dateStr]['entry_count']++;
+            $dailyMap[$dateStr]['total_amount'] = round($dailyMap[$dateStr]['total_amount'] + $amt, 2);
+            $dailyMap[$dateStr]['total_paid'] = round($dailyMap[$dateStr]['total_paid'] + $paid, 2);
+            $dailyMap[$dateStr]['total_due'] = round($dailyMap[$dateStr]['total_due'] + $due, 2);
+
+            $entries[] = [
+                'id'             => $exp->id,
+                'date'           => $dateStr,
+                'category_id'    => $catId,
+                'category_name'  => $catName,
+                'title'          => $exp->title ?: ($exp->notes ?: $catName),
+                'quantity'       => (float) ($exp->quantity ?? 1),
+                'unit_rate'      => $exp->unit_rate !== null ? (float) $exp->unit_rate : $amt,
+                'amount'         => $amt,
+                'paid_amount'    => $paid,
+                'due_amount'     => $due,
+                'payment_method' => $method,
+                'vendor_name'    => $exp->vendor_name,
+                'reference_no'   => $exp->reference_no,
+                'notes'          => $exp->notes,
+                'recorded_by'    => $exp->user?->name ?? 'System',
+            ];
+        }
+
+        $totalAmount = round($totalAmount, 2);
+        $totalPaid = round($totalPaid, 2);
+        $totalDue = round($totalDue, 2);
+
+        $byCategory = array_values($categoryMap);
+        usort($byCategory, fn ($a, $b) => $b['total_amount'] <=> $a['total_amount']);
+        foreach ($byCategory as &$c) {
+            $c['share_pct'] = $totalAmount > 0 ? round(($c['total_amount'] / $totalAmount) * 100, 1) : 0.0;
+        }
+        unset($c);
+
+        $byMethod = array_values($methodMap);
+        usort($byMethod, fn ($a, $b) => $b['total_amount'] <=> $a['total_amount']);
+        foreach ($byMethod as &$m) {
+            $m['share_pct'] = $totalAmount > 0 ? round(($m['total_amount'] / $totalAmount) * 100, 1) : 0.0;
+        }
+        unset($m);
+
+        krsort($dailyMap);
+        $daily = array_values($dailyMap);
+
+        $daysCount = max(1, \Carbon\Carbon::parse($startDate)->diffInDays(\Carbon\Carbon::parse($endDate)) + 1);
+
+        if ($request->query('export') === 'csv') {
+            return $this->exportCsv($entries, "expenses_report_{$startDate}_to_{$endDate}.csv");
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'summary' => [
+                    'start_date'         => $startDate,
+                    'end_date'           => $endDate,
+                    'total_amount'       => $totalAmount,
+                    'total_paid'         => $totalPaid,
+                    'total_due'          => $totalDue,
+                    'entry_count'        => count($entries),
+                    'days_with_expenses' => count($daily),
+                    'daily_average'      => round($totalAmount / $daysCount, 2),
+                ],
+                'by_category'       => $byCategory,
+                'by_payment_method' => $byMethod,
+                'daily'             => $daily,
+                'entries'           => $entries,
+            ],
         ]);
     }
 
