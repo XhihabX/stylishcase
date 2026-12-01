@@ -11,8 +11,30 @@ use Illuminate\Http\Request;
 
 class FinanceController extends Controller
 {
+    private const STARTER_EXPENSE_CATEGORIES = [
+        'Stock & Product Purchase',
+        'Marketing & Ads',
+        'Packaging & Supplies',
+        'Courier & Delivery',
+        'Shop Rent',
+        'Utilities & Internet',
+        'Staff Salary & Allowance',
+        'Office & Miscellaneous',
+    ];
+
+    private function ensureStarterExpenseCategories(): void
+    {
+        if (ExpenseCategory::count() === 0) {
+            foreach (self::STARTER_EXPENSE_CATEGORIES as $name) {
+                ExpenseCategory::firstOrCreate(['name' => $name]);
+            }
+        }
+    }
+
     public function getExpenseCategories(): JsonResponse
     {
+        $this->ensureStarterExpenseCategories();
+
         return response()->json([
             'success' => true,
             'data'    => ExpenseCategory::orderBy('name')->get()
@@ -22,7 +44,7 @@ class FinanceController extends Controller
     public function createExpenseCategory(Request $request): JsonResponse
     {
         $data = $request->validate(['name' => 'required|string|max:255']);
-        $category = ExpenseCategory::create($data);
+        $category = ExpenseCategory::firstOrCreate(['name' => trim($data['name'])]);
         return response()->json(['success' => true, 'data' => $category], 201);
     }
 
@@ -30,14 +52,37 @@ class FinanceController extends Controller
     {
         $query = Expense::with(['category', 'user']);
 
-        if ($request->has('category_id')) {
+        if ($request->filled('category_id')) {
             $query->where('expense_category_id', $request->category_id);
         }
-        if ($request->has('start_date') && $request->has('end_date')) {
+        if ($request->filled('payment_method')) {
+            $query->where('payment_method', $request->payment_method);
+        }
+        if ($request->filled('start_date') && $request->filled('end_date')) {
             $query->whereBetween('date', [$request->start_date, $request->end_date]);
+        } elseif ($request->filled('date')) {
+            $query->whereDate('date', $request->date);
+        }
+        if ($request->filled('search')) {
+            $term = '%' . trim((string) $request->search) . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', $term)
+                  ->orWhere('notes', 'like', $term)
+                  ->orWhere('vendor_name', 'like', $term)
+                  ->orWhere('reference_no', 'like', $term)
+                  ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', $term));
+            });
+        }
+        if ($request->filled('status')) {
+            if ($request->status === 'due') {
+                $query->whereRaw('COALESCE(paid_amount, amount) < amount');
+            } elseif ($request->status === 'paid') {
+                $query->whereRaw('COALESCE(paid_amount, amount) >= amount');
+            }
         }
 
-        $expenses = $query->orderBy('date', 'desc')->paginate(20);
+        $perPage = min(500, max(10, (int) $request->query('per_page', 50)));
+        $expenses = $query->orderBy('date', 'desc')->orderBy('id', 'desc')->paginate($perPage);
 
         return response()->json([
             'success' => true,
@@ -50,58 +95,318 @@ class FinanceController extends Controller
         ]);
     }
 
-    public function storeExpense(Request $request): JsonResponse
+    public function getMonthlyExpenseLedger(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'expense_category_id' => 'required|exists:expense_categories,id',
-            'amount'              => 'required|numeric|min:0',
-            'date'                => 'required|date',
-            'notes'               => 'nullable|string',
+        $this->ensureStarterExpenseCategories();
+
+        $year = (int) $request->query('year', now()->year);
+        $month = (int) $request->query('month', now()->month);
+        if ($month < 1 || $month > 12) {
+            $month = now()->month;
+        }
+        if ($year < 2000 || $year > 2100) {
+            $year = now()->year;
+        }
+
+        $startOfMonth = \Carbon\Carbon::create($year, $month, 1)->startOfDay();
+        $endOfMonth = $startOfMonth->copy()->endOfMonth();
+        $daysInMonth = $startOfMonth->daysInMonth;
+        $todayStr = now()->toDateString();
+
+        $query = Expense::with(['category', 'user'])
+            ->whereBetween('date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()]);
+
+        if ($request->filled('category_id')) {
+            $query->where('expense_category_id', $request->category_id);
+        }
+        if ($request->filled('payment_method')) {
+            $query->where('payment_method', $request->payment_method);
+        }
+        if ($request->filled('search')) {
+            $term = '%' . trim((string) $request->search) . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', $term)
+                  ->orWhere('notes', 'like', $term)
+                  ->orWhere('vendor_name', 'like', $term)
+                  ->orWhere('reference_no', 'like', $term)
+                  ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', $term));
+            });
+        }
+
+        $monthExpenses = $query->orderBy('date', 'asc')->orderBy('id', 'asc')->get();
+
+        // Group entries by YYYY-MM-DD
+        $grouped = [];
+        $categoryTotals = [];
+        foreach ($monthExpenses as $exp) {
+            $dateKey = $exp->date instanceof \Carbon\Carbon ? $exp->date->toDateString() : substr((string) $exp->date, 0, 10);
+            $grouped[$dateKey][] = $exp;
+
+            $catName = $exp->category?->name ?? 'Uncategorized';
+            $categoryTotals[$catName] = round(($categoryTotals[$catName] ?? 0) + (float) $exp->amount, 2);
+        }
+        arsort($categoryTotals);
+
+        $dailyBreakdown = [];
+        $runningTotal = 0.0;
+        $monthTotal = 0.0;
+        $monthPaid = 0.0;
+        $monthDue = 0.0;
+
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            $carbonDay = \Carbon\Carbon::create($year, $month, $day);
+            $dateKey = $carbonDay->toDateString();
+            $dayEntries = $grouped[$dateKey] ?? [];
+
+            $dayTotal = 0.0;
+            $dayPaid = 0.0;
+            $dayDue = 0.0;
+            $dayQty = 0.0;
+
+            foreach ($dayEntries as $e) {
+                $amt = (float) $e->amount;
+                $paid = $e->paid_amount !== null ? (float) $e->paid_amount : $amt;
+                $due = max(0.0, round($amt - $paid, 2));
+
+                $dayTotal += $amt;
+                $dayPaid += $paid;
+                $dayDue += $due;
+                $dayQty += (float) ($e->quantity ?? 1);
+            }
+
+            $dayTotal = round($dayTotal, 2);
+            $dayPaid = round($dayPaid, 2);
+            $dayDue = round($dayDue, 2);
+            $runningTotal = round($runningTotal + $dayTotal, 2);
+
+            $monthTotal = round($monthTotal + $dayTotal, 2);
+            $monthPaid = round($monthPaid + $dayPaid, 2);
+            $monthDue = round($monthDue + $dayDue, 2);
+
+            $dailyBreakdown[] = [
+                'date'           => $dateKey,
+                'day_number'     => $day,
+                'day_name'       => $carbonDay->format('D'),
+                'is_today'       => $dateKey === $todayStr,
+                'entry_count'    => count($dayEntries),
+                'total_quantity' => round($dayQty, 2),
+                'total_amount'   => $dayTotal,
+                'paid_amount'    => $dayPaid,
+                'due_amount'     => $dayDue,
+                'running_total'  => $runningTotal,
+                'entries'        => $dayEntries,
+            ];
+        }
+
+        // Today's global totals (regardless of selected month)
+        $todayExpenses = Expense::whereDate('date', $todayStr)->get();
+        $todayTotal = round((float) $todayExpenses->sum('amount'), 2);
+        $todayCount = $todayExpenses->count();
+
+        $categoryBreakdown = [];
+        foreach ($categoryTotals as $name => $total) {
+            $categoryBreakdown[] = ['name' => $name, 'total' => $total];
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'year'               => $year,
+                'month'              => $month,
+                'days_in_month'      => $daysInMonth,
+                'summary'            => [
+                    'today_total'        => $todayTotal,
+                    'today_count'        => $todayCount,
+                    'month_total'        => $monthTotal,
+                    'month_paid'         => $monthPaid,
+                    'month_due'          => $monthDue,
+                    'entry_count'        => $monthExpenses->count(),
+                    'category_breakdown' => $categoryBreakdown,
+                ],
+                'daily_breakdown'    => $dailyBreakdown,
+            ],
         ]);
+    }
 
-        $data['recorded_by'] = $request->user()->id;
-        $expense = Expense::create($data);
-
-        // Post ledger entry: Debit Operating Expense (5040), Credit Cash on Hand (1010)
+    private function postExpenseJournal(Expense $expense, int $userId): void
+    {
         try {
             $accountingService = app(\App\Services\AccountingService::class);
             $expAccId = $accountingService->getAccountIdByCode('5040');
-            $cashAccId = $accountingService->getAccountIdByCode('1010');
+            $method = strtolower((string) ($expense->payment_method ?? 'cash'));
+            $cashCode = in_array($method, ['bank_transfer', 'card']) ? '1020' : '1010';
+            $cashAccId = $accountingService->getAccountIdByCode($cashCode);
+
+            $total = round((float) $expense->amount, 2);
+            $paid = $expense->paid_amount !== null ? round((float) $expense->paid_amount, 2) : $total;
+            $paid = max(0.0, min($paid, $total));
+            $due = round(max(0.0, $total - $paid), 2);
+
+            if ($total <= 0) {
+                return;
+            }
+
+            $label = $expense->title ?: "Expense #{$expense->id}";
+            $lines = [
+                ['account_id' => $expAccId, 'debit' => $total, 'credit' => 0.0, 'memo' => "Expense: {$label}"],
+            ];
+            if ($paid > 0) {
+                $lines[] = ['account_id' => $cashAccId, 'debit' => 0.0, 'credit' => $paid, 'memo' => "Paid ({$method}) for {$label}"];
+            }
+            if ($due > 0) {
+                $apAccId = $accountingService->getAccountIdByCode('2010');
+                $lines[] = ['account_id' => $apAccId, 'debit' => 0.0, 'credit' => $due, 'memo' => "Payable due for {$label}"];
+            }
+
+            $entryDate = $expense->date instanceof \Carbon\Carbon
+                ? $expense->date->toDateString()
+                : substr((string) $expense->date, 0, 10);
 
             $accountingService->postEntry(
-                entryDate: $data['date'],
-                lines: [
-                    ['account_id' => $expAccId, 'debit' => $data['amount'], 'credit' => 0.0, 'memo' => "Manual expense #{$expense->id}"],
-                    ['account_id' => $cashAccId, 'debit' => 0.0, 'credit' => $data['amount'], 'memo' => "Cash payment for expense #{$expense->id}"],
-                ],
+                entryDate: $entryDate,
+                lines: $lines,
                 referenceType: Expense::class,
                 referenceId: $expense->id,
-                notes: "Manual Expense Recorded",
-                createdBy: $request->user()->id
+                notes: "Daily Expense: {$label}",
+                createdBy: $userId
             );
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Ledger error for expense #{$expense->id}: {$e->getMessage()}");
         }
+    }
 
-        return response()->json(['success' => true, 'data' => $expense], 201);
+    private function removeExpenseJournals(Expense $expense): void
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('journal_entries')) {
+                $ids = \Illuminate\Support\Facades\DB::table('journal_entries')
+                    ->where('reference_type', Expense::class)
+                    ->where('reference_id', $expense->id)
+                    ->pluck('id');
+                if ($ids->isNotEmpty()) {
+                    if (\Illuminate\Support\Facades\Schema::hasTable('journal_lines')) {
+                        \Illuminate\Support\Facades\DB::table('journal_lines')->whereIn('journal_entry_id', $ids)->delete();
+                    }
+                    \Illuminate\Support\Facades\DB::table('journal_entries')->whereIn('id', $ids)->delete();
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Failed to clear journal entries for expense #{$expense->id}: {$e->getMessage()}");
+        }
+    }
+
+    public function storeExpense(Request $request): JsonResponse
+    {
+        $this->ensureStarterExpenseCategories();
+
+        $data = $request->validate([
+            'expense_category_id' => 'nullable|exists:expense_categories,id',
+            'category_name'       => 'nullable|string|max:255',
+            'title'               => 'nullable|string|max:255',
+            'quantity'            => 'nullable|numeric|min:0.01',
+            'unit_rate'           => 'nullable|numeric|min:0',
+            'amount'              => 'nullable|numeric|min:0',
+            'paid_amount'         => 'nullable|numeric|min:0',
+            'payment_method'      => 'nullable|string|max:50',
+            'vendor_name'         => 'nullable|string|max:150',
+            'reference_no'        => 'nullable|string|max:100',
+            'date'                => 'required|date',
+            'notes'               => 'nullable|string',
+        ]);
+
+        // Resolve or auto-create category universally
+        if (! empty($data['category_name'])) {
+            $category = ExpenseCategory::firstOrCreate(['name' => trim($data['category_name'])]);
+            $data['expense_category_id'] = $category->id;
+        } elseif (empty($data['expense_category_id'])) {
+            $fallback = ExpenseCategory::firstOrCreate(['name' => 'Office & Miscellaneous']);
+            $data['expense_category_id'] = $fallback->id;
+        }
+        unset($data['category_name']);
+
+        $qty = isset($data['quantity']) && $data['quantity'] !== null ? (float) $data['quantity'] : 1.0;
+        $rate = isset($data['unit_rate']) && $data['unit_rate'] !== null ? (float) $data['unit_rate'] : null;
+
+        if (! isset($data['amount']) || $data['amount'] === null) {
+            if ($rate !== null) {
+                $data['amount'] = round($qty * $rate, 2);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Please enter an expense amount or quantity × unit rate.',
+                ], 422);
+            }
+        }
+
+        $totalAmount = round((float) $data['amount'], 2);
+        $paidAmount = isset($data['paid_amount']) && $data['paid_amount'] !== null
+            ? round(min($totalAmount, max(0.0, (float) $data['paid_amount'])), 2)
+            : $totalAmount;
+
+        $data['quantity'] = $qty;
+        $data['unit_rate'] = $rate ?? ($qty > 0 ? round($totalAmount / $qty, 2) : $totalAmount);
+        $data['amount'] = $totalAmount;
+        $data['paid_amount'] = $paidAmount;
+        $data['payment_method'] = ! empty($data['payment_method']) ? strtolower(trim($data['payment_method'])) : 'cash';
+        $data['recorded_by'] = $request->user()->id;
+
+        $expense = Expense::create($data);
+        $this->postExpenseJournal($expense, $request->user()->id);
+
+        return response()->json([
+            'success' => true,
+            'data'    => $expense->load(['category', 'user']),
+        ], 201);
     }
 
     public function updateExpense(Request $request, Expense $expense): JsonResponse
     {
         $data = $request->validate([
-            'expense_category_id' => 'required|exists:expense_categories,id',
+            'expense_category_id' => 'nullable|exists:expense_categories,id',
+            'category_name'       => 'nullable|string|max:255',
+            'title'               => 'nullable|string|max:255',
+            'quantity'            => 'nullable|numeric|min:0.01',
+            'unit_rate'           => 'nullable|numeric|min:0',
             'amount'              => 'required|numeric|min:0',
+            'paid_amount'         => 'nullable|numeric|min:0',
+            'payment_method'      => 'nullable|string|max:50',
+            'vendor_name'         => 'nullable|string|max:150',
+            'reference_no'        => 'nullable|string|max:100',
             'date'                => 'required|date',
             'notes'               => 'nullable|string',
         ]);
 
+        if (! empty($data['category_name'])) {
+            $category = ExpenseCategory::firstOrCreate(['name' => trim($data['category_name'])]);
+            $data['expense_category_id'] = $category->id;
+        } elseif (empty($data['expense_category_id'])) {
+            $data['expense_category_id'] = $expense->expense_category_id;
+        }
+        unset($data['category_name']);
+
+        $totalAmount = round((float) $data['amount'], 2);
+        $paidAmount = array_key_exists('paid_amount', $data) && $data['paid_amount'] !== null
+            ? round(min($totalAmount, max(0.0, (float) $data['paid_amount'])), 2)
+            : ($expense->paid_amount !== null ? min($totalAmount, (float) $expense->paid_amount) : $totalAmount);
+
+        $data['amount'] = $totalAmount;
+        $data['paid_amount'] = $paidAmount;
+        if (isset($data['payment_method']) && $data['payment_method'] !== null) {
+            $data['payment_method'] = strtolower(trim($data['payment_method']));
+        }
+
         $expense->update($data);
+
+        // Re-sync double-entry journal for updated expense
+        $this->removeExpenseJournals($expense);
+        $this->postExpenseJournal($expense->fresh(), $request->user()->id);
 
         return response()->json(['success' => true, 'data' => $expense->load(['category', 'user'])]);
     }
 
     public function destroyExpense(Expense $expense): JsonResponse
     {
+        $this->removeExpenseJournals($expense);
         $expense->delete();
         return response()->json(['success' => true, 'message' => 'Expense deleted successfully']);
     }
@@ -214,7 +519,8 @@ class FinanceController extends Controller
             if ($startDate && $endDate) {
                 $dailyLogQuery->whereBetween('date', [substr($startDate, 0, 10), substr($endDate, 0, 10)]);
             }
-            $dailyLogSum = (float) $dailyLogQuery->sum(\Illuminate\Support\Facades\DB::raw('GREATEST(COALESCE(advance_taken, 0), COALESCE(earned_amount, 0))'));
+            $maxExpr = 'CASE WHEN COALESCE(advance_taken, 0) > COALESCE(earned_amount, 0) THEN COALESCE(advance_taken, 0) ELSE COALESCE(earned_amount, 0) END';
+            $dailyLogSum = (float) $dailyLogQuery->sum(\Illuminate\Support\Facades\DB::raw($maxExpr));
             $payrollPaid = max($payrollPaid, $dailyLogSum);
         }
 

@@ -8,24 +8,43 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Expense extends Model
 {
-
     use SoftDeletes;
+
     protected $fillable = [
         'expense_category_id',
         'location_id',
+        'title',
+        'quantity',
+        'unit_rate',
         'amount',
+        'paid_amount',
+        'payment_method',
+        'vendor_name',
+        'reference_no',
         'date',
         'notes',
         'receipt_path',
         'recorded_by',
     ];
 
+    protected $appends = ['due_amount'];
+
     protected function casts(): array
     {
         return [
-            'amount' => 'float',
-            'date'   => 'date',
+            'quantity'    => 'float',
+            'unit_rate'   => 'float',
+            'amount'      => 'float',
+            'paid_amount' => 'float',
+            'date'        => 'date:Y-m-d',
         ];
+    }
+
+    public function getDueAmountAttribute(): float
+    {
+        $total = (float) ($this->amount ?? 0);
+        $paid = $this->paid_amount !== null ? (float) $this->paid_amount : $total;
+        return round(max(0.0, $total - $paid), 2);
     }
 
     public function category(): BelongsTo

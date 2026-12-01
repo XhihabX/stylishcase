@@ -44,7 +44,6 @@ const TABS = [
   { id: "seo", label: "SEO Settings", icon: Search },
   { id: "auth", label: "Authentication", icon: Lock },
   { id: "couriers", label: "Courier Integration", icon: Globe },
-  { id: "sizeguide", label: "Default Size Grid", icon: Ruler },
 ];
 
 function SettingsFormContent() {
@@ -867,10 +866,10 @@ function SettingsFormContent() {
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
                     <Share2 className="h-5 w-5 text-indigo-400" />
-                    Storefront Homepage Banners & Circular Customer Reviews
+                    Homepage Hero Banner Slider
                   </h2>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Customize the 3-column promo banners and circular avatar customer reviews displayed on your homepage.
+                    Customize the promotional hero slides shown at the top of your Stylish Case BD homepage.
                   </p>
                 </div>
                 <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 self-start sm:self-auto">
@@ -878,15 +877,15 @@ function SettingsFormContent() {
                 </span>
               </div>
 
-              {/* ── 1. MID-PAGE PROMO SHOWCASE (BANNER 1: Between iPhone & Samsung Cases) ── */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-black/40 border border-indigo-500/30 space-y-4">
+              {/* ── 1. HERO SLIDER BANNER 1 ── */}
+              <div className="p-5 sm:p-6 rounded-2xl bg-card border border-indigo-500/30 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                    Section 1: Mid-Page 3-Column Promo Banner (Between iPhone & Samsung Cases)
+                    Hero Slider — Slide 1 (Primary Campaign)
                   </h3>
-                  <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded font-mono font-semibold">
-                    Homepage Mid-Section
+                  <span className="text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded font-mono font-semibold">
+                    Homepage Top Slider
                   </span>
                 </div>
 

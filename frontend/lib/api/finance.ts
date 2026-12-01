@@ -10,11 +10,64 @@ export interface Expense {
   id: number;
   expense_category_id: number;
   location_id: number | null;
+  title?: string | null;
+  quantity?: number;
+  unit_rate?: number | null;
   amount: number;
+  paid_amount?: number | null;
+  due_amount?: number;
+  payment_method?: string;
+  vendor_name?: string | null;
+  reference_no?: string | null;
   date: string;
   notes: string | null;
   category?: ExpenseCategory;
   user?: { id: number; name: string };
+}
+
+export interface ExpensePayload {
+  expense_category_id?: number | null;
+  category_name?: string | null;
+  title?: string | null;
+  quantity?: number;
+  unit_rate?: number | null;
+  amount?: number;
+  paid_amount?: number | null;
+  payment_method?: string;
+  vendor_name?: string | null;
+  reference_no?: string | null;
+  date: string;
+  notes?: string | null;
+}
+
+export interface DailyExpenseRow {
+  date: string;
+  day_number: number;
+  day_name: string;
+  is_today: boolean;
+  entry_count: number;
+  total_quantity: number;
+  total_amount: number;
+  paid_amount: number;
+  due_amount: number;
+  running_total: number;
+  entries: Expense[];
+}
+
+export interface MonthlyExpenseLedgerResponse {
+  year: number;
+  month: number;
+  days_in_month: number;
+  summary: {
+    today_total: number;
+    today_count: number;
+    month_total: number;
+    month_paid: number;
+    month_due: number;
+    entry_count: number;
+    category_breakdown: Array<{ name: string; total: number }>;
+  };
+  daily_breakdown: DailyExpenseRow[];
 }
 
 export interface SupplierPayment {
@@ -36,7 +89,9 @@ export interface FinanceSummary {
   payroll_paid: number;
   payroll_pending: number;
   material_costs: number;
+  supplier_payments?: number;
   manual_expenses: number;
+  total_cogs?: number;
   total_costs: number;
   net_profit: number;
 }
@@ -61,17 +116,40 @@ export const financeApi = {
     await apiClient.delete(`/finance/expense-categories/${id}`);
   },
 
-  getExpenses: async (params?: { category_id?: number; start_date?: string; end_date?: string; page?: number }): Promise<PaginatedResponse<Expense>> => {
+  getExpenses: async (params?: {
+    category_id?: number;
+    payment_method?: string;
+    status?: string;
+    search?: string;
+    start_date?: string;
+    end_date?: string;
+    page?: number;
+    per_page?: number;
+  }): Promise<PaginatedResponse<Expense>> => {
     const { data } = await apiClient.get("/finance/expenses", { params });
     return data;
   },
 
-  createExpense: async (payload: Partial<Expense>): Promise<Expense> => {
+  getMonthlyExpenseLedger: async (params: {
+    year: number;
+    month: number;
+    category_id?: number;
+    payment_method?: string;
+    search?: string;
+  }): Promise<MonthlyExpenseLedgerResponse> => {
+    const { data } = await apiClient.get<ApiResponse<MonthlyExpenseLedgerResponse>>(
+      "/finance/expenses/monthly-ledger",
+      { params }
+    );
+    return data.data;
+  },
+
+  createExpense: async (payload: ExpensePayload): Promise<Expense> => {
     const { data } = await apiClient.post<ApiResponse<Expense>>("/finance/expenses", payload);
     return data.data;
   },
 
-  updateExpense: async (id: number, payload: Partial<Expense>): Promise<Expense> => {
+  updateExpense: async (id: number, payload: ExpensePayload): Promise<Expense> => {
     const { data } = await apiClient.put<ApiResponse<Expense>>(`/finance/expenses/${id}`, payload);
     return data.data;
   },

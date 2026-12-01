@@ -61,25 +61,19 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Production",
+    label: "Operations",
     items: [
       {
-        label: "Expenses",
-        href: "/adminportal/superadmin/raw-materials/",
+        label: "Expenses & Daily Entry",
+        href: "/adminportal/superadmin/expenses/",
         icon: Receipt,
+        permission: "finance.expenses.manage",
+      },
+      {
+        label: "Suppliers",
+        href: "/adminportal/superadmin/raw-materials/suppliers/",
+        icon: Truck,
         permission: "materials.view",
-      },
-      {
-        label: "Workers & Daily Entry",
-        href: "/adminportal/superadmin/workers/",
-        icon: Scissors,
-        permission: "workers.view",
-      },
-      {
-        label: "Production",
-        href: "/adminportal/superadmin/production/",
-        icon: Cog,
-        permission: "production.work_orders.manage",
       },
     ],
   },
@@ -139,11 +133,6 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/adminportal/superadmin/orders/returns/",
         icon: RotateCcw,
         permission: "orders.view",
-      },
-      {
-        label: "Recycle Bin",
-        href: "/adminportal/superadmin/recycle-bin/",
-        icon: Trash2,
       },
       {
         label: "Customers",

@@ -330,7 +330,7 @@ CREATE TABLE `expense_categories` (`id` bigint unsigned primary key AUTO_INCREME
 
 
 DROP TABLE IF EXISTS `expenses`;
-CREATE TABLE `expenses` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `expense_category_id` bigint unsigned not null, `location_id` bigint unsigned, `amount` numeric not null, `date` date not null, `notes` text, `receipt_path` varchar(255), `recorded_by` bigint unsigned not null, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp NULL DEFAULT NULL, foreign key(`expense_category_id`) references `expense_categories`(`id`) on delete restrict, foreign key(`location_id`) references `locations`(`id`) on delete restrict, foreign key(`recorded_by`) references `users`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `expenses` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `expense_category_id` bigint unsigned not null, `location_id` bigint unsigned, `title` varchar(255) NULL DEFAULT NULL, `quantity` decimal(10,2) not null default 1.00, `unit_rate` decimal(12,2) NULL DEFAULT NULL, `amount` decimal(12,2) not null, `paid_amount` decimal(12,2) NULL DEFAULT NULL, `payment_method` varchar(50) not null default 'cash', `vendor_name` varchar(150) NULL DEFAULT NULL, `reference_no` varchar(100) NULL DEFAULT NULL, `date` date not null, `notes` text, `receipt_path` varchar(255), `recorded_by` bigint unsigned not null, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp NULL DEFAULT NULL, foreign key(`expense_category_id`) references `expense_categories`(`id`) on delete restrict, foreign key(`location_id`) references `locations`(`id`) on delete restrict, foreign key(`recorded_by`) references `users`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `supplier_payments`;
@@ -516,6 +516,19 @@ INSERT INTO `settings` (`group`, `key`, `value`, `is_encrypted`, `created_at`, `
 ('general', 'announcement_bar_text', 'Nationwide Cash on Delivery · Doorstep Inspection · Premium Mobile Accessories', 0, NOW(), NOW());
 
 -- ==========================================================================
+-- STARTER UNIVERSAL EXPENSE CATEGORIES
+-- ==========================================================================
+INSERT INTO `expense_categories` (`name`, `created_at`, `updated_at`) VALUES
+('Stock & Product Purchase', NOW(), NOW()),
+('Marketing & Ads', NOW(), NOW()),
+('Packaging & Supplies', NOW(), NOW()),
+('Courier & Delivery', NOW(), NOW()),
+('Shop Rent', NOW(), NOW()),
+('Utilities & Internet', NOW(), NOW()),
+('Staff Salary & Allowance', NOW(), NOW()),
+('Office & Miscellaneous', NOW(), NOW());
+
+-- ==========================================================================
 -- REMAINING MIGRATION RECORDS (Full Sync with backend/database/migrations)
 -- ==========================================================================
 INSERT IGNORE INTO `migrations` (`migration`, `batch`) VALUES
@@ -526,6 +539,7 @@ INSERT IGNORE INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_10_01_000000_add_deleted_at_to_multiple_tables', 2),
 ('2026_10_01_000001_add_pos_ecom_activation_to_products_table', 2),
 ('2026_10_01_000002_convert_database_charset_to_utf8mb4', 2),
-('2026_10_01_000003_add_product_fields_to_worker_daily_logs_table', 2);
+('2026_10_01_000003_add_product_fields_to_worker_daily_logs_table', 2),
+('2026_12_01_000001_add_daily_entry_fields_to_expenses_table', 3);
 
 SET FOREIGN_KEY_CHECKS=1;

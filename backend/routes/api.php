@@ -547,6 +547,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/finance/expense-categories',          [FinanceController::class, 'createExpenseCategory']);
         Route::delete('/finance/expense-categories/{category}', [FinanceController::class, 'deleteExpenseCategory']);
         Route::get('/finance/expenses',                     [FinanceController::class, 'getExpenses']);
+        Route::get('/finance/expenses/monthly-ledger',      [FinanceController::class, 'getMonthlyExpenseLedger']);
         Route::post('/finance/expenses',                    [FinanceController::class, 'storeExpense']);
         Route::put('/finance/expenses/{expense}',           [FinanceController::class, 'updateExpense']);
         Route::delete('/finance/expenses/{expense}',        [FinanceController::class, 'destroyExpense']);

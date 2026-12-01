@@ -11,13 +11,9 @@ const TYPES = [
   { value: "product", label: "Products" },
   { value: "product_category", label: "Product Categories" },
   { value: "order", label: "Orders" },
-  { value: "material", label: "Materials" },
-  { value: "material_category", label: "Material Categories" },
-  { value: "work_order", label: "Work Orders" },
-  { value: "worker", label: "Workers" },
   { value: "expense", label: "Expenses" },
   { value: "supplier", label: "Suppliers" },
-  { value: "material_purchase_order", label: "Material Purchase Orders" },
+  { value: "material_purchase_order", label: "Purchase Orders" },
 ];
 
 export default function RecycleBinPage() {

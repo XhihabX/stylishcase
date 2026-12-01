@@ -45,7 +45,7 @@ class WorkerAttendanceController extends Controller
                 'location'     => $w->location?->name,
                 'date'         => $date,
                 'status'       => $att?->status ?? 'present',
-                'item_name'    => $att?->item_name ?? 'Panjabi',
+                'item_name'    => $att?->item_name ?? 'Accessory Item',
                 'piece_count'  => (float) $pieceCount,
                 'piece_rate'   => (float) $pieceRate,
                 'total_earned' => (float) $totalEarned,
@@ -94,7 +94,7 @@ class WorkerAttendanceController extends Controller
                     [
                         'location_id'  => $data['location_id'],
                         'status'       => $record['status'],
-                        'item_name'    => $record['item_name'] ?? 'Panjabi',
+                        'item_name'    => $record['item_name'] ?? 'Accessory Item',
                         'piece_count'  => $pieceCount,
                         'piece_rate'   => $pieceRate,
                         'total_earned' => $totalEarned,

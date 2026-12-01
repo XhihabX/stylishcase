@@ -36,48 +36,48 @@ export default function PrivacyPage() {
   }, [effectiveContent]);
 
   return (
-    <div className="min-h-screen bg-[#F5F4FF] py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F8F8F8] py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] uppercase text-[#57547A] mb-8">
-          <Link href="/" className="hover:text-[#050315] transition-colors">Home</Link>
+        <div className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] uppercase text-[#525252] mb-8">
+          <Link href="/" className="hover:text-[#111111] transition-colors">Home</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-[#050315]">{page?.title || "Privacy Policy"}</span>
+          <span className="text-[#111111]">{page?.title || "Privacy Policy"}</span>
         </div>
 
-        <div className="bg-white rounded-3xl border border-[#C7C2F5] shadow-sm p-6 sm:p-10 lg:p-12">
+        <div className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6 sm:p-10 lg:p-12">
           <div className="flex items-center gap-3 mb-6">
-            <div className="h-10 w-10 rounded-2xl bg-[#050315] flex items-center justify-center">
-              <ShieldCheck className="h-5 w-5 text-[#DEDCFF]" />
+            <div className="h-10 w-10 rounded-2xl bg-[#111111] flex items-center justify-center">
+              <ShieldCheck className="h-5 w-5 text-[#F3F4F6]" />
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#050315] tracking-tight uppercase font-serif-brand">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#111111] tracking-tight uppercase font-serif-brand">
               {page?.title || "Privacy Policy"}
             </h1>
           </div>
 
-          <p className="text-xs font-bold text-[#57547A] uppercase tracking-wider mb-8 border-b border-[#C7C2F5] pb-4">
+          <p className="text-xs font-bold text-[#525252] uppercase tracking-wider mb-8 border-b border-[#E5E7EB] pb-4">
             Official Privacy Statement
           </p>
 
           {sanitizedHtml ? (
             <div
-              className="space-y-4 text-[#57547A] leading-relaxed text-sm sm:text-base"
+              className="space-y-4 text-[#525252] leading-relaxed text-sm sm:text-base"
               dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
             />
           ) : (
-            <div className="space-y-6 text-[#57547A] leading-relaxed text-sm sm:text-base">
+            <div className="space-y-6 text-[#525252] leading-relaxed text-sm sm:text-base">
               <p>
-                At <strong className="text-[#050315]">Stylish Case BD</strong>, we respect your privacy and are committed to protecting your personal data. This Privacy Policy outlines how we collect, use, and safeguard your information when you visit our store or place an order with us.
+                At <strong className="text-[#111111]">Stylish Case BD</strong>, we respect your privacy and are committed to protecting your personal data. This Privacy Policy outlines how we collect, use, and safeguard your information when you visit our store or place an order with us.
               </p>
 
-              <div className="p-5 rounded-2xl bg-[#F5F4FF] border border-[#C7C2F5]">
-                <h2 className="text-base font-extrabold text-[#050315] uppercase tracking-wider mb-2">1. Information We Collect</h2>
+              <div className="p-5 rounded-2xl bg-[#F8F8F8] border border-[#E5E7EB]">
+                <h2 className="text-base font-extrabold text-[#111111] uppercase tracking-wider mb-2">1. Information We Collect</h2>
                 <p className="text-xs sm:text-sm">
                   When you place an order or create an account, we collect necessary fulfillment details including your full name, phone number, delivery address, and optional email.
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F5F4FF] border border-[#C7C2F5]">
-                <h2 className="text-base font-extrabold text-[#050315] uppercase tracking-wider mb-2">2. How We Use Your Data</h2>
+              <div className="p-5 rounded-2xl bg-[#F8F8F8] border border-[#E5E7EB]">
+                <h2 className="text-base font-extrabold text-[#111111] uppercase tracking-wider mb-2">2. How We Use Your Data</h2>
                 <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
                   <li>To process, pack, and deliver your mobile accessory orders.</li>
                   <li>To communicate delivery notifications and courier tracking updates.</li>
@@ -86,8 +86,8 @@ export default function PrivacyPage() {
                 </ul>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F5F4FF] border border-[#C7C2F5]">
-                <h2 className="text-base font-extrabold text-[#050315] uppercase tracking-wider mb-2">3. Data Sharing &amp; Protection</h2>
+              <div className="p-5 rounded-2xl bg-[#F8F8F8] border border-[#E5E7EB]">
+                <h2 className="text-base font-extrabold text-[#111111] uppercase tracking-wider mb-2">3. Data Sharing &amp; Protection</h2>
                 <p className="text-xs sm:text-sm">
                   We never sell or rent your personal data. Your delivery details are shared only with trusted courier partners strictly to complete delivery. All traffic is protected using HTTPS/SSL encryption.
                 </p>

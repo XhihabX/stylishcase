@@ -80,11 +80,15 @@ export default function DashboardPage() {
     if (!expenseAmount || parseFloat(expenseAmount) <= 0) return;
     setIsSubmittingExpense(true);
     try {
+      const amt = parseFloat(expenseAmount);
       await apiClient.post("/finance/expenses", {
-        amount: parseFloat(expenseAmount),
-        category: expenseCategory,
-        notes: expenseNote,
-        expense_date: new Date().toISOString().split("T")[0],
+        amount: amt,
+        paid_amount: amt,
+        category_name: expenseCategory,
+        title: expenseNote.trim() || expenseCategory,
+        notes: expenseNote.trim() || null,
+        payment_method: "cash",
+        date: new Date().toISOString().split("T")[0],
       });
       alert("Expense recorded successfully!");
       setShowQuickExpenseModal(false);
@@ -1222,10 +1226,10 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold flex items-center justify-center text-xs shrink-0 border border-indigo-200/70 dark:border-indigo-800/50">
-                  👗
+                  📱
                 </div>
                 <div>
-                  <span className="font-bold text-foreground text-xs block">Finished Apparel Stock</span>
+                  <span className="font-bold text-foreground text-xs block">Mobile Accessories Stock</span>
                   <span className="text-[10px] text-muted-foreground">{s?.inventory?.active_products || 0} active catalog items</span>
                 </div>
               </div>
@@ -1234,35 +1238,41 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50">
+            <Link
+              href="/adminportal/superadmin/raw-materials/suppliers/"
+              className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50 hover:border-sky-500/40 transition-colors"
+            >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center text-xs shrink-0 border border-sky-200/70 dark:border-sky-800/50">
-                  🧵
+                  📦
                 </div>
                 <div>
-                  <span className="font-bold text-foreground text-xs block">Raw Fabric Inventory</span>
-                  <span className="text-[10px] text-muted-foreground">{s?.operations?.total_suppliers || 0} verified suppliers</span>
+                  <span className="font-bold text-foreground text-xs block">Suppliers &amp; Stock Sources</span>
+                  <span className="text-[10px] text-muted-foreground">Manage wholesale vendors &amp; POs</span>
                 </div>
               </div>
               <span className="font-mono font-bold text-sky-600 dark:text-sky-400 text-xs">
-                {s?.operations?.raw_material_stock || 0} units
+                {s?.operations?.total_suppliers || 0} active
               </span>
-            </div>
+            </Link>
 
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50">
+            <Link
+              href="/adminportal/superadmin/expenses/"
+              className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50 hover:border-emerald-500/40 transition-colors"
+            >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center text-xs shrink-0 border border-emerald-200/70 dark:border-emerald-800/50">
-                  ✂️
+                <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold flex items-center justify-center text-xs shrink-0 border border-rose-200/70 dark:border-rose-800/50">
+                  💸
                 </div>
                 <div>
-                  <span className="font-bold text-foreground text-xs block">Tailor Staff Attendance</span>
-                  <span className="text-[10px] text-muted-foreground">{s?.hr?.total_workers || 0} total active workers</span>
+                  <span className="font-bold text-foreground text-xs block">Daily &amp; Operating Expenses</span>
+                  <span className="text-[10px] text-muted-foreground">Open Universal Daily Entry Ledger</span>
                 </div>
               </div>
-              <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-xs">
-                {s?.hr?.present_today || 0} Present
+              <span className="font-mono font-bold text-rose-600 dark:text-rose-400 text-xs">
+                {formatCurrency(s?.revenue?.expenses || 0)}
               </span>
-            </div>
+            </Link>
           </div>
         </div>
 
@@ -1307,11 +1317,13 @@ export default function DashboardPage() {
                   onChange={(e) => setExpenseCategory(e.target.value)}
                   className="w-full bg-accent/30 border border-border p-2.5 rounded-xl text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
-                  <option value="Utility / Bills">Utility / Electricity Bills</option>
-                  <option value="Rent">Factory / Store Rent</option>
-                  <option value="Packaging / Supplies">Packaging / Shipping Supplies</option>
-                  <option value="Maintenance / Repairs">Equipment Maintenance</option>
-                  <option value="Miscellaneous">Miscellaneous</option>
+                  <option value="Marketing & Ads">Marketing &amp; Ads</option>
+                  <option value="Packaging & Supplies">Packaging &amp; Supplies</option>
+                  <option value="Courier & Delivery">Courier &amp; Delivery</option>
+                  <option value="Shop Rent">Shop Rent</option>
+                  <option value="Utilities & Internet">Utilities &amp; Internet</option>
+                  <option value="Staff Salary & Allowance">Staff Salary &amp; Allowance</option>
+                  <option value="Office & Miscellaneous">Office &amp; Miscellaneous</option>
                 </select>
               </div>
 

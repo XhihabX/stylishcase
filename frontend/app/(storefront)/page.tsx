@@ -1,15 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useStorefrontProducts, useStorefrontCategories } from "@/lib/hooks/useStorefront";
+import { useState, useEffect, useMemo } from "react";
+import { useStorefrontProducts, useStorefrontCategories, useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import ProductCard from "@/components/storefront/ProductCard";
-import HomeCustomerReviews from "@/components/storefront/HomeCustomerReviews";
-import { Truck, ShieldCheck, PhoneCall, Gift, Smartphone } from "lucide-react";
+import { getImageUrl } from "@/lib/utils";
+import { Truck, ShieldCheck, PhoneCall, Gift, Smartphone, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+
+const DEFAULT_HOME_CATEGORIES = [
+  { id: "default-iphone", name: "iPhone Case", href: "/products?search=iPhone" },
+  { id: "default-lens", name: "Lens Protector", href: "/products?search=Lens" },
+  { id: "default-samsung", name: "Samsung Case", href: "/products?search=Samsung" },
+  { id: "default-charger", name: "Charger", href: "/products?search=Charger" },
+  { id: "default-glass", name: "Glass Protector", href: "/products?search=Glass" },
+  { id: "default-accessories", name: "Accessories", href: "/products" },
+];
 
 function CategoryLineIcon({ name }: { name: string }) {
   const n = (name || "").toLowerCase();
 
-  // Lens Protector — square 3-lens camera shield (Screenshot 1 tile 2)
+  // Lens Protector — square 3-lens camera shield
   if (n.includes("lens") || n.includes("camera")) {
     return (
       <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -26,7 +36,7 @@ function CategoryLineIcon({ name }: { name: string }) {
     );
   }
 
-  // Samsung Case — sleek vertical pill camera cutout (Screenshot 1 tile 3)
+  // Samsung Case — vertical pill camera cutout
   if (n.includes("samsung") || n.includes("android") || n.includes("galaxy") || n.includes("oneplus") || n.includes("pixel")) {
     return (
       <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -38,7 +48,7 @@ function CategoryLineIcon({ name }: { name: string }) {
     );
   }
 
-  // Charger / Adapter / Cable (Screenshot 1 tile 4)
+  // Charger / Adapter / Cable
   if (n.includes("charger") || n.includes("cable") || n.includes("adapter") || n.includes("power") || n.includes("gan")) {
     return (
       <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -51,7 +61,7 @@ function CategoryLineIcon({ name }: { name: string }) {
     );
   }
 
-  // Glass Protector / Screen Guard (Screenshot 1 tile 5)
+  // Glass Protector / Screen Guard
   if (n.includes("glass") || n.includes("screen") || n.includes("protector") || n.includes("tempered")) {
     return (
       <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -64,7 +74,7 @@ function CategoryLineIcon({ name }: { name: string }) {
     );
   }
 
-  // Accessories / Watch / Audio / Gadgets (Screenshot 1 tile 6)
+  // Accessories / Watch / Audio / Gadgets
   if (n.includes("accessor") || n.includes("audio") || n.includes("airpod") || n.includes("earbud") || n.includes("watch") || n.includes("gadget")) {
     return (
       <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -79,7 +89,7 @@ function CategoryLineIcon({ name }: { name: string }) {
     );
   }
 
-  // Default / iPhone Case — flagship case with square camera module (Screenshot 1 tile 1)
+  // Default / iPhone Case
   return (
     <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <rect x="11" y="7" width="20" height="34" rx="4" />
@@ -95,47 +105,235 @@ function CategoryLineIcon({ name }: { name: string }) {
 export default function StorefrontHomePage() {
   const { data: sfData, isLoading } = useStorefrontProducts();
   const { data: sfCategories } = useStorefrontCategories();
+  const { data: sfConfig } = useStorefrontConfig();
+
+  const [activeSlide, setActiveSlide] = useState(0);
 
   const allProducts: any[] = Array.isArray(sfData) ? sfData : (sfData?.data || []);
-  const liveCategories: any[] = Array.isArray(sfCategories)
-    ? sfCategories.filter((c: any) => !c.parent_id).slice(0, 6)
-    : [];
-  const ready = !isLoading;
+  const allCategories: any[] = Array.isArray(sfCategories) ? sfCategories : [];
+  const parentCategories: any[] = allCategories.filter((c: any) => !c.parent_id);
 
-  const newArrivals = allProducts.slice(0, 12);
-  const moreCollection = allProducts.slice(12, 20);
+  // Build dynamic hero slides from Admin Settings + clean studio fallback
+  const heroSlides = useMemo(() => {
+    const slides: Array<{
+      id: string;
+      badge: string;
+      title: string;
+      subtitle: string;
+      ctaText: string;
+      ctaHref: string;
+      image: string;
+    }> = [];
+
+    const p1 = sfConfig?.promo_banner_1;
+    const p2 = sfConfig?.promo_banner_2;
+
+    if (p1?.left_image) {
+      slides.push({
+        id: "admin-1",
+        badge: "Featured Collection",
+        title: p1.title || "Premium Phone Cases",
+        subtitle: p1.subtitle || "MagSafe, Camshield & Drop-Tested Protection for iPhone & Samsung",
+        ctaText: p1.left_button_text || "Shop Collection",
+        ctaHref: p1.left_button_url || "/products",
+        image: getImageUrl(p1.left_image),
+      });
+    }
+
+    if (p2?.left_image) {
+      slides.push({
+        id: "admin-2",
+        badge: "New Arrivals",
+        title: p2.title || "Mobile Accessories",
+        subtitle: p2.subtitle || "9H Camera Lens Protectors, Tempered Glass & GaN Fast Chargers",
+        ctaText: p2.left_button_text || "Explore Now",
+        ctaHref: p2.left_button_url || "/products",
+        image: getImageUrl(p2.left_image),
+      });
+    }
+
+    if (slides.length === 0) {
+      slides.push(
+        {
+          id: "studio-1",
+          badge: "STYLISH CASE BD • NEW COLLECTION",
+          title: "Luxury Cases Built to Protect",
+          subtitle: "Flagship iPhone & Samsung Covers • MagSafe • Camshield • Nationwide Cash on Delivery",
+          ctaText: "Shop Cases Now",
+          ctaHref: "/products",
+          image: "/hero-cases.jpg",
+        },
+        {
+          id: "studio-2",
+          badge: "WHOLESALE & RETAIL • ALL OVER BD",
+          title: "Lens Guards, Glass & Fast Chargers",
+          subtitle: "Precision-fit 9H sapphire lens rings, anti-yellowing acrylic cases, and certified GaN chargers.",
+          ctaText: "Browse Accessories",
+          ctaHref: "/products",
+          image: "/hero-cases.jpg",
+        }
+      );
+    }
+
+    return slides;
+  }, [sfConfig]);
+
+  useEffect(() => {
+    if (heroSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
+
+  // Always show 6 category tiles (live Admin categories first, graceful default shortcuts if DB is blank)
+  const categoryTiles = parentCategories.length > 0
+    ? parentCategories.slice(0, 6).map((cat: any) => ({
+        id: String(cat.id),
+        name: cat.name,
+        href: `/products?category_id=${cat.id}`,
+        image: cat.image ? getImageUrl(cat.image) : null,
+      }))
+    : DEFAULT_HOME_CATEGORIES.map((c) => ({ ...c, image: null }));
+
+  const ready = !isLoading;
+  const newArrivals = allProducts.slice(0, 8);
+
+  // Build per-category showcase rows for every parent category that has matching products
+  const categorySections = useMemo(() => {
+    if (!parentCategories.length || !allProducts.length) return [];
+
+    return parentCategories
+      .map((parent: any) => {
+        const childIds = new Set<number>(
+          Array.isArray(parent.children) ? parent.children.map((ch: any) => Number(ch.id)) : []
+        );
+        childIds.add(Number(parent.id));
+
+        const matched = allProducts.filter((p: any) => {
+          const cid = Number(p.category_id || p.category?.id || 0);
+          const pid = Number(p.category?.parent_id || 0);
+          return childIds.has(cid) || pid === Number(parent.id);
+        });
+
+        return {
+          category: parent,
+          products: matched.slice(0, 8),
+        };
+      })
+      .filter((sec) => sec.products.length > 0);
+  }, [parentCategories, allProducts]);
+
+  const currentSlide = heroSlides[activeSlide % heroSlides.length] || heroSlides[0];
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 pb-24 md:pb-16">
+    <div className="min-h-screen bg-white text-neutral-900 pb-24 md:pb-14">
 
-      {/* ── 1. Category Quick-Access Grid (Exact 3x2 Mobile / 6x1 Desktop Reference Match) ── */}
-      {liveCategories.length > 0 && (
-        <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-7">
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
-            {liveCategories.map((cat: any) => (
+      {/* ── 1. Desktop & Responsive Hero Banner Slider (bdapplee.com Showcase Framing) ── */}
+      <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-5">
+        <div className="relative rounded-xl overflow-hidden bg-neutral-950 border border-neutral-200 shadow-sm h-[185px] sm:h-[280px] lg:h-[360px] group">
+          <img
+            src={currentSlide.image}
+            alt={currentSlide.title}
+            className="w-full h-full object-cover object-center opacity-85 transition-all duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
+
+          <div className="absolute inset-0 flex flex-col justify-center px-5 sm:px-10 lg:px-14 max-w-2xl space-y-2 sm:space-y-3.5">
+            <span className="inline-flex w-fit items-center px-2.5 py-0.5 rounded bg-[#e66437] text-white text-[9px] sm:text-[11px] font-bold uppercase tracking-widest">
+              {currentSlide.badge}
+            </span>
+            <h1 className="font-serif text-xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight drop-shadow-sm">
+              {currentSlide.title}
+            </h1>
+            <p className="text-[11px] sm:text-sm text-neutral-200 line-clamp-2 max-w-lg">
+              {currentSlide.subtitle}
+            </p>
+            <div className="pt-1">
               <Link
-                key={cat.id}
-                href={`/products?category_id=${cat.id}`}
-                className="flex flex-col items-center justify-between py-4 sm:py-5 px-2 rounded-xl border border-[#c89a7e] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:border-[#d4602c] hover:shadow-md transition-all group cursor-pointer text-center min-h-[118px] sm:min-h-[136px]"
+                href={currentSlide.ctaHref}
+                className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-md bg-[#1f5c35] hover:bg-[#174728] text-white text-xs sm:text-sm font-serif font-semibold shadow-md transition-colors"
               >
-                <div className="flex-1 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <CategoryLineIcon name={cat.name} />
-                </div>
-                <span className="font-serif text-[12.5px] sm:text-sm font-normal text-neutral-900 group-hover:text-[#d4602c] transition-colors leading-tight mt-2 line-clamp-2">
-                  {cat.name}
-                </span>
+                <span>{currentSlide.ctaText}</span>
+                <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </Link>
-            ))}
+            </div>
           </div>
-        </section>
-      )}
 
-      {/* ── 2. New Arrival Section (Warm Burnt-Orange Serif Heading + Clean View More) ── */}
+          {/* Slider Arrows & Dots */}
+          {heroSlides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+                aria-label="Previous Banner"
+                className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/50 hover:bg-[#e66437] text-white items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSlide((prev) => (prev + 1) % heroSlides.length)}
+                aria-label="Next Banner"
+                className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/50 hover:bg-[#e66437] text-white items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+                {heroSlides.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setActiveSlide(idx)}
+                    aria-label={`Slide ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      idx === activeSlide ? "w-6 bg-[#e66437]" : "w-2 bg-white/60 hover:bg-white"
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* ── 2. Category Quick-Access Grid (Exact 3x2 Mobile / 6x1 Desktop bdapplee.com Reference) ── */}
+      <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
+          {categoryTiles.map((cat) => (
+            <Link
+              key={cat.id}
+              href={cat.href}
+              className="flex flex-col items-center justify-between py-4 sm:py-5 px-2 rounded-xl border border-[#c89a7e] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:border-[#d4602c] hover:shadow-md transition-all group cursor-pointer text-center min-h-[118px] sm:min-h-[136px]"
+            >
+              <div className="flex-1 flex items-center justify-center group-hover:scale-105 transition-transform">
+                {cat.image ? (
+                  <img
+                    src={cat.image}
+                    alt={cat.name}
+                    className="w-11 h-11 object-contain"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <CategoryLineIcon name={cat.name} />
+                )}
+              </div>
+              <span className="font-serif text-[12.5px] sm:text-sm font-normal text-neutral-900 group-hover:text-[#d4602c] transition-colors leading-tight mt-2 line-clamp-2">
+                {cat.name}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 3. New Arrival Section (Warm Burnt-Orange Serif Heading + Clean View More) ── */}
       <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-7 sm:pt-10">
         <div className="flex items-baseline justify-between mb-4 sm:mb-6">
-          <h1 className="font-serif text-[25px] sm:text-3xl font-normal text-[#d4602c] tracking-tight leading-none">
+          <h2 className="font-serif text-[25px] sm:text-3xl font-normal text-[#d4602c] tracking-tight leading-none">
             New Arrival
-          </h1>
+          </h2>
           <Link
             href="/products"
             className="font-serif text-[19px] sm:text-2xl font-normal text-neutral-900 hover:text-[#d4602c] transition-colors leading-none"
@@ -158,7 +356,7 @@ export default function StorefrontHomePage() {
               New Mobile Accessories Coming Soon
             </p>
             <p className="text-xs sm:text-sm text-neutral-500 max-w-md mx-auto">
-              Add categories and products from the Stylish Case BD Admin Portal to display them right here.
+              Add categories and products from the Stylish Case BD Admin Portal to showcase them here automatically.
             </p>
           </div>
         ) : (
@@ -170,34 +368,31 @@ export default function StorefrontHomePage() {
         )}
       </section>
 
-      {/* ── 3. Additional Collection Section (Shown automatically once catalog grows beyond 12 items) ── */}
-      {moreCollection.length > 0 && (
-        <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-10 sm:pt-14">
+      {/* ── 4. Dynamic Per-Category Product Rows (bdapplee.com Multi-Section Flow) ── */}
+      {categorySections.map(({ category, products }) => (
+        <section key={category.id} className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-9 sm:pt-12">
           <div className="flex items-baseline justify-between mb-4 sm:mb-6">
             <h2 className="font-serif text-[23px] sm:text-3xl font-normal text-[#d4602c] tracking-tight leading-none">
-              More Accessories
+              {category.name}
             </h2>
             <Link
-              href="/products"
+              href={`/products?category_id=${category.id}`}
               className="font-serif text-[18px] sm:text-2xl font-normal text-neutral-900 hover:text-[#d4602c] transition-colors leading-none"
             >
-              View All
+              View More
             </Link>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            {moreCollection.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {products.map((product: any) => (
+              <ProductCard key={`${category.id}-${product.id}`} product={product} />
             ))}
           </div>
         </section>
-      )}
+      ))}
 
-      {/* ── 4. Verified Customer Reviews Carousel ── */}
-      <HomeCustomerReviews />
-
-      {/* ── 5. Nationwide COD Trust Bar ── */}
-      <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 mt-8">
+      {/* ── 5. Clean Nationwide COD Trust Strip ── */}
+      <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-10 sm:pt-12">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 p-4 sm:p-6 bg-neutral-50 rounded-xl border border-neutral-200 text-center">
           <div className="space-y-1 flex flex-col items-center">
             <Truck className="h-5 w-5 text-[#d4602c]" />

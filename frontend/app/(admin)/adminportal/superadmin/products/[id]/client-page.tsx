@@ -20,8 +20,6 @@ import {
   Tag,
   CheckCircle2,
 } from "lucide-react";
-import { useProductOutputHistory } from "@/lib/hooks/useProduction";
-import type { ProductOutputBatch } from "@/lib/api/production";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 export default function ProductDetailPage() {
@@ -1054,76 +1052,7 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        {/* Manufacturing History Section */}
-        <ProductProductionHistorySection productId={productId} />
       </form>
-    </div>
-  );
-}
-
-function ProductProductionHistorySection({ productId }: { productId: number }) {
-  const { data: historyData, isLoading } = useProductOutputHistory(productId, { preset: "all" });
-  const batches = historyData?.batches || [];
-
-  return (
-    <div className="admin-card p-5 space-y-4 col-span-full">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-            <Box className="h-4 w-4 text-emerald-400" /> Manufacturing Output History
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Historical production intake batches & tailor labor bills</p>
-        </div>
-        <div className="flex items-center gap-4 text-xs font-mono font-bold">
-          <span className="text-emerald-400">Total: +{historyData?.total_units_produced || 0} units</span>
-          <span className="text-white">Labor: {formatCurrency(historyData?.total_labor_cost || 0)}</span>
-        </div>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[700px] text-left text-sm whitespace-nowrap">
-          <thead>
-            <tr className="border-b border-border/50 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-              <th className="px-4 py-2.5">Date</th>
-              <th className="px-4 py-2.5">Tailor</th>
-              <th className="px-4 py-2.5">Sizes Logged</th>
-              <th className="px-4 py-2.5 text-center">Batch Units</th>
-              <th className="px-4 py-2.5 text-right">Labor Bill</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/30">
-            {isLoading ? (
-              [...Array(3)].map((_, i) => (
-                <tr key={i}><td colSpan={5} className="px-4 py-3"><div className="h-6 rounded bg-muted/40 animate-pulse" /></td></tr>
-              ))
-            ) : !batches.length ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground text-xs">
-                  No production batches recorded for this product yet.
-                </td>
-              </tr>
-            ) : (
-              batches.map((batch: ProductOutputBatch) => (
-                <tr key={batch.id} className="hover:bg-accent/20 transition-colors">
-                  <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">{batch.entry_date}</td>
-                  <td className="px-4 py-2.5 font-bold text-foreground">{batch.worker_name}</td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-1 flex-wrap">
-                      {batch.items.map((item) => (
-                        <span key={item.id} className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono text-cyan-300">
-                          {item.variant?.size || "Default"}: {item.quantity}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5 text-center font-bold text-emerald-400 font-mono">+{batch.total_units}</td>
-                  <td className="px-4 py-2.5 text-right font-bold text-foreground font-mono">{formatCurrency(batch.total_bill)}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }

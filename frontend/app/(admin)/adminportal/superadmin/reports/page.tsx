@@ -37,25 +37,25 @@ export default function ReportsPage() {
             <BarChart3 className="h-6 w-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
-              Reports & Executive Analytics
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
+              Reports &amp; Executive Analytics
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-medium">Business intelligence, valuation, sales trends, and profitability metrics</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 font-medium">Business intelligence, valuation, sales trends, and profitability metrics</p>
           </div>
         </div>
         
-        <div className="flex items-center gap-2 bg-white/[0.04] border border-white/10 p-2 rounded-xl text-xs font-semibold">
-          <input type="date" value={dateRange.start_date} onChange={e => setDateRange({...dateRange, start_date: e.target.value})} className="bg-transparent border-none text-xs px-2 py-1 outline-none text-white font-medium" />
-          <span className="text-slate-400">to</span>
-          <input type="date" value={dateRange.end_date} onChange={e => setDateRange({...dateRange, end_date: e.target.value})} className="bg-transparent border-none text-xs px-2 py-1 outline-none text-white font-medium" />
+        <div className="flex items-center gap-2 bg-card border border-border p-2 rounded-xl text-xs font-semibold">
+          <input type="date" value={dateRange.start_date} onChange={e => setDateRange({...dateRange, start_date: e.target.value})} className="bg-transparent border-none text-xs px-2 py-1 outline-none text-foreground font-medium" />
+          <span className="text-muted-foreground">to</span>
+          <input type="date" value={dateRange.end_date} onChange={e => setDateRange({...dateRange, end_date: e.target.value})} className="bg-transparent border-none text-xs px-2 py-1 outline-none text-foreground font-medium" />
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3 overflow-x-auto scrollbar-none flex-nowrap">
-        <button onClick={() => setActiveTab('sales')} className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'sales' ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/30' : 'bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-white border border-white/[0.06]'}`}>Sales Revenue Report 📊</button>
-        <button onClick={() => setActiveTab('stock')} className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'stock' ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/30' : 'bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-white border border-white/[0.06]'}`}>Stock Valuation Report 📦</button>
-        <button onClick={() => setActiveTab('profit')} className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'profit' ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/30' : 'bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-white border border-white/[0.06]'}`}>Product Profitability 💰</button>
+      <div className="flex items-center gap-2 border-b border-border pb-3 overflow-x-auto scrollbar-none flex-nowrap">
+        <button onClick={() => setActiveTab('sales')} className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'sales' ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/30' : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground border border-border'}`}>Sales Revenue Report 📊</button>
+        <button onClick={() => setActiveTab('stock')} className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'stock' ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/30' : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground border border-border'}`}>Stock Valuation Report 📦</button>
+        <button onClick={() => setActiveTab('profit')} className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'profit' ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/30' : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground border border-border'}`}>Product Profitability 💰</button>
       </div>
 
       {activeTab === 'sales' && (

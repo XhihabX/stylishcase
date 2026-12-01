@@ -102,13 +102,13 @@ export default function FinancePage() {
     noteText = noteText.replace(/\s*-\s*Paid via .*$/i, "").trim();
 
     setForm({
-      title: extractedTitle,
+      title: expense.title || extractedTitle,
       expense_category_id: String(expense.expense_category_id || ""),
       amount: String(expense.amount || ""),
       date: expense.date ? expense.date.split("T")[0] : new Date().toISOString().split("T")[0],
-      payment_method: "cash",
-      reference_no: extractedRef,
-      notes: noteText,
+      payment_method: expense.payment_method || "cash",
+      reference_no: expense.reference_no || extractedRef,
+      notes: expense.title ? (expense.notes || "") : noteText,
     });
     setIsModalOpen(true);
   };
@@ -150,18 +150,16 @@ export default function FinancePage() {
         catId = String(categories[0].id);
       }
 
-      const formattedNotes = [
-        form.title ? `[${form.title.trim()}]` : "",
-        form.reference_no ? `Ref: ${form.reference_no.trim()}` : "",
-        form.notes ? form.notes.trim() : "",
-        `Paid via ${form.payment_method.toUpperCase()}`
-      ].filter(Boolean).join(" - ");
-
       const payload = {
-        expense_category_id: Number(catId),
+        expense_category_id: !isCustomCategory && catId ? Number(catId) : null,
+        category_name: isCustomCategory && customCatName.trim() ? customCatName.trim() : null,
+        title: form.title?.trim() || null,
         amount: Number(form.amount),
+        paid_amount: Number(form.amount),
+        payment_method: form.payment_method || "cash",
+        reference_no: form.reference_no?.trim() || null,
         date: form.date,
-        notes: formattedNotes,
+        notes: form.notes?.trim() || null,
       };
 
       if (editingExpenseId) {
@@ -217,21 +215,27 @@ export default function FinancePage() {
             <Receipt className="h-6 w-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
-              Financial P&L Command Center
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
+              Financial P&amp;L Command Center
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-medium">
-              Real-time Profit & Loss Ledger: E-Commerce Storefront, Offline POS Showroom, Payroll, & Operating Expenses
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 font-medium">
+              Real-time Profit &amp; Loss Ledger: E-Commerce Storefront, Offline POS Showroom, Purchase Orders &amp; Daily Operating Expenses
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
+          <Link
+            href="/adminportal/superadmin/expenses/"
+            className="admin-btn-secondary flex items-center justify-center gap-2 text-xs sm:text-sm py-2.5 px-4 font-bold"
+          >
+            <Calendar className="h-4 w-4 text-emerald-400" /> Daily Expense Ledger
+          </Link>
           <button
             onClick={openCreateModal}
             className="admin-btn-primary flex items-center justify-center gap-2 shadow-lg shadow-primary/20 w-full sm:w-auto text-xs sm:text-sm py-2.5 px-4 font-bold"
           >
-            <Plus className="h-4 w-4" /> ➕ Record New Operating Expense
+            <Plus className="h-4 w-4" /> Record Expense
           </button>
         </div>
       </div>
@@ -246,47 +250,47 @@ export default function FinancePage() {
               <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 xl:h-5 xl:w-5" />
             </div>
           </div>
-          <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-white font-mono mt-1.5 sm:mt-2.5 truncate">
+          <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-foreground font-mono mt-1.5 sm:mt-2.5 truncate">
             {summaryLoading ? "..." : formatCurrency(summary?.total_revenue ?? 0)}
           </h3>
-          <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-400 mt-1">
+          <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-muted-foreground mt-1">
             <span>Online: {formatCurrency(summary?.online_revenue ?? 0)}</span>
             <span>POS: {formatCurrency(summary?.pos_revenue ?? 0)}</span>
           </div>
         </div>
 
-        {/* 2. Worker Payroll Expenses */}
+        {/* 2. Product COGS */}
         <div className="admin-glass-card p-3 sm:p-3.5 lg:p-4 xl:p-5 border-rose-500/20 flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[10px] xl:text-[11px] font-extrabold uppercase tracking-wider text-rose-300 truncate">Payroll & Advances</p>
+            <p className="text-[10px] xl:text-[11px] font-extrabold uppercase tracking-wider text-rose-300 truncate">Cost of Goods (COGS)</p>
             <div className="p-1 sm:p-1.5 xl:p-2 rounded-lg sm:rounded-xl bg-rose-500/10 text-rose-400 shrink-0">
-              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4 xl:h-5 xl:w-5" />
+              <DollarSign className="h-3.5 w-3.5 sm:h-4 sm:w-4 xl:h-5 xl:w-5" />
             </div>
           </div>
           <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-rose-300 font-mono mt-1.5 sm:mt-2.5 truncate">
-            {summaryLoading ? "..." : formatCurrency(summary?.payroll_paid ?? 0)}
+            {summaryLoading ? "..." : formatCurrency(summary?.total_cogs ?? 0)}
           </h3>
-          <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1 truncate">Wages & Counter Advances</p>
+          <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1 truncate">Sold Inventory Cost</p>
         </div>
 
-        {/* 3. Material Stock Expenses */}
+        {/* 3. Purchase Orders & Supplier Payments */}
         <div className="admin-glass-card p-3 sm:p-3.5 lg:p-4 xl:p-5 border-purple-500/20 flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[10px] xl:text-[11px] font-extrabold uppercase tracking-wider text-purple-300 truncate">Raw Materials & POs</p>
+            <p className="text-[10px] xl:text-[11px] font-extrabold uppercase tracking-wider text-purple-300 truncate">Purchase Orders</p>
             <div className="p-1 sm:p-1.5 xl:p-2 rounded-lg sm:rounded-xl bg-purple-500/10 text-purple-400 shrink-0">
               <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 xl:h-5 xl:w-5" />
             </div>
           </div>
           <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-purple-300 font-mono mt-1.5 sm:mt-2.5 truncate">
-            {summaryLoading ? "..." : formatCurrency(summary?.material_costs ?? 0)}
+            {summaryLoading ? "..." : formatCurrency((summary?.material_costs ?? 0) + (summary?.supplier_payments ?? 0))}
           </h3>
-          <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1 truncate">Fabric Procurement</p>
+          <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1 truncate">Stock &amp; Supplier Restock</p>
         </div>
 
-        {/* 4. Operating Expenses */}
+        {/* 4. Daily & Operating Expenses */}
         <div className="admin-glass-card p-3 sm:p-3.5 lg:p-4 xl:p-5 border-amber-500/20 flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[10px] xl:text-[11px] font-extrabold uppercase tracking-wider text-amber-300 truncate">Operating Expenses</p>
+            <p className="text-[10px] xl:text-[11px] font-extrabold uppercase tracking-wider text-amber-300 truncate">Daily Expenses</p>
             <div className="p-1 sm:p-1.5 xl:p-2 rounded-lg sm:rounded-xl bg-amber-500/10 text-amber-400 shrink-0">
               <Wallet className="h-3.5 w-3.5 sm:h-4 sm:w-4 xl:h-5 xl:w-5" />
             </div>
@@ -294,7 +298,7 @@ export default function FinancePage() {
           <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-amber-300 font-mono mt-1.5 sm:mt-2.5 truncate">
             {summaryLoading ? "..." : formatCurrency(summary?.manual_expenses ?? 0)}
           </h3>
-          <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1 truncate">Rent, Bills & Manual Costs</p>
+          <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1 truncate">Ads, Rent, Packaging &amp; Bills</p>
         </div>
 
         {/* 5. Net Operating Profit */}

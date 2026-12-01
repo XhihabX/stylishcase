@@ -208,13 +208,13 @@ class DailyProductionService
                     'memo'       => "Finished goods restock from Daily Entry #{$entry->id}",
                 ];
 
-                // Credit Raw Material Inventory (if fabric consumed)
+                // Credit Supply Inventory (if supplies consumed)
                 if ($totalBatchMaterialCost > 0) {
                     $journalLines[] = [
                         'account_id' => $rawMaterialAcc->id,
                         'debit'      => 0.0,
                         'credit'     => $totalBatchMaterialCost,
-                        'memo'       => "Raw fabric consumed for Daily Entry #{$entry->id}",
+                        'memo'       => "Supplies consumed for Daily Entry #{$entry->id}",
                     ];
                 }
 

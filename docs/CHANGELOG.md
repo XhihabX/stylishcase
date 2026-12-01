@@ -1,3 +1,51 @@
+### [2026-12-01] — Full-Codebase Stabilization, Left Mobile Sidebar Drawer, Storefront Theme Unification & Production SQL Sync
+
+**What:**
+- **Critical Backend Fixes (`DashboardController.php`, `FinanceController.php`, `config/database.php`)**:
+  - Replaced MySQL-only `GREATEST()` and `DATE_FORMAT()` raw SQL calls with ANSI-SQL `CASE WHEN` and driver-aware `strftime()`/`DATE_FORMAT()` expressions — resolving the `500` crash on `GET /api/v1/finance/summary` under SQLite and ensuring 100% SQLite/MySQL portability.
+  - Implemented `DashboardController::activityFeed()` so `GET /api/v1/dashboard/activity-feed` returns `200 OK` with recent Spatie Activity Log entries instead of throwing `500 Call to undefined method`.
+  - Guarded `PDO::MYSQL_ATTR_SSL_CA` in `config/database.php` for PHP 8.2–8.5 compatibility and removed remaining legacy clothing strings in `WorkerAttendanceController.php` and `DailyProductionService.php`.
+- **Storefront Mobile Left Sidebar & Theme Unification (`StorefrontNavbar.tsx`, `CartDrawer.tsx`, `checkout/page.tsx`, `terms/page.tsx`, `privacy/page.tsx`)**:
+  - Replaced the mobile top slide-down bar with a full-height left slide-over White Sidebar Drawer featuring a `#000000` header, phone-model search, expandable parent→child category accordions, quick links, Escape/backdrop dismiss, and body scroll locking.
+  - Unified `CartDrawer`, `checkout`, `terms`, and `privacy` from legacy lavender colors (`#F5F4FF`, `#C7C2F5`, `#050315`) to Stylish Case BD's white/black/burnt-orange (`#e66437`) & forest-green (`#1f5c35`) design system; updated `CartDrawer` to use `getImageUrl()` + `PLACEHOLDER_PRODUCT_SVG` and updated checkout variant label from `Size:` to `Model:`.
+  - Deleted orphaned legacy `/product/client-page.tsx` (which contained garment `Chest/Length` tables).
+- **Admin Cleanup, Unified Quick Expense Modals & Light-Mode Fixes**:
+  - Removed clothing `"Default Size Grid"` tab from `settings/page.tsx` and updated Homepage Banners labels for the Hero Slider.
+  - Removed dead factory `ProductProductionHistorySection` / `useProductOutputHistory` imports from `products/[id]/client-page.tsx` and removed raw-material-only `Purchase Orders` from `AdminSidebar.tsx`.
+  - Fixed `dashboard/page.tsx` and `finance/page.tsx` quick expense modals to post structured daily expense fields (`title`, `category_name`, `paid_amount`, `payment_method`, `date`, `reference_no`) and fixed hardcoded `text-white` Light-Mode contrast on `reports/page.tsx` and `finance/page.tsx`.
+- **Legacy Asset Pruning, Production SQL Sync & Automated Tests**:
+  - Deleted ~1.1 MB of unused clothing banners (`frontend/public/banner1.jpeg`–`banner4.jpg`) and 6 unused orphaned storefront/worker/production frontend files.
+  - Synchronized `stylishcase_database.sql` with all 7 new `expenses` daily-entry columns, 8 starter `expense_categories`, and migration record `2026_12_01_000001_add_daily_entry_fields_to_expenses_table`.
+  - Added `backend/tests/Feature/DailyExpenseTest.php` covering auto-seeded starter categories, Qty×Rate + partial-paid due math, Day 1–31 monthly ledger, settlement, and soft-delete.
+
+**Why:** Resolve every critical bug, UI inconsistency, leftover clothing reference, and production deployment mismatch found in the full-codebase audit.
+**How:** Executed the approved 6-phase Master Stabilization & Polish plan, verified 20/20 live API endpoints return `200 OK`, verified clean Next.js static export build, regenerated cPanel zips, and pushed to `XhihabX/stylishcase`.
+**Impact:** Zero 500 server errors, seamless mobile sidebar UX, 100% unified Stylish Case BD branding across storefront and admin (Light & Dark modes), and a fully synced `stylishcase_database.sql` ready for cPanel launch.
+
+---
+
+### [2026-12-01] — `bdapplee.com` Homepage UI Alignment, Workers/Production Removal & Universal Daily Expense Entry System
+
+**What:**
+- **Storefront Homepage UI (`frontend/app/(storefront)/page.tsx`, `StorefrontNavbar.tsx`, `StorefrontFooter.tsx`, `frontend/public/hero-cases.jpg`)**:
+  - Upgraded desktop navbar to a two-tier `bdapplee.com`-style layout with a centered search bar + burnt-orange `#e66437` search button, live `৳` cart subtotal (hydration-safe), and a secondary `#141414` category bar with a burnt-orange `"All Categories"` nested dropdown.
+  - Added a responsive promotional Hero Banner Slider (Admin banner aware with clean `/hero-cases.jpg` studio fallback), made the 6-tile copper-bordered (`#c89a7e`) Category Quick-Access Grid always visible (live Admin categories + graceful default mobile-accessory shortcuts when catalog is empty), and added automatic per-category product showcase rows below `New Arrival`.
+  - Deepened footer background to `#111111` charcoal/black to align with the `#000000` navbar.
+- **Admin Panel Cleanup (Workers & Production Removed)**:
+  - Removed legacy factory `Workers & Daily Entry` and `Production` routes and directories (`frontend/app/(admin)/adminportal/superadmin/workers/`, `production/`, `raw-materials/categories/`).
+  - Refactored `AdminSidebar.tsx` (`Production` → `Operations` with `Expenses & Daily Entry`, `Suppliers`, and `Purchase Orders`) and removed the duplicate `Recycle Bin` entry.
+  - Updated `dashboard/page.tsx`, `finance/page.tsx`, and `recycle-bin/page.tsx` to replace leftover clothing/tailor labels (`Finished Apparel Stock`, `Raw Fabric Inventory`, `Tailor Staff Attendance`, `Payroll & Advances`) with Stylish Case BD operations metrics.
+- **Universal Daily Expense Entry System (Backend + Frontend)**:
+  - Added additive migration `2026_12_01_000001_add_daily_entry_fields_to_expenses_table.php` (`title`, `quantity`, `unit_rate`, `paid_amount`, `payment_method`, `vendor_name`, `reference_no`) and computed `due_amount` accessor on `App\Models\Expense`.
+  - Upgraded `FinanceController.php` & `routes/api.php`: added `GET /api/v1/finance/expenses/monthly-ledger` (Day 1–31 daily breakdown + running totals + category breakdown), auto-seeded 8 starter universal business categories when empty, added universal `category_name` auto-creation on save, and synchronized double-entry `JournalEntry` lines on create, update, and delete.
+  - Built new `frontend/app/(admin)/adminportal/superadmin/expenses/page.tsx` (re-exported at `raw-materials/page.tsx`) with a top instant Daily Entry bar (Qty × Rate or Direct Amount, Paid vs Due tracking, custom categories), expandable Day 1–31 Monthly Spreadsheet Ledger, 1-click Settle/Edit/Delete, Searchable All Entries tab, Category Manager modal, and CSV export.
+
+**Why:** Align the homepage UI with `bdapplee.com`, remove irrelevant clothing-factory Workers/Production screens from the Admin Panel, and give the store a fast, universal daily expense entry and monthly ledger system modeled after the workers daily entry workflow.
+**How:** Updated storefront homepage/navbar/footer, removed obsolete admin worker/production pages, migrated `expenses` with additive structured fields, added the monthly ledger API, and built the dual-tab Universal Daily Expenses interface.
+**Impact:** Homepage looks complete and structured on both desktop and mobile even before products are added; Admin Panel is streamlined for mobile accessories retail; every daily expense automatically syncs with Dashboard Net Profit, Finance P&L, and Double-Entry Accounting.
+
+---
+
 ### [2026-12-01] — Storefront UI Redesign Matching Mobile Accessories Reference Screenshots
 
 **What:**

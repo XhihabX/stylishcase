@@ -89,11 +89,11 @@ export default function StorefrontFooter() {
 
   return (
     <>
-      <footer className="bg-[#505050] text-white pt-12 pb-8 border-t border-neutral-600/50">
+      <footer className="bg-[#111111] text-white pt-12 pb-8 border-t border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* ── Multi-Column Left-Aligned Dedicated Desktop & Mobile Grid ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 text-left items-start pb-10 border-b border-neutral-600/60">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 text-left items-start pb-10 border-b border-neutral-800">
 
             {/* Column 1 (4 Cols): Store Support, Phone & WhatsApp */}
             <div className="lg:col-span-4 space-y-4">

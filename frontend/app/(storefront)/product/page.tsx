@@ -12,8 +12,8 @@ export default function ProductRedirectPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#F5F4FF] flex items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-[#050315]" />
+    <div className="min-h-screen bg-white flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-[#e66437]" />
     </div>
   );
 }

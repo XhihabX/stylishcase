@@ -212,12 +212,13 @@ class DashboardController extends Controller
             $dailyLogPayroll = 0;
             $monthlyDailyLogPayroll = 0;
             if (\Illuminate\Support\Facades\Schema::hasTable('worker_daily_logs')) {
+                $maxExpr = 'CASE WHEN COALESCE(advance_taken, 0) > COALESCE(earned_amount, 0) THEN COALESCE(advance_taken, 0) ELSE COALESCE(earned_amount, 0) END';
                 $dailyLogPayroll = (float) DB::table('worker_daily_logs')
                     ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
-                    ->sum(DB::raw('GREATEST(COALESCE(advance_taken, 0), COALESCE(earned_amount, 0))'));
+                    ->sum(DB::raw($maxExpr));
                 $monthlyDailyLogPayroll = (float) DB::table('worker_daily_logs')
                     ->whereBetween('date', [$monthStart->toDateString(), $now->toDateString()])
-                    ->sum(DB::raw('GREATEST(COALESCE(advance_taken, 0), COALESCE(earned_amount, 0))'));
+                    ->sum(DB::raw($maxExpr));
             }
 
             $payrollExpenses = max($paidSalary, $dailyLogPayroll);
@@ -233,6 +234,11 @@ class DashboardController extends Controller
             $dailyAvgRevenue = round((float) ($effectiveFilteredRevenue / $daysInPeriod), 2);
 
             $twelveMonthsAgo = Carbon::now()->subMonths(11)->startOfMonth();
+            $driver = DB::connection()->getDriverName();
+            $ymExpr = $driver === 'sqlite'
+                ? "strftime('%Y-%m', created_at) as ym"
+                : "DATE_FORMAT(created_at, '%Y-%m') as ym";
+
             $rawMonthlySales = Order::where('status', '!=', 'cancelled')
                 ->where('created_at', '>=', $twelveMonthsAgo)
                 ->when($request->channel, function ($q, $ch) {
@@ -244,7 +250,7 @@ class DashboardController extends Controller
                     return $q->where('channel', $ch);
                 })
                 ->select(
-                    DB::raw("DATE_FORMAT(created_at, '%Y-%m') as ym"),
+                    DB::raw($ymExpr),
                     DB::raw("SUM(grand_total) as revenue")
                 )
                 ->groupBy('ym')
@@ -531,6 +537,42 @@ class DashboardController extends Controller
                     'total_users' => $totalUsers,
                 ],
             ],
+        ]);
+    }
+
+    /**
+     * GET /api/v1/dashboard/activity-feed
+     * Recent administrative activity log feed for the dashboard.
+     */
+    public function activityFeed(Request $request): JsonResponse
+    {
+        $limit = min(50, max(5, (int) $request->query('limit', 20)));
+        $items = [];
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('activity_log')) {
+                $items = \Spatie\Activitylog\Models\Activity::with('causer:id,name,email')
+                    ->latest('id')
+                    ->limit($limit)
+                    ->get()
+                    ->map(fn ($act) => [
+                        'id'          => $act->id,
+                        'log_name'    => $act->log_name,
+                        'description' => $act->description,
+                        'event'       => $act->event,
+                        'causer'      => $act->causer ? ['id' => $act->causer->id, 'name' => $act->causer->name] : null,
+                        'created_at'  => $act->created_at?->toIso8601String(),
+                    ])
+                    ->values()
+                    ->all();
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Dashboard activityFeed error: ' . $e->getMessage());
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => $items,
         ]);
     }
 }
