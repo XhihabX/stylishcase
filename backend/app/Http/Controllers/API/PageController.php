@@ -33,7 +33,7 @@ class PageController extends Controller
                 [
                     'title'          => 'About Us',
                     'slug'           => 'about',
-                    'content'        => '<h1>About Stylish Case</h1><p>Welcome to Stylish Case. We provide premium mobile cases, MagSafe covers, lens protectors, and phone accessories crafted for style, grip, and protection.</p>',
+                    'content'        => '<h1>About Stylish Case BD</h1><p>Welcome to Stylish Case BD. We provide premium mobile cases, MagSafe covers, lens protectors, and phone accessories crafted for style, grip, and protection.</p>',
                     'footer_section' => 'Company',
                     'sort_order'     => 1,
                 ],
@@ -61,7 +61,7 @@ class PageController extends Controller
                 [
                     'title'          => 'Return & Refund Policy',
                     'slug'           => 'return-policy',
-                    'content'        => '<h1>Return & Refund Policy</h1><p>We offer hassle-free 7-day returns for unworn products.</p>',
+                    'content'        => '<h1>Return & Refund Policy</h1><p>We offer hassle-free 7-day returns and model exchanges for unused mobile accessories in original packaging.</p>',
                     'footer_section' => 'Help',
                     'sort_order'     => 1,
                 ],

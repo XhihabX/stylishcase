@@ -1,4 +1,4 @@
-# Mirfashion Backup Configuration & Recovery Guide
+# Stylish Case BD Backup Configuration & Recovery Guide
 
 ## 1. Automated Database Backup (cPanel)
 
@@ -11,7 +11,7 @@
 
 Run the following command:
 ```bash
-mysqldump -u [db_user] -p [db_name] > mirfashion_backup_$(date +%Y%m%d).sql
+mysqldump -u [db_user] -p [db_name] > stylishcase_backup_$(date +%Y%m%d).sql
 ```
 
 ## 3. Daily Files & Storage Backup

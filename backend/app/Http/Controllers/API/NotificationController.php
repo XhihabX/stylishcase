@@ -48,7 +48,7 @@ class NotificationController extends Controller
                     'id'          => 'low_catalog_stock',
                     'type'        => 'inventory',
                     'severity'    => 'warning',
-                    'title'       => 'Low Apparel Product Stock',
+                    'title'       => 'Low Product Stock',
                     'description' => "{$totalLowCount} variant(s) have critical stock levels (<= 5 items left).",
                     'count'       => $totalLowCount,
                     'link'        => '/adminportal/superadmin/products/stock',

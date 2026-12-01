@@ -52,13 +52,27 @@ class ReturnController extends Controller
         ]);
 
         $order = Order::findOrFail($data['order_id']);
+        $user = auth()->user();
+        $customer = \App\Models\Customer::where('user_id', $user->id)->first();
+        $isStaff = $user && ($user->hasRole('super_admin') || $user->can('orders.manage'));
+
+        if (!$isStaff) {
+            $ownsByCustomer = $customer && $order->customer_id === $customer->id;
+            $ownsByEmail = !empty($order->guest_email) && strcasecmp($order->guest_email, $user->email) === 0;
+            if (!$ownsByCustomer && !$ownsByEmail) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Forbidden. You can only request a return for your own orders.',
+                ], 403);
+            }
+        }
 
         try {
             $return = $this->returnService->request(
                 order: $order,
                 items: $data['items'],
                 reason: $data['reason'],
-                customerId: auth()->user()?->customer?->id
+                customerId: $customer?->id ?? $order->customer_id
             );
 
             return response()->json([

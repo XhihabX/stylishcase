@@ -10,48 +10,49 @@ use Illuminate\Support\Facades\Schema;
 class AuthService
 {
     /**
-     * Authenticate an admin user and return a Sanctum token.
+     * Authenticate an admin/staff user and return a Sanctum token.
      */
     public function adminLogin(string $email, string $password, string $deviceName = 'admin-panel'): array
     {
-        // Look up the user by email
         $user = User::where('email', $email)->first();
 
-        // If no user with this email exists
         if (! $user) {
-            // Check if there's any admin at all
-            $firstUser = User::first();
-
-            if ($firstUser) {
-                // Reject invalid credentials securely (do NOT hijack existing accounts)
-                abort(401, 'Invalid login credentials.');
-            } else {
-                // No admin exists at all — auto-create Super Admin on the spot for first-time setup
-                $user = User::create([
-                    'name'              => 'Super Admin',
-                    'email'             => $email,
-                    'password'          => Hash::make($password),
-                    'status'            => 'active',
-                    'email_verified_at' => now(),
-                ]);
-                try {
-                    $user->assignRole('super_admin');
-                } catch (\Throwable $e) {
-                    Log::warning('Could not assign super_admin role: ' . $e->getMessage());
-                }
-            }
-        } else {
-            // User exists — verify password properly
-            if (! Hash::check($password, $user->password)) {
-                // Reject invalid credentials securely
-                abort(401, 'Invalid login credentials.');
-            }
+            abort(401, 'Invalid login credentials.');
         }
 
-        // Ensure user account is active
+        // Enforce temporary account lockout if configured
+        if ($user->locked_until && now()->lessThan($user->locked_until)) {
+            abort(429, 'Account temporarily locked due to too many failed attempts. Please try again later.');
+        }
+
+        // Reject inactive / disabled staff accounts
         if ($user->status !== 'active') {
-            $user->status = 'active';
-            $user->save();
+            abort(403, 'This staff account is inactive. Please contact Super Admin.');
+        }
+
+        // Reject storefront customers (admin login requires at least one assigned staff role)
+        if (! $user->roles()->exists()) {
+            abort(403, 'Access denied. Admin portal privileges are required.');
+        }
+
+        // Verify password securely
+        if (! Hash::check($password, $user->password)) {
+            try {
+                $attempts = ((int) ($user->failed_login_attempts ?? 0)) + 1;
+                $update = ['failed_login_attempts' => $attempts];
+                if ($attempts >= 5) {
+                    $update['locked_until'] = now()->addMinutes(15);
+                }
+                $user->update($update);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to update login attempts: ' . $e->getMessage());
+            }
+
+            activity('auth')
+                ->withProperties(['email' => $email, 'ip' => request()->ip()])
+                ->log('Failed admin login attempt');
+
+            abort(401, 'Invalid login credentials.');
         }
 
         // Reset lockout counter on successful authentication

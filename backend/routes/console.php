@@ -9,7 +9,7 @@ Schedule::command('queue:work --stop-when-empty')->everyMinute()->withoutOverlap
 Schedule::command('stock:check-low-levels')->hourly()->withoutOverlapping();
 Schedule::command('courier:sync-status')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('backup:run-daily')->dailyAt('02:00')->withoutOverlapping();
-Schedule::command('mirfashion:purge-recycle-bin')->dailyAt('04:00')->withoutOverlapping();
+Schedule::command('stylishcase:purge-recycle-bin')->dailyAt('04:00')->withoutOverlapping();
 
 // Weekly log cleanup to prevent laravel.log from overflowing disk space
 Schedule::call(function () {

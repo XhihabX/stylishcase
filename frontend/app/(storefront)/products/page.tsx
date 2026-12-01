@@ -10,10 +10,13 @@ import ProductCard from "@/components/storefront/ProductCard";
 function ProductsPageContent() {
   const searchParams = useSearchParams();
   const urlCategory = searchParams.get("category");
+  const urlCategoryId = searchParams.get("category_id");
   const urlSearch = searchParams.get("search");
 
   const [search, setSearch] = useState(urlSearch || "");
-  const [categoryId, setCategoryId] = useState<number | undefined>();
+  const [categoryId, setCategoryId] = useState<number | undefined>(
+    urlCategoryId ? Number(urlCategoryId) : undefined
+  );
   const [categoryName, setCategoryName] = useState<string>("All Cases & Accessories");
   const [categoryDesc, setCategoryDesc] = useState<string>("Discover our complete range of premium smartphone cases, chargers, and mobile accessories.");
   const [showSearch, setShowSearch] = useState(false);
@@ -27,6 +30,18 @@ function ProductsPageContent() {
   }, [urlSearch]);
 
   useEffect(() => {
+    if (urlCategoryId) {
+      const parsedId = Number(urlCategoryId);
+      if (!Number.isNaN(parsedId)) {
+        setCategoryId(parsedId);
+        const match = categories?.find((c: any) => c.id === parsedId);
+        if (match) {
+          setCategoryName(match.name);
+          setCategoryDesc(`Explore our ${match.name} collection at Stylish Case BD.`);
+        }
+        return;
+      }
+    }
     if (urlCategory) {
       if (urlCategory === "new-arrivals") {
         setCategoryName("New Arrivals");
@@ -79,7 +94,7 @@ function ProductsPageContent() {
       setCategoryName("All Cases & Accessories");
       setCategoryDesc("Discover our complete range of premium smartphone cases, chargers, and mobile accessories.");
     }
-  }, [urlCategory, categories]);
+  }, [urlCategory, urlCategoryId, categories]);
 
   const { data, isLoading } = useStorefrontProducts({
     search: search || undefined,

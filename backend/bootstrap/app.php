@@ -31,11 +31,13 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // Return JSON for all API errors with descriptive messages
+        // Return JSON for all API errors (mask internal details in production)
         $exceptions->render(function (\Throwable $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson() || $request->is('/')) {
                 $status = 500;
-                $message = $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString();
+                $message = config('app.debug')
+                    ? ($e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine())
+                    : 'Internal server error. Please try again later.';
 
                 if ($e instanceof \Illuminate\Auth\AuthenticationException) {
                     $status = 401;

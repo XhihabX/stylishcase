@@ -22,7 +22,7 @@ class PurgeRecycleBin extends Command
      *
      * @var string
      */
-    protected $signature = 'mirfashion:purge-recycle-bin';
+    protected $signature = 'stylishcase:purge-recycle-bin';
 
     /**
      * The console command description.

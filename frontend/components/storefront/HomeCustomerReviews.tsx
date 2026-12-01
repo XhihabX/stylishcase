@@ -26,34 +26,34 @@ const DEFAULT_REVIEWS: ReviewItem[] = [
     id: 1,
     name: "Tanvir Ahmed",
     location: "Dhaka",
-    avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    avatar_url: "",
     rating: 5,
-    comment: "The phone case quality is absolutely world-class! Fits like a glove and protects the lenses perfectly. The fabric is so comfortable and fitting is 100% perfect.",
+    comment: "The phone case quality is top-notch! Fits like a glove, tactile buttons feel great, and the raised bezel protects the camera lenses perfectly.",
     verified: true,
   },
   {
     id: 2,
     name: "Mahmudul Hasan",
     location: "Chittagong",
-    avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+    avatar_url: "",
     rating: 5,
-    comment: "Received delivery within 24 hours in Chittagong via Steadfast! Packaging and finish quality exceeded expectations.",
+    comment: "Received delivery within 24 hours in Chittagong via Cash on Delivery! Packaging and finish quality exceeded expectations.",
     verified: true,
   },
   {
     id: 3,
     name: "Rafiqul Islam",
     location: "Sylhet",
-    avatar_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+    avatar_url: "",
     rating: 5,
-    comment: "Ordered 3 MagSafe Cases for iPhone 16 Pro Max. Premium drop protection, camera bump is raised perfectly, and luxury feel. Highly recommended brand!",
+    comment: "Ordered 3 MagSafe Cases for iPhone 16 Pro Max. Premium drop protection, camera bump is raised perfectly, and luxury feel. Highly recommended!",
     verified: true,
   },
   {
     id: 4,
     name: "Sajjad Hossain",
     location: "Rajshahi",
-    avatar_url: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80",
+    avatar_url: "",
     rating: 5,
     comment: "Genuine carbon fiber case & lens protector combo. Value for money is top notch. Super fast delivery!",
     verified: true,
@@ -221,7 +221,7 @@ export default function HomeCustomerReviews({
                       <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 text-[11px]">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Verified Purchase
                       </span>
-                      <span className="font-mono text-[10px]">Stylish Case Storefront</span>
+                      <span className="font-mono text-[10px]">Stylish Case BD</span>
                     </div>
                   </div>
                 </div>

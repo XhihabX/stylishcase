@@ -23,7 +23,7 @@ export default function CmsPageClient({ slug }: { slug: string }) {
       import("isomorphic-dompurify").then((DOMPurify) => {
         setSanitizedHtml(DOMPurify.default.sanitize(page.content));
       }).catch(() => {
-        setSanitizedHtml(page.content);
+        setSanitizedHtml("<p>Unable to render page content safely.</p>");
       });
     } else {
       setSanitizedHtml("<p>No content provided for this page.</p>");
@@ -74,7 +74,7 @@ export default function CmsPageClient({ slug }: { slug: string }) {
           <div className="bg-white rounded-2xl p-6 sm:p-10 shadow-sm border border-[#C7C2F5]/60 prose max-w-none text-[#050315]">
             <div 
               className="cms-html-content space-y-4 text-sm sm:text-base leading-relaxed text-[#050315]"
-              dangerouslySetInnerHTML={{ __html: sanitizedHtml || (page.content || "<p>No content provided for this page.</p>") }}
+              dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
             />
           </div>
         )}

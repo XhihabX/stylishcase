@@ -1,6 +1,6 @@
 <?php
 /**
- * Mirfashion PHP 8.1 & cPanel Compatibility Layer
+ * Stylish Case BD PHP 8.1 & cPanel Compatibility Layer
  * Provides native polyfills for PHP 8.2 features used by Laravel 11.
  */
 

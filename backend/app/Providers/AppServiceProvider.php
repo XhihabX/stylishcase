@@ -65,8 +65,8 @@ class AppServiceProvider extends ServiceProvider
             // Ignore file permission errors
         }
 
-        // Auto-create & auto-seed missing system tables if missing or empty in DB
-        try {
+        // Auto-create missing system tables on web requests only (never interfere with artisan migrate/test CLI)
+        if (!app()->runningInConsole()) try {
             if (!Schema::hasTable('cache')) {
                 Schema::create('cache', function ($table) {
                     $table->string('key')->primary();
@@ -90,13 +90,7 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            // Auto-seed default product categories if empty
-            if (Schema::hasTable('product_categories') && ProductCategory::count() === 0) {
-                $categories = ['Panjabi', 'Pajama', 'Waistcoat', 'Kabli', 'Accessories'];
-                foreach ($categories as $catName) {
-                    ProductCategory::create(['name' => $catName]);
-                }
-            }
+            // Categories are intentionally left blank by default so Admin adds them from the portal.
 
             if (!Schema::hasTable('worker_product_rates')) {
                 Schema::create('worker_product_rates', function ($table) {
@@ -180,9 +174,10 @@ class AppServiceProvider extends ServiceProvider
             // Ignore DB schema creation errors
         }
 
-        // Implicitly grant all active authenticated staff & admin users access
+        // Only active Super Admin role bypasses granular Spatie permissions.
+        // Staff follow assigned permissions; storefront customers receive zero admin permissions.
         \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
-            if ($user && ($user->id > 0 || $user->status === 'active')) {
+            if ($user && $user->status === 'active' && method_exists($user, 'hasRole') && $user->hasRole('super_admin')) {
                 return true;
             }
             return null;

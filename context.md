@@ -2,7 +2,7 @@
 **Date:** September 29, 2026
 
 ## Overview
-This update covers a comprehensive set of improvements and fixes for both the Mirfashion Frontend Storefront and Backend Administrative system. The primary goal was to enhance the separation of POS and E-commerce channels, optimize responsiveness for promotional components, fix deployment configurations, and streamline the administrative experience.
+This update covers a comprehensive set of improvements and fixes for both the Stylish Case BD Frontend Storefront and Backend Administrative system. The primary goal was to enhance the separation of POS and E-commerce channels, optimize responsiveness for promotional components, fix deployment configurations, and streamline the administrative experience.
 
 ## Key Changes & Implementations
 
@@ -20,6 +20,6 @@ This update covers a comprehensive set of improvements and fixes for both the Mi
 
 ### 4. Code Hardening & Deployment
 - **Checkout Route Fix:** Re-instated the missing `useRouter` import and hook on the Next.js Checkout screen that was causing a build failure.
-- **Packaging Scripts:** Streamlined the custom python packaging script (`build_cpanel_zips.py`) and generated fresh deployment artifacts (`mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`) alongside a `mirfashion_database.zip` snapshot dump.
+- **Packaging Scripts:** Streamlined the custom python packaging script (`build_cpanel_zips.py`) and generated fresh deployment artifacts (`stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`) alongside a `stylishcase_database.zip` snapshot dump.
 
 All documentation (`CHANGELOG.md`, `ARCHITECTURE.md`, `PRODUCTION_READINESS_REPORT.md`) has been brought strictly up to date to reflect these architectural improvements.

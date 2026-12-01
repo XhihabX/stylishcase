@@ -24,7 +24,7 @@ class BackupDailyCommand extends Command
         }
 
         $sqlFile = $backupDir . "/db_dump_{$timestamp}.sql";
-        $zipFile = $backupDir . "/mirfashion_backup_{$timestamp}.zip";
+        $zipFile = $backupDir . "/stylishcase_backup_{$timestamp}.zip";
 
         // 1. Export Database Schema & Data
         try {
@@ -32,7 +32,7 @@ class BackupDailyCommand extends Command
             $dbName = config('database.connections.mysql.database');
             $tableKey = "Tables_in_{$dbName}";
 
-            $dumpContent = "-- Mirfashion Database Dump\n-- Generated: " . date('Y-m-d H:i:s') . "\n\n";
+            $dumpContent = "-- Stylish Case BD Database Dump\n-- Generated: " . date('Y-m-d H:i:s') . "\n\n";
 
             foreach ($tables as $tableObj) {
                 if (!isset($tableObj->$tableKey)) continue;

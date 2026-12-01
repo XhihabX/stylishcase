@@ -90,7 +90,7 @@ Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Requ
         $isKeyAuthorized = !empty($secretKey) && hash_equals((string)$secretKey, (string)$headerKey);
         $isAuthAuthorized = auth('sanctum')->check() && (
             auth('sanctum')->user()->can('users.manage') || 
-            auth('sanctum')->user()->hasRole('Super Admin')
+            auth('sanctum')->user()->hasRole('super_admin')
         );
 
         if (!$isKeyAuthorized && !$isAuthAuthorized) {
@@ -139,7 +139,7 @@ Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Requ
         // 3. Run artisan migrate safely
         $artisanOutput = '';
         try {
-            if ($request->query('fresh') === 'true') {
+            if ($request->query('fresh') === 'true' && !app()->environment('production')) {
                 \Illuminate\Support\Facades\Artisan::call('migrate:fresh', ['--force' => true]);
                 $artisanOutput = "Fresh Migration: " . \Illuminate\Support\Facades\Artisan::output();
             } else {
@@ -196,6 +196,10 @@ Route::prefix('storefront')->group(function () {
     Route::post('/login', [CustomerAuthController::class, 'login'])->middleware('throttle:6,1');
 });
 
+// Public CMS Pages (Footer, Legal & Custom Info Pages)
+Route::get('/pages', [\App\Http\Controllers\API\PageController::class, 'index']);
+Route::get('/pages/{slug}', [\App\Http\Controllers\API\PageController::class, 'show']);
+
 // ─── Public Auth Endpoints ───────────────────────────────────────────────────
 
 Route::prefix('auth')->group(function () {
@@ -221,8 +225,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/storefront/wishlist', [WishlistController::class, 'toggle']);
 
     // ─── Dashboard ──────────────────────────────────────────────────────────
-    Route::get('/dashboard/summary',       [DashboardController::class, 'summary']);
-    Route::get('/dashboard/activity-feed', [DashboardController::class, 'activityFeed']);
+    Route::middleware('can:dashboard.view')->group(function () {
+        Route::get('/dashboard/summary',       [DashboardController::class, 'summary']);
+        Route::get('/dashboard/activity-feed', [DashboardController::class, 'activityFeed']);
+    });
 
     // ─── Locations ──────────────────────────────────────────────────────────
     Route::middleware('can:locations.manage')->group(function () {
@@ -480,14 +486,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/shipments/finance/sync-remittances',                    [\App\Http\Controllers\API\CourierFinanceController::class, 'syncRemittances']);
     });
 
-    // Order Returns
-    Route::get('/returns',                  [ReturnController::class, 'index']);
-    Route::get('/returns/{return}',         [ReturnController::class, 'show']);
-    Route::post('/returns',                 [ReturnController::class, 'store']);
-    Route::post('/returns/{return}/approve', [ReturnController::class, 'approve']);
-    Route::post('/returns/{return}/receive', [ReturnController::class, 'receive']);
-    Route::post('/returns/{return}/refund',  [ReturnController::class, 'refund']);
-
     // ═══════════════════════════════════════════════════════════════════════
     // PHASE 7 — POS (Point of Sale)
     // ═══════════════════════════════════════════════════════════════════════
@@ -511,6 +509,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/returns/{return}',         [ReturnController::class, 'show']);
     });
     Route::middleware('can:returns.approve|orders.refund|orders.manage')->group(function () {
+        Route::post('/returns',                  [ReturnController::class, 'store']);
         Route::post('/returns/{return}/approve', [ReturnController::class, 'approve']);
         Route::post('/returns/{return}/receive', [ReturnController::class, 'receive']);
     });

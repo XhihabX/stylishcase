@@ -226,29 +226,29 @@ function SettingsFormContent() {
   const [sizeGuideNotes, setSizeGuideNotes] = useState<string>("All measurements are listed in inches.");
 
   const [promoBanner1, setPromoBanner1] = useState({
-    title: "MIR FASHION",
-    subtitle: "WHERE COMFORT MEETS CONFIDENCE.",
-    body: "WE BELIEVE GREAT CLOTHING IS MORE THAN JUST STYLE—IT'S ABOUT COMFORT, QUALITY, AND CONFIDENCE. THAT'S WHY WE CAREFULLY CHOOSE QUALITY FABRICS, ELEGANT DESIGNS, AND COMFORTABLE FITS TO GIVE YOU THE BEST.",
-    tagline: "YOUR STYLE. YOUR CONFIDENCE. OUR COMMITMENT.",
+    title: "STYLISH CASE BD",
+    subtitle: "YOUR STYLE, OUR CASE.",
+    body: "PREMIUM MOBILE COVERS AND ACCESSORIES ENGINEERED FOR DROP PROTECTION, PRECISION FIT, AND A LUXURY IN-HAND FEEL.",
+    tagline: "YOUR STYLE. OUR CASE. BUILT TO PROTECT.",
     left_image: "",
     right_image: "",
-    left_button_text: "Explore Collection",
-    left_button_url: "/products?category=iphone-case",
+    left_button_text: "Explore Cases",
+    left_button_url: "/products",
     right_button_text: "ORDER NOW",
-    right_button_url: "/products?category=iphone-case",
+    right_button_url: "/products",
   });
 
   const [promoBanner2, setPromoBanner2] = useState({
-    title: "EXCLUSIVE ACCESSORIES",
-    subtitle: "CRAFTED WITH PRECISION",
-    body: "ELEVATE YOUR EVERYDAY ESSENTIALS WITH OUR PREMIUM HANDCRAFTED LEATHER WALLETS AND DEDICATED FASHION ACCESSORIES.",
-    tagline: "GENUINE LEATHER. TIMELESS ELEGANCE.",
+    title: "MOBILE ACCESSORIES",
+    subtitle: "ENGINEERED FOR EVERYDAY TECH",
+    body: "UPGRADE YOUR DAILY SETUP WITH MAGSAFE CASES, 9H CAMERA LENS PROTECTORS, TEMPERED GLASS, AND FAST CHARGERS.",
+    tagline: "PRECISION FIT. CERTIFIED PROTECTION.",
     left_image: "",
     right_image: "",
-    left_button_text: "Shop Wallets",
-    left_button_url: "/products?category=wallet",
+    left_button_text: "Shop Accessories",
+    left_button_url: "/products",
     right_button_text: "BUY NOW",
-    right_button_url: "/products?category=wallet",
+    right_button_url: "/products",
   });
 
   const [homepageReviews, setHomepageReviews] = useState<Array<{
@@ -405,31 +405,31 @@ function SettingsFormContent() {
 
       if (allSettings.promo_banner_1) {
         setPromoBanner1({
-          title: allSettings.promo_banner_1.title || "MIR FASHION",
-          subtitle: allSettings.promo_banner_1.subtitle || "WHERE COMFORT MEETS CONFIDENCE.",
-          body: allSettings.promo_banner_1.body || "WE BELIEVE GREAT CLOTHING IS MORE THAN JUST STYLE—IT'S ABOUT COMFORT, QUALITY, AND CONFIDENCE. THAT'S WHY WE CAREFULLY CHOOSE QUALITY FABRICS, ELEGANT DESIGNS, AND COMFORTABLE FITS TO GIVE YOU THE BEST.",
-          tagline: allSettings.promo_banner_1.tagline || "YOUR STYLE. YOUR CONFIDENCE. OUR COMMITMENT.",
+          title: allSettings.promo_banner_1.title || "STYLISH CASE BD",
+          subtitle: allSettings.promo_banner_1.subtitle || "YOUR STYLE, OUR CASE.",
+          body: allSettings.promo_banner_1.body || "PREMIUM MOBILE COVERS AND ACCESSORIES ENGINEERED FOR DROP PROTECTION, PRECISION FIT, AND A LUXURY IN-HAND FEEL.",
+          tagline: allSettings.promo_banner_1.tagline || "YOUR STYLE. OUR CASE. BUILT TO PROTECT.",
           left_image: allSettings.promo_banner_1.left_image || "",
           right_image: allSettings.promo_banner_1.right_image || "",
-          left_button_text: allSettings.promo_banner_1.left_button_text || "Explore Collection",
-          left_button_url: allSettings.promo_banner_1.left_button_url || "/products?category=iphone-case",
+          left_button_text: allSettings.promo_banner_1.left_button_text || "Explore Cases",
+          left_button_url: allSettings.promo_banner_1.left_button_url || "/products",
           right_button_text: allSettings.promo_banner_1.right_button_text || "ORDER NOW",
-          right_button_url: allSettings.promo_banner_1.right_button_url || "/products?category=iphone-case",
+          right_button_url: allSettings.promo_banner_1.right_button_url || "/products",
         });
       }
 
       if (allSettings.promo_banner_2) {
         setPromoBanner2({
-          title: allSettings.promo_banner_2.title || "EXCLUSIVE ACCESSORIES",
-          subtitle: allSettings.promo_banner_2.subtitle || "CRAFTED WITH PRECISION",
-          body: allSettings.promo_banner_2.body || "ELEVATE YOUR EVERYDAY ESSENTIALS WITH OUR PREMIUM HANDCRAFTED LEATHER WALLETS AND DEDICATED FASHION ACCESSORIES.",
-          tagline: allSettings.promo_banner_2.tagline || "GENUINE LEATHER. TIMELESS ELEGANCE.",
+          title: allSettings.promo_banner_2.title || "MOBILE ACCESSORIES",
+          subtitle: allSettings.promo_banner_2.subtitle || "ENGINEERED FOR EVERYDAY TECH",
+          body: allSettings.promo_banner_2.body || "UPGRADE YOUR DAILY SETUP WITH MAGSAFE CASES, 9H CAMERA LENS PROTECTORS, TEMPERED GLASS, AND FAST CHARGERS.",
+          tagline: allSettings.promo_banner_2.tagline || "PRECISION FIT. CERTIFIED PROTECTION.",
           left_image: allSettings.promo_banner_2.left_image || "",
           right_image: allSettings.promo_banner_2.right_image || "",
-          left_button_text: allSettings.promo_banner_2.left_button_text || "Shop Wallets",
-          left_button_url: allSettings.promo_banner_2.left_button_url || "/products?category=wallet",
+          left_button_text: allSettings.promo_banner_2.left_button_text || "Shop Accessories",
+          left_button_url: allSettings.promo_banner_2.left_button_url || "/products",
           right_button_text: allSettings.promo_banner_2.right_button_text || "BUY NOW",
-          right_button_url: allSettings.promo_banner_2.right_button_url || "/products?category=wallet",
+          right_button_url: allSettings.promo_banner_2.right_button_url || "/products",
         });
       }
 
@@ -1077,12 +1077,12 @@ function SettingsFormContent() {
                 </div>
               </div>
 
-              {/* ── 2. LOWER PROMO SHOWCASE (BANNER 2: Under Wallet) ── */}
+              {/* ── 2. LOWER PROMO SHOWCASE (BANNER 2: Accessories Showcase) ── */}
               <div className="p-5 sm:p-6 rounded-2xl bg-black/40 border border-purple-500/30 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-                    Section 2: Lower Promo Banner (Under Wallet)
+                    Section 2: Lower Promo Banner (Mobile Accessories)
                   </h3>
                   <span className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded font-mono font-semibold">
                     Homepage Lower Section

@@ -172,15 +172,20 @@ class OrderService
             return $orderObj->load(['items', 'payments', 'statusHistory']);
         });
 
-        // Outside of transaction, send notification safely
+        // Outside of transaction, send order confirmation safely to the actual customer
         try {
-            if ($order->customer_id) {
-                $customer = \App\Models\User::find($order->customer_id);
-                if ($customer) {
-                    $customer->notify(new \App\Notifications\OrderConfirmed($order));
-                }
-            } elseif ($order->guest_email) {
-                \Illuminate\Support\Facades\Notification::route('mail', $order->guest_email)
+            $customerRecord = $order->customer_id
+                ? \App\Models\Customer::find($order->customer_id)
+                : null;
+            $linkedUser = ($customerRecord && $customerRecord->user_id)
+                ? \App\Models\User::find($customerRecord->user_id)
+                : null;
+            $recipientEmail = $order->guest_email ?: ($customerRecord?->email ?: $linkedUser?->email);
+
+            if ($linkedUser && !empty($linkedUser->email)) {
+                $linkedUser->notify(new \App\Notifications\OrderConfirmed($order));
+            } elseif (!empty($recipientEmail)) {
+                \Illuminate\Support\Facades\Notification::route('mail', $recipientEmail)
                     ->notify(new \App\Notifications\OrderConfirmed($order));
             }
         } catch (\Throwable $th) {

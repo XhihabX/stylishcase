@@ -125,12 +125,10 @@ export const PLACEHOLDER_PRODUCT_SVG =
   </g>
   <!-- Luxury Monogram Pill -->
   <rect x="70" y="420" width="260" height="34" rx="17" fill="#1c1917" stroke="#3f3f46" stroke-width="1"/>
-  <text x="200" y="442" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="900" fill="#fbbf24" text-anchor="middle" letter-spacing="2">STYLISH CASE</text>
+  <text x="200" y="442" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="900" fill="#fbbf24" text-anchor="middle" letter-spacing="2">STYLISH CASE BD</text>
   <text x="200" y="475" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#a1a1aa" text-anchor="middle">Premium Mobile Accessories</text>
 </svg>`
   );
-
-export const PLACEHOLDER_PANJABI_SVG = PLACEHOLDER_PRODUCT_SVG;
 
 export function formatApiErrorMessage(err: any): string {
   if (err?.response?.data?.errors) {

@@ -7,29 +7,31 @@ export async function generateMetadata(
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   const resolvedParams = await params;
-  let title = "Product - Stylish Case";
-  let description = "View our exclusive mobile accessories and protective phone cases.";
+  let title = "Product - Stylish Case BD";
+  let description = "Explore premium protective smartphone cases, lens protectors, and mobile accessories at Stylish Case BD.";
   let images: string[] = [];
   let price = "";
-  
-  try {
-    const { data } = await apiClient.get(`/storefront/products/${resolvedParams.slug}`);
-    if (data?.data) {
-      const product = data.data;
-      title = product.name ? `${product.name} - Stylish Case` : title;
-      description = product.description 
-        ? product.description.replace(/<[^>]+>/g, '').substring(0, 160) 
-        : description;
-      
-      const finalPrice = product.discount_price || product.base_price;
-      price = finalPrice ? finalPrice.toString() : "";
-      
-      if (product.images && product.images.length > 0) {
-        images = product.images.map((img: any) => img.url);
+
+  if (resolvedParams.slug !== "item" && process.env.NEXT_PUBLIC_API_URL) {
+    try {
+      const { data } = await apiClient.get(`/storefront/products/${resolvedParams.slug}`);
+      if (data?.data) {
+        const product = data.data;
+        title = product.name ? `${product.name} - Stylish Case BD` : title;
+        description = product.description
+          ? product.description.replace(/<[^>]+>/g, "").substring(0, 160)
+          : description;
+
+        const finalPrice = product.discount_price || product.base_price;
+        price = finalPrice ? finalPrice.toString() : "";
+
+        if (product.images && product.images.length > 0) {
+          images = product.images.map((img: any) => img.url);
+        }
       }
+    } catch {
+      // Fall back to default metadata if API is unreachable during build
     }
-  } catch (e) {
-    // Silently fall back to default metadata if API fails
   }
 
   const previousImages = (await parent).openGraph?.images || [];
@@ -53,36 +55,23 @@ export async function generateMetadata(
 
 export async function generateStaticParams() {
   let slugs: string[] = [];
-  try {
-    const { data } = await apiClient.get('/storefront/products?per_page=1000');
-    if (data?.data && Array.isArray(data.data)) {
-      slugs = data.data.map((p: any) => p.slug).filter(Boolean);
-    }
-  } catch (e) {}
-
-  // Current active mobile accessory slugs and IDs to guarantee prerendered HTML
-  const guaranteedSlugs = [
-    "piblue-leather-camshield-phone-case-for-iphone",
-    "non-yellowing-acrylic-clear-case",
-    "case-pro-magsafe-magnetic-camera-stand-case",
-    "premium-carbon-fiber-magnetic-case-samsung-s24",
-    "9h-sapphire-camera-lens-protector-ultra",
-    "35w-dual-usb-c-gan-fast-charger-adapter",
-    "1", "2", "3", "4", "5", "6", "item"
-  ];
-
-  for (const s of guaranteedSlugs) {
-    if (!slugs.includes(s)) {
-      slugs.push(s);
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    try {
+      const { data } = await apiClient.get("/storefront/products?per_page=1000");
+      if (data?.data && Array.isArray(data.data)) {
+        slugs = data.data.map((p: any) => p.slug).filter(Boolean);
+      }
+    } catch {
+      // No live API required during build
     }
   }
 
-  // Always include 'item' as a guaranteed template slug for Apache dynamic rewrite
-  if (!slugs.includes('item')) {
-    slugs.push('item');
+  // Always include 'item' as the guaranteed static template slug for Apache dynamic product rewrite
+  if (!slugs.includes("item")) {
+    slugs.push("item");
   }
 
-  return slugs.map(slug => ({ slug }));
+  return slugs.map((slug) => ({ slug }));
 }
 
 export default function Page() {

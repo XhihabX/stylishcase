@@ -1,19 +1,24 @@
 /**
- * Stylish Case (UICS) - Centralized API Base URL Resolver
- * 
- * Domain Architecture:
- * - Single Domain (stylishcase.shop):
- *   - Frontend: https://stylishcase.shop (extracted in public_html)
- *   - Backend API: https://stylishcase.shop/api/v1 (in /home/username/stylishcase beside public_html)
- * 
- * 1. In browser runtime:
- *    - If running locally (localhost / 127.0.0.1), targets local dev backend (http://localhost:8000/api/v1).
- *    - If running on live production (stylishcase.shop), dynamically resolves to `${window.location.origin}/api/v1`.
- * 2. In SSR / Static Build export prerendering:
- *    - Targets https://stylishcase.shop/api/v1.
+ * Stylish Case BD (UICS) — Centralized Domain-Agnostic API Base URL Resolver
+ *
+ * Single-Domain cPanel Architecture:
+ * - Frontend: https://<your-domain> (extracted in public_html/)
+ * - Backend API: https://<your-domain>/api/v1 (via public_html/api/index.php bridge)
+ * - Media Storage: https://<your-domain>/storage/* (via public_html/storage/index.php bridge)
+ *
+ * 1. Browser runtime on any live domain:
+ *    - Automatically resolves to `${window.location.origin}/api/v1` (zero domain hardcoding).
+ * 2. Local development (localhost / 127.0.0.1):
+ *    - Targets NEXT_PUBLIC_API_URL or http://localhost:8000/api/v1.
+ * 3. Static build-time prerendering:
+ *    - Uses NEXT_PUBLIC_API_URL (or NEXT_PUBLIC_SITE_URL + '/api/v1').
  */
 
-export const PRODUCTION_API_URL = "https://stylishcase.shop/api/v1";
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+
+export const PRODUCTION_API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (SITE_URL ? `${SITE_URL}/api/v1` : "http://localhost:8000/api/v1");
 
 export function getApiBaseUrl(): string {
   if (typeof window !== "undefined") {
@@ -26,10 +31,9 @@ export function getApiBaseUrl(): string {
       return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
     }
 
-    // On production live domain (stylishcase.shop):
+    // Domain-agnostic live production resolver:
     return `${window.location.origin}/api/v1`;
   }
 
-  // Server / Build time fallback
   return PRODUCTION_API_URL;
 }

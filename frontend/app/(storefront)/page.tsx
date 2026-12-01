@@ -1,262 +1,165 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { useStorefrontProducts, useStorefrontConfig } from "@/lib/hooks/useStorefront";
-import { useProductCategories } from "@/lib/hooks/useProducts";
+import { useStorefrontProducts, useStorefrontCategories } from "@/lib/hooks/useStorefront";
 import ProductCard from "@/components/storefront/ProductCard";
 import HomeCustomerReviews from "@/components/storefront/HomeCustomerReviews";
-import {
-  Smartphone,
-  Camera,
-  ShieldCheck,
-  Zap,
-  Plug,
-  Headphones,
-  Truck,
-  ShieldAlert,
-  PhoneCall,
-  Gift,
-  ArrowRight,
-  Layers,
-  Sparkles
-} from "lucide-react";
+import { Truck, ShieldCheck, PhoneCall, Gift, Smartphone } from "lucide-react";
+
+function CategoryLineIcon({ name }: { name: string }) {
+  const n = (name || "").toLowerCase();
+
+  // Lens Protector — square 3-lens camera shield (Screenshot 1 tile 2)
+  if (n.includes("lens") || n.includes("camera")) {
+    return (
+      <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="9" y="9" width="30" height="30" rx="8" />
+        <circle cx="18.5" cy="18.5" r="4.5" />
+        <circle cx="18.5" cy="18.5" r="1.5" fill="currentColor" />
+        <circle cx="18.5" cy="29.5" r="4.5" />
+        <circle cx="18.5" cy="29.5" r="1.5" fill="currentColor" />
+        <circle cx="29.5" cy="24" r="4.5" />
+        <circle cx="29.5" cy="24" r="1.5" fill="currentColor" />
+        <circle cx="29.5" cy="15.5" r="1.4" fill="currentColor" />
+        <circle cx="29.5" cy="32.5" r="1.2" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  // Samsung Case — sleek vertical pill camera cutout (Screenshot 1 tile 3)
+  if (n.includes("samsung") || n.includes("android") || n.includes("galaxy") || n.includes("oneplus") || n.includes("pixel")) {
+    return (
+      <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="14" y="6" width="20" height="36" rx="4.5" />
+        <rect x="17.5" y="10" width="4.5" height="10" rx="2.2" />
+        <circle cx="25.5" cy="13" r="1.2" fill="currentColor" />
+        <path d="M18 37h3M27 37h3" />
+      </svg>
+    );
+  }
+
+  // Charger / Adapter / Cable (Screenshot 1 tile 4)
+  if (n.includes("charger") || n.includes("cable") || n.includes("adapter") || n.includes("power") || n.includes("gan")) {
+    return (
+      <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M23 7v6M29 7v6" />
+        <rect x="20" y="13" width="12" height="15" rx="2.5" fill="currentColor" />
+        <path d="M26 17l-2.2 4h2.5l-1.3 3.5" stroke="#ffffff" strokeWidth="1.6" />
+        <path d="M26 28v5c0 4-3 6-6 6s-6-2-6-6V14" />
+        <rect x="11.5" y="10" width="5" height="4" rx="1" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  // Glass Protector / Screen Guard (Screenshot 1 tile 5)
+  if (n.includes("glass") || n.includes("screen") || n.includes("protector") || n.includes("tempered")) {
+    return (
+      <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="21" y="6" width="15" height="29" rx="3" />
+        <rect x="12" y="12" width="16" height="30" rx="3" fill="#ffffff" />
+        <line x1="16" y1="22" x2="23" y2="15" />
+        <line x1="16" y1="30" x2="24" y2="22" />
+        <line x1="19" y1="35" x2="24" y2="30" />
+      </svg>
+    );
+  }
+
+  // Accessories / Watch / Audio / Gadgets (Screenshot 1 tile 6)
+  if (n.includes("accessor") || n.includes("audio") || n.includes("airpod") || n.includes("earbud") || n.includes("watch") || n.includes("gadget")) {
+    return (
+      <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="10" y="8" width="9" height="12" rx="2.5" fill="currentColor" />
+        <circle cx="32" cy="14" r="5" />
+        <path d="M27 14v5M37 14v5" />
+        <rect x="11" y="25" width="7" height="14" rx="2" />
+        <rect x="22" y="23" width="6" height="10" rx="2" fill="currentColor" />
+        <rect x="32" y="25" width="7" height="14" rx="2" />
+        <circle cx="25" cy="38" r="2.2" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  // Default / iPhone Case — flagship case with square camera module (Screenshot 1 tile 1)
+  return (
+    <svg className="w-11 h-11 text-neutral-900" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="11" y="7" width="20" height="34" rx="4" />
+      <path d="M31 10h4a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-4" />
+      <rect x="14.5" y="10.5" width="8.5" height="8.5" rx="2" />
+      <circle cx="17.2" cy="13.2" r="1.2" fill="currentColor" />
+      <circle cx="20.4" cy="16.4" r="1.2" fill="currentColor" />
+      <line x1="15" y1="35" x2="27" y2="35" />
+    </svg>
+  );
+}
 
 export default function StorefrontHomePage() {
   const { data: sfData, isLoading } = useStorefrontProducts();
-  const { data: sfConfig } = useStorefrontConfig();
-  const { data: dbCategories } = useProductCategories();
+  const { data: sfCategories } = useStorefrontCategories();
 
   const allProducts: any[] = Array.isArray(sfData) ? sfData : (sfData?.data || []);
+  const liveCategories: any[] = Array.isArray(sfCategories)
+    ? sfCategories.filter((c: any) => !c.parent_id).slice(0, 6)
+    : [];
   const ready = !isLoading;
 
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const heroSlides = [
-    {
-      title: "Premium Collection",
-      subtitle: "YOUR STYLE, OUR CASE",
-      tagline: "Exclusive iPhone & Samsung Flagship Covers",
-      badge: "100% SATISFACTION GUARANTEE",
-      cta: "Shop Now",
-      link: "/products",
-      bgGradient: "from-neutral-950 via-neutral-900 to-neutral-950",
-    },
-    {
-      title: "MagSafe & Shockproof Cases",
-      subtitle: "STYLE · PROTECTION · PERFECTION",
-      tagline: "Military-grade drop protection with sleek precision",
-      badge: "FREE NATIONWIDE DELIVERY",
-      cta: "Explore Cases",
-      link: "/products?category=iphone-case",
-      bgGradient: "from-[#0a0a0d] via-[#121218] to-[#0a0a0d]",
-    },
-  ];
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentSlide((p) => (p + 1) % heroSlides.length), 6000);
-    return () => clearTimeout(timer);
-  }, [heroSlides.length]);
-
-  // Quick Category items matching user reference screenshot
-  const quickCategories = [
-    {
-      id: "iphone-case",
-      name: "iPhone Case",
-      icon: (
-        <svg className="w-8 h-8 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="6" y="2" width="12" height="20" rx="3" />
-          <rect x="8" y="4" width="4" height="4" rx="1" />
-          <line x1="10" y1="18" x2="14" y2="18" />
-        </svg>
-      ),
-      link: "/products?category=iphone-case",
-    },
-    {
-      id: "lens-protector",
-      name: "Lens Protector",
-      icon: (
-        <svg className="w-8 h-8 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="4" y="4" width="16" height="16" rx="4" />
-          <circle cx="9" cy="9" r="2.5" />
-          <circle cx="15" cy="9" r="2.5" />
-          <circle cx="9" cy="15" r="2.5" />
-          <circle cx="15" cy="15" r="1.5" />
-        </svg>
-      ),
-      link: "/products?category=lens-protector",
-    },
-    {
-      id: "samsung-case",
-      name: "Samsung Case",
-      icon: (
-        <svg className="w-8 h-8 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="5" y="2" width="14" height="20" rx="2" />
-          <line x1="8" y1="4" x2="8" y2="9" />
-          <line x1="12" y1="4" x2="12" y2="9" />
-          <circle cx="12" cy="18" r="1" />
-        </svg>
-      ),
-      link: "/products?category=samsung-case",
-    },
-    {
-      id: "charger",
-      name: "Charger",
-      icon: (
-        <svg className="w-8 h-8 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="7" y="9" width="10" height="11" rx="2" />
-          <line x1="10" y1="4" x2="10" y2="9" />
-          <line x1="14" y1="4" x2="14" y2="9" />
-          <path d="M12 12v3" />
-        </svg>
-      ),
-      link: "/products?category=charger",
-    },
-    {
-      id: "glass-protector",
-      name: "Glass Protector",
-      icon: (
-        <svg className="w-8 h-8 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="7" y="3" width="10" height="18" rx="2" />
-          <line x1="9" y1="5" x2="15" y2="19" strokeDasharray="2 2" />
-        </svg>
-      ),
-      link: "/products?category=glass-protector",
-    },
-    {
-      id: "accessories",
-      name: "Accessories",
-      icon: (
-        <svg className="w-8 h-8 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-      ),
-      link: "/products?category=accessories",
-    },
-  ];
-
   const newArrivals = allProducts.slice(0, 12);
-  const featuredCases = allProducts.filter((p) => {
-    const name = (p.name || "").toLowerCase();
-    const cat = (p.category?.name || "").toLowerCase();
-    return name.includes("case") || name.includes("cover") || cat.includes("case");
-  }).slice(0, 8);
+  const moreCollection = allProducts.slice(12, 20);
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 pb-16">
+    <div className="min-h-screen bg-white text-neutral-900 pb-24 md:pb-16">
 
-      {/* ── 1. Hero Luxury Banner ── */}
-      <section className="relative overflow-hidden bg-black text-white">
-        <div className={`w-full py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-r ${heroSlides[currentSlide].bgGradient} transition-all duration-700`}>
-          <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-            
-            {/* Left Content */}
-            <div className="md:col-span-7 space-y-4 text-center md:text-left">
-              <div className="inline-flex items-center gap-2 bg-[#d4af37]/20 border border-[#d4af37]/40 px-3.5 py-1 rounded-full text-xs font-bold text-[#e5b85d] tracking-widest uppercase">
-                <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" />
-                <span>{heroSlides[currentSlide].badge}</span>
-              </div>
-
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-black tracking-tight text-white leading-tight">
-                {heroSlides[currentSlide].title}
-              </h1>
-
-              <p className="text-base sm:text-lg text-neutral-300 font-medium max-w-xl">
-                {heroSlides[currentSlide].tagline}
-              </p>
-
-              <div className="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-4">
-                <Link
-                  href={heroSlides[currentSlide].link}
-                  className="px-6 py-3 rounded-full bg-gradient-to-r from-[#d4af37] to-[#e5b85d] text-black font-extrabold text-sm tracking-wider uppercase shadow-lg hover:opacity-90 active:scale-95 transition-all flex items-center gap-2"
-                >
-                  <span>{heroSlides[currentSlide].cta}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-
-                <Link
-                  href="/products?category=iphone-case"
-                  className="px-6 py-3 rounded-full border border-neutral-700 hover:border-neutral-400 text-white font-bold text-sm tracking-wider uppercase transition-colors"
-                >
-                  View iPhone Covers
-                </Link>
-              </div>
-            </div>
-
-            {/* Right Highlights Cards */}
-            <div className="md:col-span-5 hidden md:grid grid-cols-2 gap-3">
-              <div className="p-4 rounded-2xl bg-neutral-900/80 border border-neutral-800 text-left space-y-1">
-                <ShieldCheck className="w-6 h-6 text-[#d4af37]" />
-                <h4 className="font-bold text-sm text-white">Perfect Protection</h4>
-                <p className="text-xs text-neutral-400">Military-grade shockproof bumper cases</p>
-              </div>
-              <div className="p-4 rounded-2xl bg-neutral-900/80 border border-neutral-800 text-left space-y-1">
-                <Smartphone className="w-6 h-6 text-[#d4af37]" />
-                <h4 className="font-bold text-sm text-white">Precision Fit</h4>
-                <p className="text-xs text-neutral-400">Tailored cutouts for camera and buttons</p>
-              </div>
-              <div className="p-4 rounded-2xl bg-neutral-900/80 border border-neutral-800 text-left space-y-1">
-                <Zap className="w-6 h-6 text-[#d4af37]" />
-                <h4 className="font-bold text-sm text-white">MagSafe Ready</h4>
-                <p className="text-xs text-neutral-400">Strong magnetic charging alignment</p>
-              </div>
-              <div className="p-4 rounded-2xl bg-neutral-900/80 border border-neutral-800 text-left space-y-1">
-                <Truck className="w-6 h-6 text-[#d4af37]" />
-                <h4 className="font-bold text-sm text-white">Fast Delivery</h4>
-                <p className="text-xs text-neutral-400">Cash on delivery all over Bangladesh</p>
-              </div>
-            </div>
-
+      {/* ── 1. Category Quick-Access Grid (Exact 3x2 Mobile / 6x1 Desktop Reference Match) ── */}
+      {liveCategories.length > 0 && (
+        <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-7">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
+            {liveCategories.map((cat: any) => (
+              <Link
+                key={cat.id}
+                href={`/products?category_id=${cat.id}`}
+                className="flex flex-col items-center justify-between py-4 sm:py-5 px-2 rounded-xl border border-[#c89a7e] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:border-[#d4602c] hover:shadow-md transition-all group cursor-pointer text-center min-h-[118px] sm:min-h-[136px]"
+              >
+                <div className="flex-1 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <CategoryLineIcon name={cat.name} />
+                </div>
+                <span className="font-serif text-[12.5px] sm:text-sm font-normal text-neutral-900 group-hover:text-[#d4602c] transition-colors leading-tight mt-2 line-clamp-2">
+                  {cat.name}
+                </span>
+              </Link>
+            ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* ── 2. Quick Category Cards (Exact Reference from Screenshot) ── */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-4">
-          {quickCategories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={cat.link}
-              className="flex flex-col items-center justify-center p-3 sm:p-4 rounded-xl border border-[#d8b49e] bg-white hover:border-[#e8590c] hover:shadow-md transition-all group cursor-pointer text-center"
-            >
-              <div className="mb-2 group-hover:scale-110 transition-transform">
-                {cat.icon}
-              </div>
-              <span className="text-xs sm:text-sm font-semibold text-neutral-900 group-hover:text-[#e8590c] transition-colors leading-tight">
-                {cat.name}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ── 3. New Arrival Product Section (Exact Reference Standard) ── */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12">
-        {/* Section Header */}
-        <div className="flex items-center justify-between mb-5 sm:mb-6 pb-2 border-b border-neutral-200">
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#d05c28] tracking-tight">
+      {/* ── 2. New Arrival Section (Warm Burnt-Orange Serif Heading + Clean View More) ── */}
+      <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-7 sm:pt-10">
+        <div className="flex items-baseline justify-between mb-4 sm:mb-6">
+          <h1 className="font-serif text-[25px] sm:text-3xl font-normal text-[#d4602c] tracking-tight leading-none">
             New Arrival
-          </h2>
+          </h1>
           <Link
             href="/products"
-            className="text-xs sm:text-sm font-serif font-semibold text-neutral-900 hover:text-[#d05c28] transition-colors flex items-center gap-1"
+            className="font-serif text-[19px] sm:text-2xl font-normal text-neutral-900 hover:text-[#d4602c] transition-colors leading-none"
           >
-            <span>View More</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            View More
           </Link>
         </div>
 
-        {/* Product Grid (2-Column Mobile / 4-Column Desktop) */}
+        {/* 2-Column Mobile / 4-Column Desktop Product Grid */}
         {!ready ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-[3/4] bg-neutral-100 animate-pulse rounded-xl" />
+              <div key={i} className="aspect-[3/4] bg-neutral-100 animate-pulse rounded-md" />
             ))}
           </div>
         ) : newArrivals.length === 0 ? (
-          <div className="text-center py-12 bg-neutral-50 rounded-xl border border-neutral-200">
-            <p className="text-neutral-500 font-medium text-sm">Products are loading from store inventory...</p>
+          <div className="text-center py-14 px-6 bg-neutral-50 rounded-xl border border-neutral-200 space-y-2">
+            <Smartphone className="h-9 w-9 text-[#d4602c] mx-auto opacity-80" />
+            <p className="font-serif text-base sm:text-lg text-neutral-900">
+              New Mobile Accessories Coming Soon
+            </p>
+            <p className="text-xs sm:text-sm text-neutral-500 max-w-md mx-auto">
+              Add categories and products from the Stylish Case BD Admin Portal to display them right here.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
@@ -267,84 +170,53 @@ export default function StorefrontHomePage() {
         )}
       </section>
 
-      {/* ── 4. Mid-Page Campaign Banner: "Style. Protection. Perfection." ── */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 my-10 sm:my-14">
-        <div className="rounded-2xl bg-gradient-to-r from-neutral-950 via-neutral-900 to-black text-white p-6 sm:p-8 md:p-10 border border-neutral-800 shadow-xl relative overflow-hidden">
-          <div className="max-w-2xl space-y-3 relative z-10">
-            <span className="text-xs font-bold text-[#d4af37] tracking-widest uppercase">
-              Exclusive Smartphone Protection
-            </span>
-            <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif font-bold leading-tight">
-              Style. Protection. Perfection.
-            </h3>
-            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              Engineered with dual-layer shockproof bumpers, anti-yellowing acrylics, and camera slide shields to keep your flagship device immaculate.
-            </p>
-            <div className="pt-2 flex items-center gap-4">
-              <Link
-                href="/products?category=samsung-case"
-                className="px-5 py-2.5 rounded-lg bg-[#1a5d38] hover:bg-[#14462a] text-white font-bold text-xs uppercase tracking-wider transition-colors shadow-sm"
-              >
-                Shop Samsung Covers
-              </Link>
-              <Link
-                href="/products"
-                className="text-xs font-bold text-neutral-300 hover:text-white underline underline-offset-4 transition-colors"
-              >
-                Browse All
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. Best Selling Cases Collection ── */}
-      {featuredCases.length > 0 && (
-        <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mb-12">
-          <div className="flex items-center justify-between mb-5 sm:mb-6 pb-2 border-b border-neutral-200">
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-neutral-900 tracking-tight">
-              Best Selling Phone Cases
+      {/* ── 3. Additional Collection Section (Shown automatically once catalog grows beyond 12 items) ── */}
+      {moreCollection.length > 0 && (
+        <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 pt-10 sm:pt-14">
+          <div className="flex items-baseline justify-between mb-4 sm:mb-6">
+            <h2 className="font-serif text-[23px] sm:text-3xl font-normal text-[#d4602c] tracking-tight leading-none">
+              More Accessories
             </h2>
             <Link
-              href="/products?category=iphone-case"
-              className="text-xs sm:text-sm font-serif font-semibold text-neutral-900 hover:text-[#d05c28] transition-colors"
+              href="/products"
+              className="font-serif text-[18px] sm:text-2xl font-normal text-neutral-900 hover:text-[#d4602c] transition-colors leading-none"
             >
               View All
             </Link>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            {featuredCases.map((product) => (
+            {moreCollection.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
       )}
 
-      {/* ── 6. Verified Customer Reviews Carousel ── */}
+      {/* ── 4. Verified Customer Reviews Carousel ── */}
       <HomeCustomerReviews />
 
-      {/* ── 7. Value Trust Badges Bar ── */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 sm:p-6 bg-neutral-50 rounded-2xl border border-neutral-200 text-center">
+      {/* ── 5. Nationwide COD Trust Bar ── */}
+      <section className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 mt-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 p-4 sm:p-6 bg-neutral-50 rounded-xl border border-neutral-200 text-center">
           <div className="space-y-1 flex flex-col items-center">
-            <Truck className="h-6 w-6 text-[#e8590c]" />
-            <h5 className="font-bold text-xs text-neutral-900 uppercase">Fast Delivery</h5>
+            <Truck className="h-5 w-5 text-[#d4602c]" />
+            <h5 className="font-serif font-bold text-xs text-neutral-900">Fast Delivery</h5>
             <p className="text-[11px] text-neutral-500">Across All 64 Districts</p>
           </div>
           <div className="space-y-1 flex flex-col items-center">
-            <ShieldCheck className="h-6 w-6 text-[#e8590c]" />
-            <h5 className="font-bold text-xs text-neutral-900 uppercase">100% Genuine</h5>
-            <p className="text-[11px] text-neutral-500">Original Certified Accessories</p>
+            <ShieldCheck className="h-5 w-5 text-[#d4602c]" />
+            <h5 className="font-serif font-bold text-xs text-neutral-900">100% Genuine</h5>
+            <p className="text-[11px] text-neutral-500">Precision-Fit Accessories</p>
           </div>
           <div className="space-y-1 flex flex-col items-center">
-            <PhoneCall className="h-6 w-6 text-[#e8590c]" />
-            <h5 className="font-bold text-xs text-neutral-900 uppercase">24/7 Helpline</h5>
-            <p className="text-[11px] text-neutral-500">Instant WhatsApp Support</p>
+            <PhoneCall className="h-5 w-5 text-[#d4602c]" />
+            <h5 className="font-serif font-bold text-xs text-neutral-900">Quick Support</h5>
+            <p className="text-[11px] text-neutral-500">Model &amp; Order Help</p>
           </div>
           <div className="space-y-1 flex flex-col items-center">
-            <Gift className="h-6 w-6 text-[#e8590c]" />
-            <h5 className="font-bold text-xs text-neutral-900 uppercase">Cash On Delivery</h5>
+            <Gift className="h-5 w-5 text-[#d4602c]" />
+            <h5 className="font-serif font-bold text-xs text-neutral-900">Cash On Delivery</h5>
             <p className="text-[11px] text-neutral-500">Doorstep Inspection Ready</p>
           </div>
         </div>

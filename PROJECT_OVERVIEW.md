@@ -1,7 +1,7 @@
-# Project Overview — Mirfashion (Universal Inventory & Commerce System)
+# Project Overview — Stylish Case BD (Universal Inventory & Commerce System)
 
 ## 1. Overview
-Mirfashion is an end-to-end, enterprise-grade Fashion E-commerce and Manufacturing ERP (Enterprise Resource Planning) platform tailored for clothing brands, tailor shops, and multi-location retail chains. It combines a customer-facing online storefront for browsing, ordering, and tracking fashion products with a comprehensive back-office admin portal covering Point of Sale (POS), raw materials inventory, purchase orders, production work order management, worker attendance & payroll, location stock movements, and automated financial reporting.
+Stylish Case BD is an end-to-end, enterprise-grade Fashion E-commerce and Manufacturing ERP (Enterprise Resource Planning) platform tailored for clothing brands, tailor shops, and multi-location retail chains. It combines a customer-facing online storefront for browsing, ordering, and tracking fashion products with a comprehensive back-office admin portal covering Point of Sale (POS), raw materials inventory, purchase orders, production work order management, worker attendance & payroll, location stock movements, and automated financial reporting.
 
 **Overall Maturity**: **Production-Ready**. The application features fully integrated backend API endpoints with ACID database transactions, strict Spatie role-based access control, responsive glassmorphism UI design, and static export packaging optimized for cPanel deployment.
 
@@ -29,7 +29,7 @@ Mirfashion is an end-to-end, enterprise-grade Fashion E-commerce and Manufacturi
 ## 3. Project Structure
 
 ```
-Mirfashion/
+Stylish Case BD/
 ├── backend/                         # Laravel 11 API Backend Engine
 │   ├── app/                         # Core Application Logic
 │   │   ├── Console/                 # Artisan CLI commands (SetupStorage, etc.)
@@ -221,4 +221,4 @@ Mirfashion/
 
 - **Static Export Image Optimization Limitation**: Because Next.js is configured for static cPanel deployment (`output: 'export'`), Next.js `<Image />` optimization is set to `unoptimized: true`. Product images rely on direct storage URLs.
 - **Third-Party Payment Gateway Mock Stubs**: Online payment gateways (bKash, SSLCommerz) have UI and environment variable placeholders but default to Cash on Delivery / POS Cash in current active production build.
-- **Manual cPanel Deployment Requirement**: Server hosting has no terminal/SSH access; updates must be uploaded via cPanel File Manager ready-to-extract `.zip` packages (`mirfashion_frontend_v37_cpanel.zip` and `mirfashion_backend_v37_cpanel.zip`).
+- **Manual cPanel Deployment Requirement**: Server hosting has no terminal/SSH access; updates must be uploaded via cPanel File Manager ready-to-extract `.zip` packages (`stylishcase_frontend_v37_cpanel.zip` and `stylishcase_backend_v37_cpanel.zip`).

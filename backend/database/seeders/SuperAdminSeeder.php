@@ -11,7 +11,7 @@ class SuperAdminSeeder extends Seeder
     public function run(): void
     {
         $admin = User::firstOrCreate(
-            ['email' => env('SUPER_ADMIN_EMAIL', 'admin@yourdomain.com')],
+            ['email' => env('SUPER_ADMIN_EMAIL', 'superadmin@stylishcase.com')],
             [
                 'name'     => 'Super Admin',
                 'password' => Hash::make(env('SUPER_ADMIN_PASSWORD', 'ChangeMe@2026!')),

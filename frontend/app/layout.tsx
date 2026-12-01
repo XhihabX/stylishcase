@@ -5,11 +5,11 @@ import FacebookPixel from "@/components/storefront/FacebookPixel";
 
 export const metadata: Metadata = {
   title: {
-    default: "Stylish Case — Your Style, Our Case | Premium Phone Cases & Mobile Accessories",
-    template: "%s | Stylish Case",
+    default: "Stylish Case BD — Your Style, Our Case | Premium Phone Cases & Mobile Accessories",
+    template: "%s | Stylish Case BD",
   },
   description:
-    "Discover premium smartphone cases, MagSafe covers, lens protectors, and fast chargers at Stylish Case. Free nationwide delivery across Bangladesh with cash on delivery.",
+    "Discover premium smartphone cases, MagSafe covers, lens protectors, and fast chargers at Stylish Case BD. Nationwide Cash on Delivery across Bangladesh.",
   robots: {
     index: true,
     follow: true,
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 const CRITICAL_CSS = `
   *,*::before,*::after{box-sizing:border-box}
   html{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4}
-  body{margin:0;font-family:'Hind Siliguri','Inter','Kalpurush','SolaimanLipi',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;background-color:#DEDCFF;color:#050315}
+  body{margin:0;font-family:'Hind Siliguri','Inter','Kalpurush','SolaimanLipi',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;background-color:#FFFFFF;color:#111111}
   img,video{max-width:100%;height:auto;display:block}
   a{color:inherit;text-decoration:inherit}
   button,input,select,textarea{font-family:inherit;font-size:100%;font-weight:inherit;line-height:inherit;color:inherit;margin:0;padding:0}
@@ -390,7 +390,7 @@ export default function RootLayout({
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
-        <meta name="theme-color" content="#DEDCFF" />
+        <meta name="theme-color" content="#000000" />
         {/* Critical CSS — embedded directly so layout paints instantly */}
         <style dangerouslySetInnerHTML={{ __html: `
           @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap');

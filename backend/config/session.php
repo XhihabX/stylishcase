@@ -91,7 +91,7 @@ return [
 
     'cookie' => env(
         'SESSION_COOKIE',
-        Str::slug(env('APP_NAME', 'mirfashion'), '_').'_session'
+        Str::slug(env('APP_NAME', 'stylishcase'), '_').'_session'
     ),
 
     /*

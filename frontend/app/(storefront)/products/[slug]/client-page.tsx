@@ -19,13 +19,13 @@ function getWhatsAppUrl(phone?: string, productName?: string): string {
     cleanPhone = "88" + cleanPhone;
   }
   if (!cleanPhone || cleanPhone.length < 10) {
-    cleanPhone = "8801700000000";
+    return "";
   }
 
   const pageUrl = typeof window !== "undefined" ? window.location.href : "";
   const text = productName
-    ? `Hi Stylish Case! I want to inquire/order: ${productName}\nLink: ${pageUrl}`
-    : `Hi Stylish Case! I want to chat about phone accessories.`;
+    ? `Hi Stylish Case BD! I want to inquire/order: ${productName}\nLink: ${pageUrl}`
+    : `Hi Stylish Case BD! I want to chat about phone accessories.`;
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
 }
@@ -79,7 +79,12 @@ export default function ProductDetailPage() {
   const [wishlist, setWishlist] = useState(false);
   const [activeImg, setActiveImg] = useState(0);
 
-  const sitePhone = config?.general?.site_phone || config?.data?.general?.site_phone;
+  const sitePhone =
+    config?.general?.whatsapp_number ||
+    config?.general?.support_phone ||
+    config?.data?.general?.whatsapp_number ||
+    config?.data?.general?.support_phone ||
+    "";
 
   // Extract models (stored in variant.size) and colors
   const models = useMemo(() =>
@@ -198,15 +203,25 @@ export default function ProductDetailPage() {
     );
   }
 
+  const modelHeading = useMemo(() => {
+    const cat = product?.category?.name || "";
+    if (/samsung/i.test(cat)) return "Model For Samsung";
+    if (/iphone/i.test(cat)) return "Model For IPhone";
+    if (/oneplus/i.test(cat)) return "Model For OnePlus";
+    if (/xiaomi|redmi/i.test(cat)) return "Model For Xiaomi";
+    if (/pixel/i.test(cat)) return "Model For Pixel";
+    return "Model Option";
+  }, [product]);
+
   return (
-    <div className="min-h-screen bg-white py-4 sm:py-8 px-3 sm:px-6 lg:px-8 text-neutral-900 pb-28 md:pb-16">
+    <div className="min-h-screen bg-white pt-0 sm:pt-6 px-0 sm:px-6 lg:px-8 text-neutral-900 pb-28 md:pb-16">
       <div className="max-w-6xl mx-auto">
 
-        {/* ── Breadcrumb Navigation ── */}
-        <nav className="flex items-center gap-2 text-xs text-neutral-500 mb-4 sm:mb-6 flex-wrap">
+        {/* ── Breadcrumb Navigation (Desktop) ── */}
+        <nav className="hidden sm:flex items-center gap-2 text-xs text-neutral-500 mb-5 flex-wrap">
           <Link href="/" className="hover:text-neutral-900 transition-colors">Home</Link>
           <span>/</span>
-          <Link href="/products" className="hover:text-neutral-900 transition-colors">Cases</Link>
+          <Link href="/products" className="hover:text-neutral-900 transition-colors">Shop</Link>
           {product.category?.name && (
             <>
               <span>/</span>
@@ -214,28 +229,21 @@ export default function ProductDetailPage() {
             </>
           )}
           <span>/</span>
-          <span className="text-neutral-900 font-bold truncate max-w-[200px]">{product.name}</span>
+          <span className="text-neutral-900 font-semibold truncate max-w-[260px]">{product.name}</span>
         </nav>
 
         {/* ── Main Product Display Grid ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-12 items-start">
 
-          {/* LEFT: Image Gallery with Mobile Edge-to-Edge and Desktop Thumbnails */}
+          {/* LEFT: Main Photo + Clean 4-Column Thumbnail Grid (Screenshot 2 Match) */}
           <div className="w-full">
-            <div className="relative aspect-square w-full rounded-2xl bg-neutral-50 overflow-hidden border border-neutral-200 flex items-center justify-center shadow-xs">
+            <div className="relative aspect-square w-full sm:rounded-xl bg-white overflow-hidden sm:border sm:border-neutral-100 flex items-center justify-center">
               <img
                 key={activeImg}
                 src={images[activeImg]}
                 alt={product.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain sm:object-cover"
               />
-              {hasDiscount && (
-                <div className="absolute top-3 left-3 z-10">
-                  <span className="bg-[#dc2626] text-white px-2.5 py-1 rounded text-xs font-bold tracking-wider uppercase shadow-xs">
-                    -{discountPct}% OFF
-                  </span>
-                </div>
-              )}
               {images.length > 1 && (
                 <>
                   <button
@@ -256,81 +264,86 @@ export default function ProductDetailPage() {
               )}
             </div>
 
-            {/* Thumbnail Strip */}
+            {/* 4-Column Thumbnail Grid (Matching Screenshot 2) */}
             {images.length > 1 && (
-              <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1 [scrollbar-width:none]">
-                {images.map((src, i) => (
+              <div className="grid grid-cols-4 gap-2.5 sm:gap-3 mt-3 px-4 sm:px-0">
+                {images.slice(0, 8).map((src, i) => (
                   <button
                     key={i}
                     onClick={() => setActiveImg(i)}
-                    className={`relative w-16 h-16 rounded-xl border-2 overflow-hidden bg-neutral-50 shrink-0 transition-all ${
-                      i === activeImg ? "border-[#e8590c] shadow-xs scale-105" : "border-neutral-200 opacity-60 hover:opacity-100"
+                    className={`relative aspect-square rounded-lg overflow-hidden bg-white border transition-all ${
+                      i === activeImg
+                        ? "border-[#e66437] ring-1 ring-[#e66437]/40 shadow-xs"
+                        : "border-neutral-100 opacity-80 hover:opacity-100 hover:border-neutral-300"
                     }`}
                   >
-                    <img src={src} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-cover" />
+                    <img src={src} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-contain p-1" />
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          {/* RIGHT: Selectors & Buy Box (Exact Reference Screenshot 4 Match) */}
-          <div className="w-full space-y-4">
+          {/* RIGHT: Editorial Serif Buy Box (Exact Reference Screenshot 2 Match) */}
+          <div className="w-full px-4 sm:px-0 space-y-5">
 
-            {/* 1. Product Title */}
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-neutral-900 tracking-tight leading-snug">
+            {/* 1. Bold Editorial Serif Product Title */}
+            <h1 className="text-[23px] sm:text-3xl font-serif font-bold text-neutral-900 tracking-tight leading-[1.28]">
               {product.name}
             </h1>
 
-            {/* 2. Pricing Row with Orange Savings Pill */}
+            {/* 2. Brick-Red Price + Gray Strikethrough + Solid Orange Savings Pill */}
             <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-2xl sm:text-3xl font-bold text-[#dc2626] font-mono">
+              <span className="text-[25px] sm:text-3xl font-bold text-[#b8453a] tracking-tight">
                 {formatCurrency(currentPrice)}
               </span>
               {hasDiscount && (
-                <span className="text-lg sm:text-xl text-neutral-400 line-through font-mono">
+                <span className="text-[19px] sm:text-xl text-neutral-400 line-through font-normal">
                   {formatCurrency(basePrice)}
                 </span>
               )}
-              {hasDiscount && (
-                <span className="bg-[#e8590c] text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
+              {hasDiscount && savingsAmount > 0 && (
+                <span className="bg-[#e66437] text-white text-xs sm:text-sm font-semibold px-3.5 py-1 rounded-full shadow-xs">
                   Save {formatCurrency(savingsAmount)} ({discountPct}%)
                 </span>
               )}
             </div>
 
-            {/* 3. SKU Code & In Stock Availability */}
-            <div className="space-y-1 text-xs sm:text-sm text-neutral-700 pt-1 pb-2 border-b border-neutral-100">
-              <p>
-                <span className="font-semibold text-neutral-900">Product Code:</span>{" "}
-                <span className="font-mono text-neutral-600">{selectedVariant?.sku || product.sku_prefix || `SC-${product.id}`}</span>
+            {/* 3. Serif Metadata Lines (Product Code & Availability) */}
+            <div className="space-y-2.5 text-[14px] sm:text-[15px] font-serif text-neutral-900 pt-2">
+              <p className="flex items-baseline gap-4">
+                <span className="font-normal text-neutral-900">Product Code:</span>
+                <span className="text-neutral-700 font-sans text-sm">
+                  {selectedVariant?.sku || product.sku_prefix || ""}
+                </span>
               </p>
-              <p>
-                <span className="font-semibold text-neutral-900">Availability:</span>{" "}
+              <p className="flex items-baseline gap-5">
+                <span className="font-normal text-neutral-900">Availability:</span>
                 {isOutOfStock ? (
-                  <span className="text-rose-600 font-bold">Out of Stock</span>
+                  <span className="text-rose-600 font-semibold">Out of Stock</span>
                 ) : (
-                  <span className="text-emerald-700 font-bold">In Stock</span>
+                  <span className="text-neutral-900 font-normal">In Stock</span>
                 )}
               </p>
             </div>
 
-            {/* 4. Model Selection Pills (* Model For iPhone / Device) */}
+            {/* 4. Model Selection Pills (Glowing Burnt-Orange Active State) */}
             {models.length > 0 && (
-              <div className="space-y-2 pt-1">
-                <label className="block text-xs sm:text-sm font-bold text-neutral-900">
-                  <span className="text-[#dc2626] mr-1">*</span>Model For {product.category?.name?.includes("Samsung") ? "Samsung" : "iPhone"}
+              <div className="space-y-2.5 pt-2">
+                <label className="block text-[15px] font-serif font-semibold text-neutral-900">
+                  <span className="text-[#c0392b] mr-1">*</span>
+                  {modelHeading}
                 </label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   {models.map((model) => (
                     <button
                       key={model}
                       type="button"
                       onClick={() => setSelectedSize(model)}
-                      className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
+                      className={`px-4 py-1.5 rounded-full text-[13.5px] sm:text-sm font-serif border transition-all cursor-pointer ${
                         selectedSize === model
-                          ? "bg-[#e8590c] text-white border-[#e8590c] shadow-xs ring-2 ring-[#e8590c]/20"
-                          : "bg-white text-neutral-800 border-neutral-300 hover:border-neutral-500"
+                          ? "bg-[#e66437] text-white border-[#e66437] shadow-[0_2px_10px_rgba(230,100,55,0.45)]"
+                          : "bg-white text-neutral-900 border-neutral-400 hover:border-neutral-800"
                       }`}
                     >
                       {model}
@@ -340,22 +353,22 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* 5. Color Option Selection Pills */}
+            {/* 5. Color Option Selection Pills (Glowing Burnt-Orange Active State) */}
             {colors.length > 0 && (
-              <div className="space-y-2 pt-1">
-                <label className="block text-xs sm:text-sm font-bold text-neutral-900">
-                  <span className="text-[#dc2626] mr-1">*</span>Color Option
+              <div className="space-y-2.5 pt-1">
+                <label className="block text-[15px] font-serif font-semibold text-neutral-900">
+                  <span className="text-[#c0392b] mr-1">*</span>Color Option
                 </label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   {colors.map((color) => (
                     <button
                       key={color}
                       type="button"
                       onClick={() => setSelectedColor(color)}
-                      className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
+                      className={`px-4 py-1.5 rounded-full text-[13.5px] sm:text-sm font-serif border transition-all cursor-pointer ${
                         selectedColor === color
-                          ? "bg-[#e8590c] text-white border-[#e8590c] shadow-xs ring-2 ring-[#e8590c]/20"
-                          : "bg-white text-neutral-800 border-neutral-300 hover:border-neutral-500"
+                          ? "bg-[#e66437] text-white border-[#e66437] shadow-[0_2px_10px_rgba(230,100,55,0.45)]"
+                          : "bg-white text-neutral-900 border-neutral-400 hover:border-neutral-800"
                       }`}
                     >
                       {color}
@@ -367,70 +380,68 @@ export default function ProductDetailPage() {
 
             {/* 6. Quantity Stepper */}
             <div className="pt-2 flex items-center gap-3">
-              <span className="text-xs sm:text-sm font-bold text-neutral-900">Quantity:</span>
-              <div className="flex items-center border border-neutral-300 rounded-lg h-10 bg-neutral-50 px-2 w-28">
+              <span className="text-sm font-serif font-semibold text-neutral-900">Quantity:</span>
+              <div className="flex items-center border border-neutral-300 rounded-md h-10 bg-white px-2 w-28">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={isOutOfStock || quantity <= 1}
-                  className="w-7 h-7 flex items-center justify-center font-bold text-neutral-800 hover:bg-white rounded transition-colors disabled:opacity-30"
+                  className="w-7 h-7 flex items-center justify-center font-bold text-neutral-800 hover:bg-neutral-100 rounded transition-colors disabled:opacity-30"
                 >
                   −
                 </button>
-                <span className="flex-1 text-center font-bold text-xs sm:text-sm text-neutral-900">
+                <span className="flex-1 text-center font-semibold text-sm text-neutral-900">
                   {isOutOfStock ? 0 : quantity}
                 </span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => q + 1)}
                   disabled={isOutOfStock}
-                  className="w-7 h-7 flex items-center justify-center font-bold text-neutral-800 hover:bg-white rounded transition-colors disabled:opacity-30"
+                  className="w-7 h-7 flex items-center justify-center font-bold text-neutral-800 hover:bg-neutral-100 rounded transition-colors disabled:opacity-30"
                 >
                   +
                 </button>
               </div>
             </div>
 
-            {/* 7. Action CTA Row Layout */}
-            <div className="pt-3 space-y-3">
+            {/* 7. Dual Action CTA Row (Matching Reference Add To Cart + Forest Green Order Now) */}
+            <div className="pt-2 space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                {/* Add to Cart Button */}
                 <button
                   type="button"
                   onClick={handleAddToCart}
                   disabled={!canAddToCart}
-                  className={`h-12 rounded-lg font-bold text-xs sm:text-sm border border-neutral-800 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`h-11 rounded-[4px] font-serif font-semibold text-sm border border-neutral-900 transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     added
                       ? "bg-emerald-600 border-emerald-600 text-white"
                       : "bg-white text-neutral-900 hover:bg-neutral-50"
                   }`}
                 >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>{added ? "Added ✓" : "Add to Cart"}</span>
+                  <span>{added ? "Added ✓" : "Add To Cart"}</span>
                 </button>
 
-                {/* Order Now Button (Deep Forest Green Direct Buy) */}
                 <button
                   type="button"
                   onClick={handleBuyNow}
                   disabled={!canAddToCart}
-                  className="h-12 rounded-lg font-bold text-xs sm:text-sm bg-[#1a5d38] hover:bg-[#14462a] text-white transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                  className="h-11 rounded-[4px] font-serif font-semibold text-sm bg-[#1f5c35] hover:bg-[#174728] text-white transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                 >
-                  <Zap className="w-4 h-4 fill-current" />
                   <span>Order Now</span>
                 </button>
               </div>
 
-              {/* Direct WhatsApp Inquiry Button */}
-              <a
-                href={whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full h-11 rounded-lg border border-emerald-500/30 bg-emerald-50/50 hover:bg-emerald-100/60 flex items-center justify-center gap-2 text-emerald-800 transition-all text-xs sm:text-sm font-bold"
-              >
-                <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                <span>Order or Inquire via WhatsApp</span>
-              </a>
+              {/* Direct WhatsApp Inquiry Button (shown when WhatsApp/Hotline is configured in Admin Settings) */}
+              {whatsappLink && (
+                <a
+                  href={whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-11 rounded-lg border border-emerald-500/30 bg-emerald-50/50 hover:bg-emerald-100/60 flex items-center justify-center gap-2 text-emerald-800 transition-all text-xs sm:text-sm font-bold"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                  <span>Order or Inquire via WhatsApp</span>
+                </a>
+              )}
             </div>
 
             {/* 8. Trust Highlights */}

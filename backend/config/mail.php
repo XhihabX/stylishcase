@@ -46,7 +46,7 @@ return [
             'username'   => env('MAIL_USERNAME'),
             'password'   => env('MAIL_PASSWORD'),
             'timeout'    => null,
-            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'https://portal.mirfashion.mirhost.xyz'), PHP_URL_HOST)),
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
         'ses' => [
@@ -104,8 +104,8 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'noreply@mirfashion.shop.mirhost.xyz'),
-        'name'    => env('MAIL_FROM_NAME', 'Mirfashion'),
+        'address' => env('MAIL_FROM_ADDRESS', 'noreply@stylishcase.com'),
+        'name'    => env('MAIL_FROM_NAME', 'Stylish Case BD'),
     ],
 
 ];

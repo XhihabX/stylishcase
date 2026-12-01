@@ -2,7 +2,7 @@
 
 import { useCart, CartItem } from "@/lib/context/CartContext";
 import { useCheckout, useValidateCoupon, useStorefrontConfig, useStorefrontProducts } from "@/lib/hooks/useStorefront";
-import { formatCurrency, getImageUrl, PLACEHOLDER_PANJABI_SVG } from "@/lib/utils";
+import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import {
   ChevronLeft,
   CheckCircle2,
@@ -88,20 +88,8 @@ export default function CheckoutPage() {
 
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const target = e.currentTarget;
-    // Tier 1: Try switching to portal API domain if URL was relative or on stylishcase.shop
-    if (!target.dataset.triedPortal && target.src) {
-      target.dataset.triedPortal = "true";
-      if (target.src.includes("stylishcase.shop.mirhost.xyz")) {
-        target.src = target.src.replace("stylishcase.shop.mirhost.xyz", "portal.stylishcase.mirhost.xyz");
-        return;
-      } else if (target.src.startsWith("/")) {
-        target.src = `https://portal.stylishcase.mirhost.xyz${target.src}`;
-        return;
-      }
-    }
-    // Tier 2: If image fails on portal (file missing on disk) or already attempted, fallback immediately to luxury brand SVG
     target.onerror = null;
-    target.src = PLACEHOLDER_PANJABI_SVG;
+    target.src = PLACEHOLDER_PRODUCT_SVG;
   };
 
   useEffect(() => {
@@ -293,8 +281,8 @@ export default function CheckoutPage() {
     const thankYouSubtitle = storefrontConfig?.general?.thank_you_subtitle || `We have received your order and are preparing it for shipment.`;
     const thankYouNotice = storefrontConfig?.general?.thank_you_notice || "Estimated Delivery: 24 to 72 Hours via Steadfast Courier";
     const thankYouSupport = storefrontConfig?.general?.thank_you_support_text || "Need urgent assistance? Reach out to our customer care team or join our community.";
-    const fbGroupLabel = storefrontConfig?.general?.thank_you_fb_group_label || "Join Our Official Facebook Group";
-    const fbGroupUrl = storefrontConfig?.general?.thank_you_fb_group_url || "https://facebook.com/groups/stylishcase";
+    const fbGroupLabel = (storefrontConfig?.general?.thank_you_fb_group_label || "").trim() || "Join Our Official Facebook Community";
+    const fbGroupUrl = (storefrontConfig?.general?.thank_you_fb_group_url || "").trim();
 
     return (
       <div className="min-h-screen bg-[#F5F4FF] py-12 px-4 sm:px-6 pb-28 md:pb-12">
@@ -323,24 +311,26 @@ export default function CheckoutPage() {
               <span>{thankYouNotice}</span>
             </div>
 
-            {/* Official Facebook Group Community CTA Button */}
-            <div className="pt-2 flex flex-col items-center justify-center gap-2">
-              <a
-                href={fbGroupUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-[#1877F2] hover:bg-[#166fe5] text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5"
-              >
-                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                </svg>
-                <span>{fbGroupLabel}</span>
-                <ExternalLink className="w-4 h-4 opacity-80" />
-              </a>
-              <p className="text-[11px] text-[#57547A]">
-                Join our VIP customer community for styling tips, exclusive giveaways & special releases.
-              </p>
-            </div>
+            {/* Official Facebook Group Community CTA Button (shown only if configured in Admin Settings) */}
+            {fbGroupUrl && (
+              <div className="pt-2 flex flex-col items-center justify-center gap-2">
+                <a
+                  href={fbGroupUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-[#1877F2] hover:bg-[#166fe5] text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5"
+                >
+                  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                  </svg>
+                  <span>{fbGroupLabel}</span>
+                  <ExternalLink className="w-4 h-4 opacity-80" />
+                </a>
+                <p className="text-[11px] text-[#57547A]">
+                  Join our community for new case drops, exclusive offers &amp; accessory updates.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* VISUAL ORDER STATUS TIMELINE */}
@@ -766,28 +756,9 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <p className="text-xs text-[#57547A] font-medium pl-6">
-                    Pay cash directly to the courier agent when inspecting and receiving your package.
+                    Pay cash directly to the delivery rider after inspecting your mobile accessories at your doorstep.
                   </p>
                 </label>
-
-                {/* Pay Now (Disabled) */}
-                <div className="p-5 rounded-2xl border border-[#C7C2F5]/70 bg-white/40 space-y-2 opacity-65 cursor-not-allowed select-none">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <input type="radio" disabled className="w-4 h-4 cursor-not-allowed" />
-                      <div className="flex items-center gap-2">
-                        <CreditCard className="w-4 h-4 text-slate-400" />
-                        <span className="font-bold text-sm text-slate-500">Pay Now (Online Card & Mobile Banking)</span>
-                      </div>
-                    </div>
-                    <span className="bg-slate-200 text-slate-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                      <Lock className="w-3 h-3" /> Disabled / Coming Soon
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#57547A]/80 font-medium pl-6">
-                    Online payment gateway (Pay Now) is currently disabled. Please select Cash on Delivery to place your order.
-                  </p>
-                </div>
               </div>
             </div>
 

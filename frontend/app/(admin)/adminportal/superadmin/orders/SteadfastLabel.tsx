@@ -225,8 +225,8 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
             </div>
             
             <div className="lbl-merchant">
-                <span className="m-name">Mir Fashion</span>
-                <span className="m-id">Merchant ID: WSBODINL</span>
+                <span className="m-name">Stylish Case BD</span>
+                <span className="m-id">Steadfast Dispatch</span>
             </div>
         </div>
 

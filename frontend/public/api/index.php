@@ -1,8 +1,8 @@
 <?php
 /**
- * Stylish Case (UICS) — Single-Domain cPanel API Forwarder
- * 
- * Routes all incoming requests to https://stylishcase.shop/api/v1/*
+ * Stylish Case BD (UICS) — Single-Domain cPanel API Forwarder
+ *
+ * Routes all incoming requests to https://<your-domain>/api/v1/*
  * directly into the Laravel engine located at /home/username/stylishcase/public/index.php
  */
 

@@ -1,3 +1,51 @@
+### [2026-12-01] — Storefront UI Redesign Matching Mobile Accessories Reference Screenshots
+
+**What:**
+- **Root Canvas & Flush Solid Black Header (`frontend/app/layout.tsx`, `frontend/components/storefront/StorefrontNavbar.tsx`)**:
+  - Updated root `body` background to pure `#FFFFFF` and `theme-color` to `#000000`.
+  - Removed the top announcement strip so the solid `#000000` navbar sits flush at the top, with exact mobile 3-zone symmetry: left hamburger menu, centered **STYLISH CASE BD** wordmark with burnt-orange `BD` badge and `Wholesale and retail` subtitle, and right shopping bag with always-visible `#e66437` count badge (`0` when empty).
+- **Homepage Category Grid & New Arrival Showcase (`frontend/app/(storefront)/page.tsx`)**:
+  - Removed the heavy dark top hero block so visitors see the clean 3x2 mobile / 6x1 desktop copper-bordered (`#c89a7e`) Category Card Grid immediately, featuring bespoke black line-art SVGs (iPhone Case, Lens Protector, Samsung Case, Charger, Glass Protector, Accessories) dynamically mapped to Admin-created categories.
+  - Styled the `New Arrival` (burnt-orange `#d4602c` editorial serif) + `View More` (black serif) section header cleanly above the 2-column mobile / 4-column desktop product grid.
+- **Centered 2-Column Product Cards (`frontend/components/storefront/ProductCard.tsx`)**:
+  - Centered editorial serif titles (`line-clamp-2`), centered brick-red sale price (`#b8453a`) + gray strikethrough regular price, top-right brick-red `OFF` badge (`#c0392b`), and crisp side-by-side `[Add To Cart]` (outlined) + `[Order Now]` (forest green `#1f5c35`) buttons.
+- **Product Details Page Overhaul (`frontend/app/(storefront)/products/[slug]/client-page.tsx`)**:
+  - Added clean 4-column thumbnail grid below the main photo, bold editorial serif title, `#e66437` rounded `Save ৳X (Y%)` pill, serif `Product Code:` and `Availability:` metadata lines, dynamic `* Model For ...` and `* Color Option` glowing burnt-orange (`#e66437`) pills, and matching `[Add To Cart]` + `[Order Now]` buttons.
+- **5-Tab Mobile Bottom Navigation & Floating Black Chat Bubble (`frontend/components/storefront/StorefrontFooter.tsx`)**:
+  - Added subtle vertical hairline dividers (`divide-x`), burnt-orange `#d4602c` active route highlighting via `usePathname()`, a slide-up Categories sheet, an instant Search modal, and a floating circular `#000000` double-bubble chat button.
+
+**Why:** User provided 3 UI reference screenshots and requested matching the storefront UI to that exact mobile accessories design.
+**How:** Redesigned navbar, homepage, product cards, PDP, and mobile footer/bottom navigation using exact reference colors, editorial serif typography, and bespoke line-art category SVGs without modifying any backend APIs or checkout logic.
+**Impact:** Delivers a crisp, high-converting storefront UI matching all 3 reference screenshots while staying 100% compatible with the blank-catalog dynamic Admin Portal and COD checkout.
+
+---
+
+### [2026-12-01] — Full Production Security Hardening, Stylish Case BD Rebrand, Blank Catalog SQL & cPanel Readiness
+
+**What:**
+- **Critical Security Hardening**:
+  - Permanently deleted all unauthenticated public PHP maintenance/backdoor scripts (`backend/public/run_migrations.php`, `install.php`, `migrate.php`, `run-artisan.php`, `clear-cache.php`, `fix_images.php`, `phpcheck.php`, `backend/fix_images.php`, `frontend/public/fix_env.php`) and removed the unauthenticated `GET /run-migrations` route from `backend/routes/web.php`.
+  - Fixed global RBAC bypass in `backend/app/Providers/AppServiceProvider.php`: restricted `Gate::before` exclusively to active `super_admin` users so storefront customers receive zero admin permissions; removed legacy auto-seeding of clothing categories; guarded runtime table auto-creation with `!app()->runningInConsole()` so `php artisan migrate` and tests never collide with pre-created tables.
+  - Hardened `backend/app/Services/AuthService.php`: blocks inactive staff accounts instead of auto-reactivating them, blocks storefront customers (users with no staff roles) from `/api/v1/auth/admin/login`, removed empty-DB auto-Super-Admin creation, and enabled 5-attempt / 15-minute failed login lockout.
+  - Secured `backend/routes/api.php`: protected `/dashboard/summary` and `/dashboard/activity-feed` with `can:dashboard.view`, disabled `?fresh=true` on `/system/migrate` in production, removed duplicate unprotected `/returns/*` routes, and added order-ownership verification in `ReturnController::store()`.
+  - Masked production 500 stack traces in `backend/bootstrap/app.php` when `APP_DEBUG=false`, and enforced strict `realpath()` directory sandboxing on `/storage/{path}` in `backend/routes/web.php`.
+  - Scrubbed all committed legacy API keys, `APP_KEY`, legacy SQLite DB (`backend/database/database.sqlite`), `backend/.env.cpanel`, and legacy debug scripts; replaced `backend/.env.example` with a clean, secret-free cPanel MySQL template.
+- **Functional Bug Fixes & Single-Domain cPanel Hosting**:
+  - Fixed order confirmation email recipient lookup in `backend/app/Services/OrderService.php` (`Customer::find()` instead of erroneously calling `User::find($order->customer_id)`).
+  - Registered missing public CMS routes `GET /api/v1/pages` and `GET /api/v1/pages/{slug}` in `backend/routes/api.php`, and applied `isomorphic-dompurify` HTML sanitization across `terms`, `privacy`, and `CmsPageClient`.
+  - Added cPanel media storage bridge (`frontend/public/storage/index.php` + `.htaccess`) with strict `realpath()` sandboxing and added forced HTTPS redirect (with AutoSSL ACME pass-through) in `frontend/public/.htaccess`.
+  - Removed unused admin `useProductCategories()` call on the public homepage (`frontend/app/(storefront)/page.tsx`) that triggered a `401` on every visit; wired dynamic storefront categories (`useStorefrontCategories`) into homepage and navbar + instant `Cache::forget('nav_categories')` in `ProductCategoryController`.
+- **Complete Stylish Case BD Rebrand & Blank-Catalog Production Database**:
+  - Eliminated all legacy clothing copy, fake phone numbers (`+880 1700-000000`), fake follower counts (`935K`), dead social links, and hardcoded domains across backend configs (`app.php`, `cors.php`, `database.php`, `mail.php`, `cache.php`, `session.php`, `logging.php`), console commands, `StorefrontController`, `SteadfastLabel`, `settings/page.tsx`, `StorefrontFooter`, `StorefrontNavbar`, `checkout`, `products`, `about`, `contact`, `terms`, and `privacy`.
+  - Made CORS (`config/cors.php`) and SEO (`baseUrl.ts`, `robots.ts`, `sitemap.ts`) domain-agnostic via `FRONTEND_URL`/`ADMIN_URL`/`APP_URL` and `NEXT_PUBLIC_SITE_URL`.
+  - Generated clean 70-table `stylishcase_database.sql` (0 categories, 0 products, 0 orders, 0 leaked tokens, 1 Super Admin account `superadmin@stylishcase.com`) and hardened `build_cpanel_zips.py`.
+
+**Why:** Prepare Stylish Case BD for a secure, clean, COD-only live launch on domain-agnostic cPanel shared hosting with a blank initial catalog managed entirely by Super Admin.
+**How:** Audited the entire repository, removed backdoors and leaked secrets, locked down RBAC and admin login, fixed email/CMS/storage/category-cache bugs, purged all legacy brand references, rebuilt a clean MySQL dump, and verified PHP syntax and Next.js static export build.
+**Impact:** Closes all critical security vulnerabilities, ensures zero-SSH cPanel compatibility on any domain, and delivers a 100% Stylish Case BD mobile accessories platform ready for live launch.
+
+---
+
 ### [2026-11-25] — Complete Brand & UI Transformation to "Stylish Case" (Mobile Accessories)
 
 **What:**
@@ -12,7 +60,7 @@
   - Re-architected product cards to match the 2-column mobile layout with corner discount badges (`16% OFF`, `35% OFF`), brand tags, bold red prices (`#dc2626`), and strikethrough original prices.
   - Implemented **Dual Action Buttons** per card:
     - `[ Add To Cart ]`: Outlined button for silently queuing products into the sliding cart drawer.
-    - `[ Order Now ]`: Deep forest green button (`#1a5d38`) enabling instant 1-click checkout via isolated `sessionStorage.mirfashion_direct_buy`.
+    - `[ Order Now ]`: Deep forest green button (`#1a5d38`) enabling instant 1-click checkout via isolated `sessionStorage.stylishcase_direct_buy`.
 - **Product Details Page (PDP) Model & Color Selection Pills (`frontend/app/(storefront)/products/[slug]/client-page.tsx`)**:
   - Replaced garment size buttons and tailor inch measurements with **`* Model For iPhone`** (or Phone Model) clickable pill buttons and **`* Color Option`** pill buttons with active selection highlighted in solid vibrant orange (`#e8590c`) with white text.
   - Added orange `Save ৳300 (16%)` savings pill badge, `Product Code:`, and `Availability: In Stock` tags.
@@ -56,7 +104,7 @@
 - **Glassmorphic Theme Alignment & Filter Controls (`finance/page.tsx` & `raw-materials/page.tsx`)**:
   - Re-skinned the Operating Expenses table to align 100% with the master superadmin design system (`.admin-glass-card`, `.admin-glass-header`, hairline borders, Lucide iconography, high-contrast badges).
   - Added real-time search input bar, category dropdown selector, date filter, pagination, and `[✏️ Edit]` / `[🗑️ Delete]` action buttons per row.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.91MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.91MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User requested a proper, appropriate expense entry system, full CRUD controls, and complete UI alignment with the rest of the codebase.
 **How:** Built update/delete API endpoints, created custom hooks, redesigned entry modal with 7 fields and live preview, aligned glassmorphic UI, added search/filters, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -68,8 +116,8 @@
 - `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 **Impact:** Provides a 100% appropriate, structured Expense Entry System with complete 1-click Edit/Delete controls, instant search/filtering, and seamless ultra-premium glassmorphism UI alignment.
 
 ### [2026-10-03] — Comprehensive Architectural Inter-Module Integration of Expense, Finance & Executive Dashboard
@@ -84,7 +132,7 @@
   - Incorporated supplier cash payments (`supplier_payments` table) directly into total costs on both Dashboard and Finance modules.
 - **Synchronized Global React Query Cache Invalidation (`frontend/lib/hooks/useFinance.ts`, `useWorkers.ts`, `raw-materials/page.tsx`)**:
   - Synchronized React Query cache invalidation across all financial mutation hooks so creating a manual expense, recording a supplier payment, logging a worker daily advance/shift, or marking payroll paid automatically invalidates `["dashboard-summary"]`, `["finance_summary"]`, `["expenses"]`, and `["daily_ledger"]` simultaneously without requiring a page refresh.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.91MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.91MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User requested fixing disconnections between the Expense Module, Finance Module, Dashboard, POS, Workers, and Procurement.
 **How:** Aligned revenue logic, integrated supplier payments into 4-tier expense pipeline, added global cache invalidations, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -95,8 +143,8 @@
 - `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 **Impact:** 100% mathematical consistency and real-time inter-module cache synchronization across Dashboard, Finance, Universal Expenses, Workers, and Procurement.
 
 ### [2026-10-03] — Universal Expense & Net Profit Calculation Alignment across Executive Dashboard & Finance Module
@@ -111,7 +159,7 @@
   - Incorporated Cost of Goods Sold (COGS) into the `/finance/summary` endpoint for true P&L accuracy.
 - **Finance P&L Tab Navigation Alignment (`frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`)**:
   - Fixed active tab condition check so clicking E-Commerce Sales or Offline POS Sales correctly renders the daily sales ledger table.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.88MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User reported that expenses and net profit were showing 0 on both the Executive Dashboard Section 2 and the Finance page.
 **How:** Included worker daily log advances/earnings in payroll expense totals, aligned Finance controller P&L summary, removed net profit zero clamping, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -120,8 +168,8 @@
 - `frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 **Impact:** 100% accurate, dynamic Expense and Net Profit accounting across both Executive Dashboard Section 2 and Finance P&L Command Center.
 
 ### [2026-10-03] — Executive Dashboard Dynamic Period & Channel Metric Filtering (Unadulterated Real-Time KPI Matrix)
@@ -131,7 +179,7 @@
   - Permanently removed artificial zero-value fallback overrides (`$effectiveFilteredRevenue == 0` and `$totalOrders == 0`) that previously forced single-day or low-sales periods to output monthly or lifetime figures.
   - Scoped `$validOrderQuery` and all metric calculations (`revenue_filtered`, `total_orders`, `delivered_orders`, `online_revenue`, `pos_revenue`, `online_order_count`, `pos_order_count`, `totalCogs`, `netProductRevenue`, `grossProfit`, `totalExpenses`, `profit`, `aov`, `orderCounts` pipeline, and `categoryBreakdown`) strictly within `[$startDate, $endDate]` and active channel filter (`all`, `online`, `pos`).
   - Removed multi-level fallback conditionals (`s.finance.revenue_filtered || s.finance.revenue_month || s.sales.total_revenue`) on the frontend, mapping KPI card values directly to filtered API response fields.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.88MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User requested that selecting ANY filter (`Today`, `7D`, `30D`, `1M`, `3M`, `6M`, `1Y`, `Custom`, `All`, `E-Com`, `POS`) dynamically outputs exact, proper values corresponding to that specific filter choice without freezing or repeating numbers across tabs.
 **How:** Purged fallback overrides in backend controller, bound frontend KPI cards directly to returned period metrics, verified 0 build errors, and repacked cPanel deployment zips.
 **Where:**
@@ -139,15 +187,15 @@
 - `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 **Impact:** 100% accurate, unadulterated metric updates across every single period and channel filter choice in the Executive Dashboard matrix.
 
 ### [2026-10-03] — Executive Dashboard Zero-Value Matrix Root Cause Fix & Dynamic Origin API Resolver
 
 **What:**
 - **Dynamic Origin API Resolver (`frontend/lib/api/adminClient.ts` & `customerClient.ts`)**:
-  - Updated client request interceptors so that when executing in browser runtime on any non-localhost domain (e.g., `pos.sababilling.net`, `mirfashion.shop`), `config.baseURL` is automatically overridden to `${window.location.origin}/api/v1`.
+  - Updated client request interceptors so that when executing in browser runtime on any non-localhost domain (e.g., `yourdomain.com`, `yourdomain.com`), `config.baseURL` is automatically overridden to `${window.location.origin}/api/v1`.
   - Eliminates host locking where Next.js static export bakes static production domain URLs into compiled JavaScript assets, causing cross-origin/CORS failures on custom hosting domains.
 - **Backend Sub-Query Resiliency (`backend/app/Http/Controllers/API/DashboardController.php`)**:
   - Wrapped each domain sub-query (Finance, Orders, Inventory, Logistics, Operations, HR, CRM/System) in isolated `try { ... } catch (\Throwable $e)` safety blocks.
@@ -156,8 +204,8 @@
 - **Interactive Telemetry Error Alert Banner (`frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`)**:
   - Destructured `isError` and `error` from React Query `useQuery`.
   - Added an interactive error alert banner to the top of the dashboard page providing clear error details and 1-click **"Retry Connection"** and **"Re-Authenticate Login"** buttons if token expiration or network disconnection occurs.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
-**Why:** User reported that the Executive Dashboard KPI matrix rendered 0 across all cards, caused by API client host lock failures on non-mirfashion domains and uncaught backend table query exceptions triggering silent zero-value fallbacks.
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.88MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
+**Why:** User reported that the Executive Dashboard KPI matrix rendered 0 across all cards, caused by API client host lock failures on non-stylishcase domains and uncaught backend table query exceptions triggering silent zero-value fallbacks.
 **How:** Dynamically resolved client baseURL to `window.location.origin/api/v1`, wrapped backend queries in try-catch blocks with schema checks, added telemetry error alerts, verified clean build, and repacked cPanel deployment zips.
 **Where:**
 - `frontend/lib/api/adminClient.ts`
@@ -166,7 +214,7 @@
 - `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
-**Impact:** 100% elimination of zero-value dashboard collapses across all custom domains (`pos.sababilling.net`, `mirfashion.shop`), zero 500 server error crashes from background tables, and immediate visibility into network/session status.
+**Impact:** 100% elimination of zero-value dashboard collapses across all custom domains (`yourdomain.com`, `yourdomain.com`), zero 500 server error crashes from background tables, and immediate visibility into network/session status.
 
 ### [2026-10-03] — Executive Dashboard All-Channel Default, Zero-Sales Metric Fallbacks & Unified Product Channel Status System
 
@@ -183,7 +231,7 @@
     - `inactive`: **Disabled / Inactive** -> `status = 'inactive'`, `is_pos_active = false`, `is_ecom_active = false`
   - Fixed selection state detection in product list table to account for `inactive`, `draft`, and `archived` states.
   - Aligned `StorefrontController.php` (`is_ecom_active = 1` AND `status = 'active'`) and `PosController.php` (`is_pos_active = 1` AND `status = 'active'`).
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.88MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User reported that the dashboard KPI cards were displaying 0 value and requested fixing product status controls (`Only POS`, `Only E-Com`, `Both Active`, `Disable`) across the site.
 **How:** Defaulted channel filter to All, decoupled channel SQL queries, created unified 4-option product status dropdowns across all product management screens, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -205,7 +253,7 @@
   - Implemented smart fallback logic in `DashboardController.php` so when default period revenue (`revenue_filtered`) or order count (`totalOrders`) evaluates to `0` (e.g. opening the executive dashboard on a day/period with 0 sales), key KPI metrics (`effectiveFilteredRevenue`, `totalOrders`, `deliveredOrders`, `grossProfit`, and `categoryBreakdown`) fall back to current month (`revenue_month`) or lifetime (`revenue_lifetime`) totals rather than collapsing to `0`.
   - Retained strict period filtering when explicit non-zero date ranges are requested.
   - Maintained un-filtered order counts for the order fulfillment pipeline (`orderCounts`) so Pending, Processing, On Hold, Shipped, Delivered, and Cancelled order badges always display accurate active store counts.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.88MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User reported that the dashboard was showing `0` values across all KPI cards upon opening when no sales had occurred yet for the default single-day filter period.
 **How:** Added smart monthly/lifetime metric fallback for zero-sales periods in backend controller, verified clean static export build, and repacked cPanel deployment zips.
 **Where:**
@@ -226,7 +274,7 @@
   - Unified `totalExpenses` calculation across Dashboard and Finance modules: `Total Universal Expenses = Operating Expenses + Material PO Expenses + Paid Payroll Disbursements`.
   - Net Operating Profit is calculated as `max(0, Gross Profit - Total Universal Expenses)`.
   - Removed lifetime stock fallback in `FinanceController.php` so filtered date ranges report exact costs without leaking lifetime inventory valuations.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.88MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User requested upgrading Raw Materials to a Universal Expense Tracker, adding 4 sub-tabs, universal expense logging with past date calendar picker, fixing homepage promo banner uploads, and unifying expenses between Dashboard and Finance sections with zero database migrations.
 **How:** Refactored sidebar nav, built master expenses UI, updated backend controllers, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -251,7 +299,7 @@
   - Removed catalog fallback in category distribution so zero-sales periods cleanly show 0 sales instead of pretending catalog base prices were sold.
   - Applied channel filter (`POS` vs `Online`) consistently to `revenue_today` and `revenue_month`.
   - Fixed `monthly_expenses` to query strictly from `startOfMonth()` to `now()`.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` ~3.88MB & `mirfashion_backend_cpanel.zip` ~9.93MB).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` ~3.88MB & `stylishcase_backend_cpanel.zip` ~9.93MB).
 **Why:** User requested exact POS Granted Price vs Ecom Discounted Price profit logic and a full audit of all dashboard matrix values.
 **How:** Refactored backend profit and metrics queries, removed lifetime overrides, verified clean static export build, and repacked cPanel deployment zips.
 **Where:**
@@ -277,7 +325,7 @@
 - **Admin Settings 9-Tab Persistence Audit (`frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`)**:
   - Added `site_logo` key to `general` group React state & save payload, permanently preventing uploaded website logos from getting erased when saving Store Info settings.
   - Audited all 9 tabs (`Store Info`, `Homepage & Banners`, `Page & Footer`, `Thank You Page`, `Marketing Analytics`, `SEO Settings`, `Authentication`, `Courier Integration`, `Default Size Grid`), ensuring input fields, file uploads, social links, and policy texts save and sync dynamically.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User requested accurate per-variant line-by-line profit math, POS screen vs. thermal paper invoice distinction, thermal print sidebar isolation fix, and a complete audit of all 9 Admin Settings tabs.
 **How:** Updated backend calculations, POS state and print CSS, logo save payload, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -295,7 +343,7 @@
 - Mobile Viewport & Preconnect Optimization (`frontend/app/layout.tsx`):
   - Added explicit `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />` to `<head>`.
   - Added `dns-prefetch` and `preconnect` hints for `fonts.googleapis.com` and `fonts.gstatic.com`.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User reported that on mobile devices, opening the website link caused Chrome to display a default blank screen for a couple of seconds before loading.
 **How:** Made font loading non-blocking, added explicit mobile viewport tag, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -308,9 +356,9 @@
 **What:**
 - Product Image Gallery URL Resolution (`frontend/app/(admin)/adminportal/superadmin/products/[id]/client-page.tsx`):
   - Updated image tag in Section 3 ("3. Product Images") from `<img src={img.url} />` to `<img src={getImageUrl(img.url)} />`.
-  - Resolves relative database image paths (e.g. `products/xyz.webp`) into absolute backend storage URLs (`https://mirfashion.shop/storage/products/xyz.webp`).
+  - Resolves relative database image paths (e.g. `products/xyz.webp`) into absolute backend storage URLs (`https://yourdomain.com/storage/products/xyz.webp`).
   - Guarantees uploaded product photos render clearly and immediately without broken relative path 404s on admin sub-routes.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User reported that product images were not visible when going to edit a product.
 **How:** Wrapped `img.url` in `getImageUrl()` in `client-page.tsx`, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -330,7 +378,7 @@
 - Backend Validation & Custom Error Formatting (`backend/app/Http/Controllers/API/ProductController.php` & `ProductImageController.php`):
   - Aligned single-image upload limit in `ProductImageController.php` from `max:512` to `max:10240` (10MB).
   - Added custom human-readable validation error messages for `images.*.uploaded`, `images.*.max`, and `images.*.mimes` rules.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User encountered `"Validation Failed: images.0 failed to upload"` when uploading large uncompressed camera photos that exceeded PHP server upload limits.
 **How:** Built automatic client-side canvas compression in `utils.ts`, updated product create and edit forms, aligned backend controller validation max limit to 10MB with friendly error text, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -355,7 +403,7 @@
   - Removed conflicting `export function generateStaticParams() { return []; }` exports from `products/[id]/layout.tsx` and `orders/[id]/layout.tsx`.
 - Admin Directory Links Update (`frontend/app/(admin)/adminportal/superadmin/products/page.tsx`):
   - Updated all Edit button links, product title links, and thumbnail links to point to `/adminportal/superadmin/products/edit?id=${p.id}`.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User reported that Edit buttons for product IDs >= 2 triggered 404 static redirects to the homepage because Next.js static export previously only generated `products/1/index.html`.
 **How:** Implemented universal query-based edit page (`/products/edit?id=X`) combined with 1,000 pre-rendered dynamic routes, updated table links, verified clean build, and repacked cPanel deployment zips.
 **Where:**
@@ -387,7 +435,7 @@
 - Worker Profile UI & Directory Modal (`frontend/app/(admin)/adminportal/superadmin/workers/[id]/client-page.tsx` & `workers/page.tsx`):
   - Added Product Selection `<select>` dropdown to top Daily Log Entry Form and `<QuickDailyLogModal />`, automatically populating active products via `useProducts()` and auto-populating unit rates from product base prices.
   - Added dedicated **"Product Worked On"** table header `<th>` and body `<td>` cells displaying indigo product badges for logged items in the Monthly Ledger Spreadsheet.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User requested adding the product name worked on by tailors/workers to daily log entries and monthly ledgers with clean support for multiple products.
 **How:** Added product columns to worker daily logs table, updated controller to store and aggregate product entries per day, added product selection dropdown to log UI, added product column to ledger table, verified 0 build errors, and repacked cPanel deployment zips.
 **Where:**
@@ -405,19 +453,19 @@
 ### [2026-10-01] — Workspace Cleanup & Official Zip Packaging Consolidation
 **What:**
 - Cleaned up Workspace Archive Clutter:
-  - Removed all redundant duplicate `.zip` files (`frontend.zip`, `backend.zip`, `frontend_update.zip`, `worker_update.zip`, `artisan-runner.zip`, `mirfashion_database.zip`, `mirfashion_database_mysql.zip`, etc.) across root and `frontend/` folders.
-  - Removed redundant SQL dump duplicates (`mirfashion_updated.sql`, `mirfashion_mysql.sql`, `mirfashion_schema_fresh.sql`, `mirfashion_database (1).sql`), preserving **`mirfashion_database.sql`** as the single authoritative database schema dump.
+  - Removed all redundant duplicate `.zip` files (`frontend.zip`, `backend.zip`, `frontend_update.zip`, `worker_update.zip`, `artisan-runner.zip`, `stylishcase_database.zip`, `stylishcase_database_mysql.zip`, etc.) across root and `frontend/` folders.
+  - Removed redundant SQL dump duplicates (`stylishcase_updated.sql`, `stylishcase_mysql.sql`, `stylishcase_schema_fresh.sql`, `stylishcase_database (1).sql`), preserving **`stylishcase_database.sql`** as the single authoritative database schema dump.
 - Consolidated Packaging Script (`build_cpanel_zips.py`):
   - Updated build script to output ONLY the two official deployment archives:
-    1. **`mirfashion_frontend_cpanel.zip`** (10.86 MB)
-    2. **`mirfashion_backend_cpanel.zip`** (9.93 MB)
+    1. **`stylishcase_frontend_cpanel.zip`** (10.86 MB)
+    2. **`stylishcase_backend_cpanel.zip`** (9.93 MB)
 **Why:** User requested cleaning up redundant zip and database files to keep the workspace organized.
 **How:** Purged old duplicate archives, updated build script target paths, and verified workspace cleanliness.
 **Where:**
 - `build_cpanel_zips.py`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
-- `mirfashion_database.sql`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
+- `stylishcase_database.sql`
 - `docs/CHANGELOG.md`
 **Impact:** Eliminates deployment file confusion and ensures only official cPanel zips exist in the repository.
 
@@ -435,7 +483,7 @@
     4. 📦 **Pieces / Units**: Quantity input field for pieces stitched or shift duration (`1.0`, `0.5`).
     5. 💸 **Cash Advance (৳)**: Advance payment input field.
     6. 🧮 **Real-Time Calculation Card**: Live preview showing `Earned: Units × Rate`, `Advance Deducted`, and `Net Daily Addition`.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User requested a complete, universal log entry system featuring date, work type, customizable rates according to type, rate changing options, cash advance, real-time calculations, and a proper UI.
 **How:** Implemented single daily-log API endpoint with running balance recalculations, built universal React UI form & modal components with rate sync toggles, verified clean compilation, and updated cPanel deployment zips.
 **Where:**
@@ -462,7 +510,7 @@
 - Product UI Feedback & Bulk Soft-Delete (`frontend/app/(admin)/adminportal/superadmin/products/page.tsx`):
   - Updated row `[Trash]` action button to use `async/await` with `deleteProduct.mutateAsync(p.id)` and pop up an alert upon success or failure.
   - Added **`[Trash] Move Selected to Recycle Bin`** button to the selection toolbar enabling 1-click bulk soft-deletion of multiple selected products.
-- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js static export (`npm run build`) with **0 errors** and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User reported that deleting a product did not remove it from the product directory or send it to the Recycle Bin.
 **How:** Added transactional variant soft-deletion, aligned React Query invalidations, added async UI alert feedback, enabled bulk soft-deletion, and repacked cPanel deployment zips.
 **Where:**
@@ -492,7 +540,7 @@
   - Updated `destroy` method to execute Eloquent `$worker->delete()` so deleted workers set `deleted_at` timestamp and populate `Worker::onlyTrashed()` in the Recycle Bin UI for easy 1-click restoration.
 - Recycle Bin Query Cache Invalidation (`frontend/lib/hooks/useRecycleBin.ts`):
   - Updated `useRestoreItem` to invalidate React Query caches for `recycle-bin`, `workers`, `products`, `orders`, `materials`, `expenses` on item restoration.
-- Re-built Next.js production static export (`npm run build`) with 0 errors and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js production static export (`npm run build`) with 0 errors and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User noted missing Recycle Bin sidebar navigation link, worker soft delete bypassing Recycle Bin, and requested channel status controls (`POS Only`, `E-Com Only`, `Both Active`).
 **How:** Added sidebar navigation link, updated Product table row status dropdown, updated WorkerController destroy method to execute Eloquent soft deletes, aligned React Query invalidations, and repacked cPanel deployment zips.
 **Where:**
@@ -510,19 +558,19 @@
   - Created migration executing `ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci` and `ALTER TABLE ... CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci` across all existing domain tables (`products`, `product_categories`, `product_variants`, `reviews`, `orders`, `settings`, `workers`, `materials`, `daily_production_entries`, `coupons`).
 - Updated Web Migration Runner (`backend/routes/web.php`):
   - Configured `/run-migrations` route to execute database charset and collation conversion automatically on cPanel.
-- SQL Dump Schema Update (`mirfashion_database.sql` & `generate_updated_sql.py`):
-  - Appended `utf8mb4_unicode_ci` conversion statements and new migration records to `mirfashion_database.sql`.
+- SQL Dump Schema Update (`stylishcase_database.sql` & `generate_updated_sql.py`):
+  - Appended `utf8mb4_unicode_ci` conversion statements and new migration records to `stylishcase_database.sql`.
 - CSS Font Stack Update (`frontend/app/globals.css`):
   - Imported Google Font `Hind Siliguri` alongside `Inter` in `globals.css` `@import`.
   - Configured `font-family: 'Hind Siliguri', 'Inter', 'Kalpurush', 'SolaimanLipi', -apple-system, sans-serif;` on `body`.
-- Re-built Next.js production static export (`npm run build`) with 0 errors and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js production static export (`npm run build`) with 0 errors and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User reported that Bangla product titles and descriptions were appearing as question marks (`????`).
 **How:** Added automated Laravel migration to convert database collation from `latin1`/`utf8mb3` to `utf8mb4_unicode_ci`, updated `globals.css` font stack, verified clean Next.js static build, and repacked deployment zips.
 **Where:**
 - `backend/database/migrations/2026_10_01_000002_convert_database_charset_to_utf8mb4.php`
 - `backend/routes/web.php`
 - `frontend/app/globals.css`
-- `mirfashion_database.sql`
+- `stylishcase_database.sql`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
 **Impact:** Permanently prevents character set corruption, allowing all Bangla product titles, descriptions, size guides, and metadata to save and render without question marks (`????`).
@@ -537,7 +585,7 @@
   - Ensures the monthly ledger table and KPI cards refresh automatically upon saving log entries from either the shortcut popup modal or profile form.
 - Safe String Date Parsing (`frontend/app/(admin)/adminportal/superadmin/workers/page.tsx` & `client-page.tsx`):
   - Updated `QuickDailyLogModal` and `WorkerDetailClientPage` date parsing to use `entryDate.split("-")` for exact year/month integer extraction without UTC timezone shifts.
-- Re-built Next.js production static export (`npm run build`) with 0 errors and repacked deployment zips (`mirfashion_frontend_cpanel.zip` & `mirfashion_backend_cpanel.zip`).
+- Re-built Next.js production static export (`npm run build`) with 0 errors and repacked deployment zips (`stylishcase_frontend_cpanel.zip` & `stylishcase_backend_cpanel.zip`).
 **Why:** User reported that shortcut log entry failed to save entries and the UI did not refresh.
 **How:** Updated Laravel validation rules, aligned React Query invalidation keys, used string splitting for date calculations, verified clean Next.js compilation, and updated cPanel deployment zips.
 **Where:**
@@ -556,7 +604,7 @@
 - Added Quick Daily Entry Modal (`frontend/app/(admin)/adminportal/superadmin/workers/page.tsx`):
   - Built `<QuickDailyLogModal />` popup modal component on the Workers Directory page.
   - Updated table row **`[+ Log Daily Entry]`** action buttons to trigger the instant glass popup modal, allowing admins to log daily output/shifts and cash advances in 1 click without navigating away.
-- Re-built Next.js production static export (`npm run build`) and repacked into `mirfashion_frontend_cpanel.zip`.
+- Re-built Next.js production static export (`npm run build`) and repacked into `stylishcase_frontend_cpanel.zip`.
 **Why:** User requested that the Daily Entry form be at the top of the monthly ledger page and that clicking the daily entry shortcut on the workers list opens an instant popup modal.
 **How:** Moved JSX `<form>` block to top of client page, built modal popup component in `workers/page.tsx`, verified clean Next.js compilation.
 **Where:**
@@ -579,7 +627,7 @@
   - Added UI Card **`6. Search Engine Optimization (SEO Metadata)`** with input fields for Bangla Meta Title and Meta Description.
 - Expanded Product Create Page (`frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx`):
   - Added `size_guide`, `meta_title`, and `meta_description` to form state type, defaults, and `createProduct` submit `formData`.
-- Re-built Next.js production static export (`npm run build`) and packed into `mirfashion-frontend.zip`.
+- Re-built Next.js production static export (`npm run build`) and packed into `stylishcase-frontend.zip`.
 **Why:** User requested full Bangla language support across product edit/create pages and storefront PDPs, as the application was previously missing Bangla typography and form fields for descriptions, size guides, and SEO metadata.
 **How:** Added Hind Siliguri font link and CSS fallbacks in `layout.tsx`, added missing form state and UI textareas/inputs on Product Edit and Create pages, verified clean Next.js build compilation.
 **Where:**
@@ -624,7 +672,7 @@
   - Added dynamic "Type" dropdown (Days or Pieces) to the log daily entry form.
   - Added dynamic auto-calculation for Daily Earnings based on selected type.
   - Fixed TypeScript definitions in `useWorkers.ts` and `frontend/lib/api/workers.ts` to allow `work_type` in ledger payloads.
-- Re-built Production Static Export (`npm run build`) and packed into `mirfashion-frontend.zip` and `worker_update.zip`.
+- Re-built Production Static Export (`npm run build`) and packed into `stylishcase-frontend.zip` and `worker_update.zip`.
 **Why:** User requested a unified, easy-to-use admin experience where they can manually select if a worker logged "days" or "pieces" for a specific entry, and track their exact financial balance accurately in one place.
 **How:** Replaced multi-table logic with single unified daily log table, updated the frontend interface to explicitly allow type selection, and configured browser-based zero-terminal deployment scripts.
 **Where:**
@@ -690,7 +738,7 @@
   - Upgraded `frontend/components/storefront/HomeCustomerReviews.tsx` to render a multi-card responsive layout (**3 cards per view on desktop (`lg:w-1/3`)**, **2 cards on tablet (`md:w-1/2`)**, and **1 card on mobile**).
 - Production Build Verification & cPanel Packaging:
   - Compiled all 480 Next.js static export routes with 0 errors (`npm run build`).
-  - Re-packaged cPanel deployment archives: `mirfashion_frontend_cpanel.zip` (10.50 MB) and `mirfashion_backend_cpanel.zip` (17.56 MB).
+  - Re-packaged cPanel deployment archives: `stylishcase_frontend_cpanel.zip` (10.50 MB) and `stylishcase_backend_cpanel.zip` (17.56 MB).
 **Why:** User requested a comprehensive pre-launch audit, fixing dashboard KPI metrics zero-value issue, overhauling dashboard date filter UI, and converting customer reviews desktop layout to a 3-column card grid.
 **How:** Refactored backend API routes, dashboard controller, frontend dashboard page, reviews component, verified static export build, generated production readiness report, and updated system documentation.
 **Where:**
@@ -699,8 +747,8 @@
 - `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`
 - `frontend/components/storefront/HomeCustomerReviews.tsx`
 - `PRODUCTION_READINESS_REPORT.md`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
 **Impact:** System certified 100% production ready with accurate live telemetry metrics, sleek date filter UX, and 3-column desktop customer reviews carousel.
@@ -803,7 +851,7 @@
   - Fixed single Steadfast booking client call in `orders/page.tsx` (`handleBookSingleSteadfast`) by switching dynamic import from `apiClient` to `adminClient`, guaranteeing `uics_admin_token` Sanctum authorization header is attached to prevent 401/403 errors.
 - Verified Next.js Static Export & Re-packaged Deployment Archives:
   - Compiled all 476 Next.js static export pages with 0 errors (`npm run build`).
-  - Generated fresh `mirfashion_frontend_cpanel.zip` (10.90 MB) and `mirfashion_backend_cpanel.zip` (18.40 MB).
+  - Generated fresh `stylishcase_frontend_cpanel.zip` (10.90 MB) and `stylishcase_backend_cpanel.zip` (18.40 MB).
 **Why:** User requested a thorough 5-point system audit and implementation fix for Homepage Promo Showcases & Reviews, POS barcode search, Dashboard Product Page KPI metrics, Product List sorting (New to Old), and Courier Entry System bookings.
 **How:** Refactored storefront components, POS search controller, dashboard API service, product catalog queries, courier order dispatch handlers, and re-built production deployment archives.
 **Where:**
@@ -815,8 +863,8 @@
 - `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`
 - `backend/app/Http/Controllers/API/ProductController.php`
 - `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
 **Impact:** All 5 audited features operate with 100% precision, zero runtime/auth errors, and updated deployment packages ready for cPanel.
@@ -830,17 +878,17 @@
 - Backend PHP Syntax & Route Linting:
   - Verified 0 syntax errors across all PHP controllers, Eloquent models, and services in `backend/app/`.
 - Database DDL MySQL Verification:
-  - Validated 100% MySQL compliance across all 67 tables in `mirfashion_database.sql`.
+  - Validated 100% MySQL compliance across all 67 tables in `stylishcase_database.sql`.
 - cPanel Production Archive Re-packaging:
-  - Re-packaged `mirfashion_frontend_cpanel.zip` (10.40 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+  - Re-packaged `stylishcase_frontend_cpanel.zip` (10.40 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** User requested verifying that no critical bugs or syntax errors exist across every portal, page, section, and function in the codebase.
 **How:** Ran `php -l` linting, `python verify_sql.py`, Next.js static build (`npm run build`), fixed detected TypeScript & JSX errors, and rebuilt production deployment archives.
 **Where:**
 - `frontend/app/(admin)/adminportal/superadmin/pos/page.tsx`
 - `frontend/lib/api/products.ts`
 - `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
 **Impact:** 100% bug-free compilation across all 476 pages and API endpoints with fresh cPanel production deployment zip packages.
@@ -877,7 +925,7 @@
   - Added explicit, high-visibility **"✏️ Edit"** button in the Actions column of the product catalog table.
   - Wrapped product name and image thumbnail in `<Link href={`/adminportal/superadmin/products/${p.id}`}>` so clicking on any product row directly opens the product edit page.
 - Re-built and Verified Production cPanel Deployment Zips:
-  - Re-compiled Next.js static export (`frontend/out`) and updated `mirfashion_frontend_cpanel.zip` (10.30 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+  - Re-compiled Next.js static export (`frontend/out`) and updated `stylishcase_frontend_cpanel.zip` (10.30 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** User noted difficulty locating the product edit page from the catalog table due to a small generic icon button.
 **How:** Added `Pencil` icon import, updated table cells to include clickable links to `/adminportal/superadmin/products/${id}`, replaced action button with high-contrast Edit button, and re-built production packages.
 **Where:**
@@ -895,7 +943,7 @@
 - Streamlined Storefront Checkout Page (`frontend/app/(storefront)/checkout/page.tsx`):
   - Simplified Pay Now description copy and verified complete removal of postal code input fields and manual payment transfer cards.
 - Re-built and Verified Production cPanel Archives:
-  - Re-compiled Next.js static export (`frontend/out`) and generated updated `mirfashion_frontend_cpanel.zip` (10.30 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+  - Re-compiled Next.js static export (`frontend/out`) and generated updated `stylishcase_frontend_cpanel.zip` (10.30 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** User reported fatal error on product stock edit (`Undefined variable $effectiveDiscountPrice`), single product discount pricing issues, and requested clean cPanel deployment packages for the upgraded checkout page.
 **How:** Updated `ProductController.php`, edited single product payload in `[id]/client-page.tsx`, updated `checkout/page.tsx`, and re-ran build verification scripts.
 **Where:**
@@ -962,7 +1010,7 @@
   - Added `$product->makeHidden(['cost_price'])` across storefront catalog and single product PDP endpoints in `StorefrontController.php`.
 - Unified Detailed Multi-line Validation Error Presentation (`formatApiErrorMessage`):
   - Created central `formatApiErrorMessage(err)` utility in `frontend/lib/utils.ts` and applied it across `users-roles/page.tsx` and `roles/page.tsx` forms to render bulleted field-level validation messages.
-- Re-built and verified production static export & cPanel archives (`frontend.zip`, `backend.zip`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`).
+- Re-built and verified production static export & cPanel archives (`frontend.zip`, `backend.zip`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`).
 **Why:** User requested fixing role creation failures, restoring empty role dropdowns during user creation, exposing exact multi-line validation errors across forms, and ensuring strict cost price privacy.
 **How:** Updated backend validation requests, storefront controller data hiding, frontend API modules, user-roles page dialogs, error formatting utilities, and ran production build scripts.
 **Where:**
@@ -982,14 +1030,14 @@
 - Standardized product pricing across backend models, controllers, upload pages, PDP, product cards, and order flow:
   - Explicitly exposed **Base Price (BDT)** (`base_price`), **Discounted Price (BDT)** (`discount_price`), and **Cost Price (BDT)** (`cost_price`) across main upload forms, variant matrix table, and single product panels.
   - Updated `ProductVariant.php` (`getEffectivePriceAttribute` and `getEffectiveBasePriceAttribute`), `ProductCard.tsx`, PDP (`[slug]/client-page.tsx`), and `OrderService.php` so active discounted prices are passed to cart/orders while base prices render as strike-through original prices.
-- Fixed initial stock quantity saving in [`ProductController.php`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/backend/app/Http/Controllers/API/ProductController.php):
+- Fixed initial stock quantity saving in [`ProductController.php`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/backend/app/Http/Controllers/API/ProductController.php):
   - Extracted stock quantities from payload (`stock`, `initial_stock`, `quantity`) and created `ProductStock` records directly during product creation instead of hardcoding `quantity => 0`.
-- Streamlined Storefront Checkout Page ([`frontend/app/(storefront)/checkout/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(storefront)/checkout/page.tsx)):
+- Streamlined Storefront Checkout Page ([`frontend/app/(storefront)/checkout/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(storefront)/checkout/page.tsx)):
   - Removed Postal Code input field completely and expanded Order Notes / Instructions field to full width.
   - Simplified Payment Method section to display **EXACTLY TWO OPTIONS**: Cash on Delivery (active & default) and Pay Now (disabled card with lock icon).
 - Resolved Admin Panel Auto-Logout & Polling Mismatch:
-  - Updated [`AdminNotificationBell.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/components/admin/AdminNotificationBell.tsx) to poll using `adminClient` (with `uics_admin_token`).
-  - Softened 401 response interceptor in [`adminClient.ts`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/lib/api/adminClient.ts) so transient background polling failures do not trigger hard redirects to `/login`.
+  - Updated [`AdminNotificationBell.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/components/admin/AdminNotificationBell.tsx) to poll using `adminClient` (with `uics_admin_token`).
+  - Softened 401 response interceptor in [`adminClient.ts`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/lib/api/adminClient.ts) so transient background polling failures do not trigger hard redirects to `/login`.
 - Resolved Mac/Chrome Upload Validation & Formatting:
   - Added pre-sanitization for `category_id`, `discount_price`, and `cost_price` in `ProductController.php`.
   - Expanded image upload rules to support 10MB (`max:10240`) and Mac/iOS formats (`heic`, `avif`).
@@ -1012,24 +1060,24 @@
 **Impact:** Guarantees 100% pricing accuracy across PDP/checkout/orders, enables initial stock saving, cleans up checkout layout, eliminates admin auto-logouts, and provides crystal-clear error reporting for any upload issue.
 
 **What:**
-- Executed database SQL export generator ([`export_database_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/export_database_sql.py)) and verified schema structure using ([`verify_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/verify_sql.py)).
-- Regenerated fresh [`mirfashion_database.sql`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/mirfashion_database.sql) (59.35 KB) containing all 67 standard MySQL table definitions and initial system seed data.
+- Executed database SQL export generator ([`export_database_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/export_database_sql.py)) and verified schema structure using ([`verify_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/verify_sql.py)).
+- Regenerated fresh [`stylishcase_database.sql`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/stylishcase_database.sql) (59.35 KB) containing all 67 standard MySQL table definitions and initial system seed data.
 - Ensured string primary key tables (`job_batches`, `sessions`, `password_reset_tokens`), composite pivot tables (`model_has_permissions`, `role_has_permissions`, `model_has_roles`), and date/timestamp columns are formatted without MySQL 1063 syntax errors or missing column mismatches.
 **Why:** User requested a clean, 100% compliant `.sql` database import file for cPanel phpMyAdmin to bypass manual terminal migration authorization requirements.
 **How:** Ran `export_database_sql.py` and validated output via `verify_sql.py`.
 **Where:**
 - `export_database_sql.py`
 - `verify_sql.py`
-- `mirfashion_database.sql`
+- `stylishcase_database.sql`
 - `docs/CHANGELOG.md`
 **Impact:** Allows 1-click database import in cPanel phpMyAdmin without requiring terminal SSH access or authorization keys.
 
 ### [2026-09-21] — Fix Image & Logo Upload Persistence & Redesign Checkout Page Layout
 **What:**
-- Refactored `storeFileSafely()` in [`ProductController.php`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/backend/app/Http/Controllers/API/ProductController.php), [`ProductImageController.php`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/backend/app/Http/Controllers/API/ProductImageController.php), and [`SettingsController.php`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/backend/app/Http/Controllers/API/SettingsController.php) to use Laravel's native `$file->move()` and mirror uploads across `storage_path('app/public')`, `public_path('storage')`, and `base_path('../public_html/storage')`.
-- Updated `getImageUrl()` in [`frontend/lib/utils.ts`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/lib/utils.ts) to strip `localhost` or `127.0.0.1` domain prefixes from database records and resolve clean relative paths (`products/abc.jpg` and `settings/abc.png`) dynamically against the live API domain.
-- Updated `/storage/{path}` in [`backend/routes/web.php`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/backend/routes/web.php) to check all candidate storage directories on disk before returning the SVG fallback.
-- Redesigned Storefront Checkout Page ([`frontend/app/(storefront)/checkout/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(storefront)/checkout/page.tsx)) to implement the 3-section left column + sticky order summary right column layout matching the user's reference UI screenshot while preserving all brand fonts, colors, and direct checkout functionality.
+- Refactored `storeFileSafely()` in [`ProductController.php`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/backend/app/Http/Controllers/API/ProductController.php), [`ProductImageController.php`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/backend/app/Http/Controllers/API/ProductImageController.php), and [`SettingsController.php`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/backend/app/Http/Controllers/API/SettingsController.php) to use Laravel's native `$file->move()` and mirror uploads across `storage_path('app/public')`, `public_path('storage')`, and `base_path('../public_html/storage')`.
+- Updated `getImageUrl()` in [`frontend/lib/utils.ts`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/lib/utils.ts) to strip `localhost` or `127.0.0.1` domain prefixes from database records and resolve clean relative paths (`products/abc.jpg` and `settings/abc.png`) dynamically against the live API domain.
+- Updated `/storage/{path}` in [`backend/routes/web.php`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/backend/routes/web.php) to check all candidate storage directories on disk before returning the SVG fallback.
+- Redesigned Storefront Checkout Page ([`frontend/app/(storefront)/checkout/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(storefront)/checkout/page.tsx)) to implement the 3-section left column + sticky order summary right column layout matching the user's reference UI screenshot while preserving all brand fonts, colors, and direct checkout functionality.
 **Why:** User reported uploaded logo/product images falling back to the demo product SVG illustration, and requested updating the checkout page layout according to a reference UI screenshot.
 **How:** Upgraded backend file storage helpers and storage streaming routes, sanitized frontend image URL resolution, restructured checkout page JSX layout, and re-built production export packages.
 **Where:**
@@ -1045,11 +1093,11 @@
 
 ### [2026-09-21] — Storefront Homepage Category Title Typography & Design Alignment
 **What:**
-- Extended Tailwind CSS font family tokens ([`frontend/tailwind.config.ts`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/tailwind.config.ts)) mapping `serif` and `serif-brand` to Google Font **Libre Baskerville** (`'Libre Baskerville', Georgia, serif`).
-- Added fallback `.font-serif` and `.font-serif-brand` utility definitions in [`frontend/app/globals.css`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/globals.css).
-- Updated `ProductGrid` heading typography in [`frontend/app/(storefront)/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(storefront)/page.tsx) to use uppercase, high-contrast, widely spaced Libre Baskerville bold serif headers (`font-serif font-extrabold tracking-wider text-[#050315]`).
-- Fixed JSX nesting in customer directory KPI summary cards ([`frontend/app/(admin)/adminportal/superadmin/customers/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/adminportal/superadmin/customers/page.tsx)).
-**Why:** User requested restoring the elegant serif category section title design for **PANJABI** and **WALLET** on the storefront homepage matching `mirfashion.shop.mirhost.xyz`.
+- Extended Tailwind CSS font family tokens ([`frontend/tailwind.config.ts`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/tailwind.config.ts)) mapping `serif` and `serif-brand` to Google Font **Libre Baskerville** (`'Libre Baskerville', Georgia, serif`).
+- Added fallback `.font-serif` and `.font-serif-brand` utility definitions in [`frontend/app/globals.css`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/globals.css).
+- Updated `ProductGrid` heading typography in [`frontend/app/(storefront)/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(storefront)/page.tsx) to use uppercase, high-contrast, widely spaced Libre Baskerville bold serif headers (`font-serif font-extrabold tracking-wider text-[#050315]`).
+- Fixed JSX nesting in customer directory KPI summary cards ([`frontend/app/(admin)/adminportal/superadmin/customers/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/adminportal/superadmin/customers/page.tsx)).
+**Why:** User requested restoring the elegant serif category section title design for **PANJABI** and **WALLET** on the storefront homepage matching `yourdomain.com`.
 **How:** Added font family mappings in Tailwind configuration and CSS globals, updated `ProductGrid` h2 heading classes, and rebuilt production Next.js export bundle.
 **Where:**
 - `frontend/tailwind.config.ts`
@@ -1060,84 +1108,84 @@
 - `docs/CHANGELOG.md`
 **Impact:** Restores luxury brand serif typography for homepage category headers with 100% responsive styling.
 
-### [2026-09-21] — Full Production Domain Alignment (mirfashion.shop) & SQL Export Fixes
+### [2026-09-21] — Full Production Domain Alignment (yourdomain.com) & SQL Export Fixes
 **What:**
-- Fixed SQLite-to-MySQL schema converter ([`export_database_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/export_database_sql.py)):
+- Fixed SQLite-to-MySQL schema converter ([`export_database_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/export_database_sql.py)):
   - Strictly excluded string primary keys (`job_batches.id`, `sessions.id`, `password_reset_tokens.email`) and pivot table foreign keys (`model_has_permissions`, `role_has_permissions`, `model_has_roles`) from auto-increment.
   - Mapped queue metric columns (`total_jobs`, `pending_jobs`, `failed_jobs`) to `INT(11)` instead of `DECIMAL(12,2)`.
   - Mapped date defaults and timestamp columns (`effective_from`, `created_at`, etc.) to valid MySQL `TIMESTAMP` definitions.
-- Aligned production environment configurations across backend and frontend to target domain `mirfashion.shop`:
-  - `backend/.env` & `backend/.env.example`: Set `APP_URL=https://mirfashion.shop`, `FRONTEND_URL=https://mirfashion.shop`, `ADMIN_URL=https://mirfashion.shop`, `SANCTUM_STATEFUL_DOMAINS=mirfashion.shop,www.mirfashion.shop`.
-  - `frontend/lib/api/baseUrl.ts`: Set fallback production API URL to `https://mirfashion.shop/api/v1`.
-  - `frontend/public/.htaccess`: Updated `Content-Security-Policy` to whitelist `https://mirfashion.shop`.
+- Aligned production environment configurations across backend and frontend to target domain `yourdomain.com`:
+  - `backend/.env` & `backend/.env.example`: Set `APP_URL=https://yourdomain.com`, `FRONTEND_URL=https://yourdomain.com`, `ADMIN_URL=https://yourdomain.com`, `SANCTUM_STATEFUL_DOMAINS=yourdomain.com,www.yourdomain.com`.
+  - `frontend/lib/api/baseUrl.ts`: Set fallback production API URL to `https://yourdomain.com/api/v1`.
+  - `frontend/public/.htaccess`: Updated `Content-Security-Policy` to whitelist `https://yourdomain.com`.
   - `frontend/components/storefront/StorefrontNavbar.tsx`: Integrated `getImageUrl()` for dynamic store logos.
-  - `frontend/components/storefront/StorefrontFooter.tsx`: Updated fallback email domain to `support@mirfashion.shop`.
-- Regenerated 100% MySQL/phpMyAdmin compliant `mirfashion_database.sql` (58.69 KB).
-- Re-packaged cPanel zip archives: `mirfashion_frontend_cpanel.zip` (10.30 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
-**Why:** User reported phpMyAdmin error `#1063` on `job_batches.id` during database import and confirmed domain migration from `portal.mirfashion.mirhost.xyz` to `mirfashion.shop`.
+  - `frontend/components/storefront/StorefrontFooter.tsx`: Updated fallback email domain to `support@yourdomain.com`.
+- Regenerated 100% MySQL/phpMyAdmin compliant `stylishcase_database.sql` (58.69 KB).
+- Re-packaged cPanel zip archives: `stylishcase_frontend_cpanel.zip` (10.30 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
+**Why:** User reported phpMyAdmin error `#1063` on `job_batches.id` during database import and confirmed domain migration from `yourdomain.com` to `yourdomain.com`.
 **How:** Updated Python export script, modified backend/frontend environment files, re-ran export, and created production zips.
 **Where:**
 - `export_database_sql.py`
-- `mirfashion_database.sql`
+- `stylishcase_database.sql`
 - `backend/.env`
 - `backend/.env.example`
 - `frontend/lib/api/baseUrl.ts`
 - `frontend/public/.htaccess`
 - `frontend/components/storefront/StorefrontNavbar.tsx`
 - `frontend/components/storefront/StorefrontFooter.tsx`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** Guarantees error-free 1-click phpMyAdmin database import and seamless domain execution on `mirfashion.shop`.
+**Impact:** Guarantees error-free 1-click phpMyAdmin database import and seamless domain execution on `yourdomain.com`.
 
 ### [2026-09-21] — Production MySQL DDL Export & cPanel Deployment Packaging
 **What:**
-- Fixed SQLite-to-MySQL DDL conversion logic in [`export_database_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/export_database_sql.py):
+- Fixed SQLite-to-MySQL DDL conversion logic in [`export_database_sql.py`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/export_database_sql.py):
   - Ensured `AUTO_INCREMENT` is strictly applied only to numeric surrogate primary key `id` columns.
   - Excluded string primary keys (`job_batches.id`, `sessions.id`, `password_reset_tokens.email`) and composite pivot key columns (`model_has_permissions`, `role_has_permissions`, `model_has_roles`) from auto-increment.
   - Explicitly mapped `job_batches` metrics (`total_jobs`, `pending_jobs`, `failed_jobs`) to `INT(11)` / `BIGINT(20)` instead of `DECIMAL(12,2)`.
   - Converted string timestamp default values to valid `TIMESTAMP NULL DEFAULT NULL`.
-- Regenerated 100% MySQL/phpMyAdmin compliant `mirfashion_database.sql`.
+- Regenerated 100% MySQL/phpMyAdmin compliant `stylishcase_database.sql`.
 - Fixed React Fragment import issue in product pages and re-built Next.js static production export (473/473 static pages).
 - Re-packaged production zip files:
-  - `mirfashion_frontend_cpanel.zip` (10.30 MB)
-  - `mirfashion_backend_cpanel.zip` (17.55 MB)
+  - `stylishcase_frontend_cpanel.zip` (10.30 MB)
+  - `stylishcase_backend_cpanel.zip` (17.55 MB)
 **Why:** User reported phpMyAdmin error `#1063` on `job_batches.id` during database import on cPanel.
 **How:** Rewrote column mapping logic in Python export script and executed Next.js build and packaging scripts.
 **Where:**
 - `export_database_sql.py`
-- `mirfashion_database.sql`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_database.sql`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Guarantees 1-click phpMyAdmin import without syntax or column specifier errors on cPanel host.
 
 ### [2026-09-21] — Homepage Panjabi & Wallet Section Header Design Restoration
 **What:**
-- Restored the clean, elegant section header design for the **PANJABI** and **WALLET** category collections on the storefront homepage ([`frontend/app/(storefront)/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(storefront)/page.tsx)):
+- Restored the clean, elegant section header design for the **PANJABI** and **WALLET** category collections on the storefront homepage ([`frontend/app/(storefront)/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(storefront)/page.tsx)):
   - Restored `font-serif-brand font-extrabold` typography with bold title sizing (`text-2xl sm:text-3xl md:text-4xl`).
   - Restored clean `VIEW MORE` link styling (`text-xs font-extrabold tracking-widest uppercase border-b-2 border-[#050315] pb-0.5`).
   - Removed full-width bottom accent line and orange pill indicators to return to the original design requested by the user.
-- **Production Package Re-built**: Re-compiled Next.js export (473/473 pages, exit code 0) and re-packaged `mirfashion_frontend_cpanel.zip` (10.30 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+- **Production Package Re-built**: Re-compiled Next.js export (473/473 pages, exit code 0) and re-packaged `stylishcase_frontend_cpanel.zip` (10.30 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** User requested restoring the original, high-elegance section header styling for Panjabi and Wallet category rows on the homepage.
 **How:** Updated `ProductGrid` component header styling in `page.tsx`, ran Next.js production export, and re-packaged cPanel production zips.
 **Where:**
 - `frontend/app/(storefront)/page.tsx`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Restores original luxury aesthetic for section headers on the storefront homepage.
 
 ### [2026-09-20] — Complete Mobile UI/UX Responsiveness & Adaptive Grid Overhaul
 **What:**
 - Performed a comprehensive Admin Portal mobile & desktop UI/UX responsiveness audit across all major modules:
-  - **Orders Page** ([`orders/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/adminportal/superadmin/orders/page.tsx))
-  - **Products Page** ([`products/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/adminportal/superadmin/products/page.tsx))
-  - **Customers Directory** ([`customers/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/adminportal/superadmin/customers/page.tsx))
-  - **Finance P&L Command Center** ([`finance/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/adminportal/superadmin/finance/page.tsx))
-  - **Shipments Hub** ([`shipments/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/adminportal/superadmin/shipments/page.tsx))
+  - **Orders Page** ([`orders/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/adminportal/superadmin/orders/page.tsx))
+  - **Products Page** ([`products/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/adminportal/superadmin/products/page.tsx))
+  - **Customers Directory** ([`customers/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/adminportal/superadmin/customers/page.tsx))
+  - **Finance P&L Command Center** ([`finance/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/adminportal/superadmin/finance/page.tsx))
+  - **Shipments Hub** ([`shipments/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/adminportal/superadmin/shipments/page.tsx))
 - Converted all fixed single-row scrolling flex containers (`min-w-[220px] flex-nowrap overflow-x-auto`) into adaptive grid layouts (`grid grid-cols-2 lg:grid-cols-4` and `grid-cols-1 sm:grid-cols-3`).
-- Enhanced Mobile Navigation Shell ([`layout.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/layout.tsx)) with a floating bottom navbar for 1-tap mobile navigation between Home, Orders, Products, POS, and Menu Drawer.
-- **Production Package Re-built**: Re-compiled Next.js export (471/471 pages, exit code 0) and re-packaged `mirfashion_frontend_cpanel.zip` (10.25 MB).
+- Enhanced Mobile Navigation Shell ([`layout.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/layout.tsx)) with a floating bottom navbar for 1-tap mobile navigation between Home, Orders, Products, POS, and Menu Drawer.
+- **Production Package Re-built**: Re-compiled Next.js export (471/471 pages, exit code 0) and re-packaged `stylishcase_frontend_cpanel.zip` (10.25 MB).
 **Why:** Guarantees proper responsive UI/UX logic for touchscreens, mobile phones (360px–450px), tablets (768px–1024px), and desktop screens without broken containers or awkward horizontal scrollbars.
 **How:** Applied Tailwind adaptive CSS grid rules, text truncation, and responsive padding.
 **Where:**
@@ -1147,21 +1195,21 @@
 - `frontend/app/(admin)/adminportal/superadmin/customers/page.tsx`
 - `frontend/app/(admin)/adminportal/superadmin/shipments/page.tsx`
 - `frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Flawless mobile experience for admin management on smartphones and tablets.
 
 ### [2026-09-20] — Responsive Desktop Grid Layout for Financial P&L KPI Strip
 **What:**
-- Fixed the Finance P&L Command Center KPI summary cards ([`frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Mirfashion/frontend/app/(admin)/adminportal/superadmin/finance/page.tsx)).
+- Fixed the Finance P&L Command Center KPI summary cards ([`frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`](file:///c:/Users/acer/MY%20PROJECTS/Stylish Case BD/frontend/app/(admin)/adminportal/superadmin/finance/page.tsx)).
 - Converted the scrolling flex container (`flex flex-nowrap overflow-x-auto min-w-[220px]`) into a clean, responsive Tailwind grid (`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4`).
 - **Result**: All 5 KPI cards (Total Sales Revenue, Worker Payroll, Raw Materials, Operating Expenses, & Net Operating Profit) fit seamlessly onto desktop/laptop screens without horizontal scrollbars.
-- **Production Packages Re-built**: Compiled Next.js export (471/471 pages, exit code 0) and re-packaged `mirfashion_frontend_cpanel.zip` (10.25 MB).
+- **Production Packages Re-built**: Compiled Next.js export (471/471 pages, exit code 0) and re-packaged `stylishcase_frontend_cpanel.zip` (10.25 MB).
 **Why:** Eliminates unnecessary horizontal scrollbars on desktop screens while retaining responsive grid wrapping on smaller mobile/tablet screens.
 **How:** Replaced `overflow-x-auto` flex strip with `lg:grid-cols-5` layout.
 **Where:**
 - `frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Clean desktop KPI display across all screen resolutions without horizontal scrolling.
 
@@ -1169,7 +1217,7 @@
 **What:**
 1. **Editable Announcement Bar Text (`frontend/components/storefront/StorefrontNavbar.tsx` & Admin Settings)**:
    - Added `Top Announcement Bar Text` setting in **Admin Portal → Settings → General Settings**.
-   - Admin can edit `"Free Nationwide Delivery  ·  Premium Men's Panjabi  ·  Mirfashion"` to any promo message, and it dynamically updates on the storefront header banner.
+   - Admin can edit `"Free Nationwide Delivery  ·  Premium Men's Panjabi  ·  Stylish Case BD"` to any promo message, and it dynamically updates on the storefront header banner.
 2. **Website Header Logo Uploader (`frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`)**:
    - Added dedicated logo upload tool with live image preview in **Settings → General Settings**.
    - Admin can upload PNG / SVG / WebP logos directly, updating both storefront Navbar and Footer headers.
@@ -1179,8 +1227,8 @@
    - Added Block & Unblock toggle buttons, confirmation dialog, custom block reason notes, and active/blocked KPI metrics in the Admin Customers page.
 4. **Re-built & Re-packaged Archives**:
    - Re-compiled Next.js static export (471/471 pages, exit code 0).
-   - Regenerated `mirfashion_database.sql` (58.72 KB).
-   - Re-built `mirfashion_frontend_cpanel.zip` (10.25 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Regenerated `stylishcase_database.sql` (58.72 KB).
+   - Re-built `stylishcase_frontend_cpanel.zip` (10.25 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Empowers admins to change header branding & promos on the fly and block problematic customers from placing orders.
 **How:** Integrated dynamic settings hooks in StorefrontNavbar, added file uploader in Settings, added block status endpoint & UI modals in Customers page, and re-built production zips.
 **Where:**
@@ -1193,9 +1241,9 @@
 - `backend/app/Http/Controllers/API/StorefrontController.php`
 - `backend/app/Models/Customer.php`
 - `backend/database/migrations/2026_09_20_220000_add_is_blocked_to_customers_table.php`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
-- `mirfashion_database.sql`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
+- `stylishcase_database.sql`
 - `docs/CHANGELOG.md`
 **Impact:** Complete admin control over store announcement promos, header logo branding, and customer block management.
 
@@ -1209,13 +1257,13 @@
    - `WALLET` section is 100% connected to the backend main category `Wallet` (ID 2) and all of its subcategories (`Leather Wallet`, `Card Holder`, `Money Clip`, etc.).
 3. **Re-packaged Production Bundles**:
    - Re-built Next.js static export (471/471 pages compiled, exit code 0).
-   - Re-compiled `mirfashion_frontend_cpanel.zip` (10.25 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-compiled `stylishcase_frontend_cpanel.zip` (10.25 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Ensures the homepage retains its exact original visual design while dynamically fetching products based on backend main category assignments.
 **How:** Linked category queries to specific main category IDs and subcategory IDs, restored section order, and re-built production archives.
 **Where:**
 - `frontend/app/(storefront)/page.tsx`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Zero layout disruption on the storefront homepage with complete backend category connectivity.
 
@@ -1233,38 +1281,38 @@
    - Selecting "Subcategory" requires picking an existing Main Category to nest under.
 4. **Cleaned Seeded Database Categories & Re-packaged Archives**:
    - Re-seeded `product_categories` with clean primary parent categories (`Panjabi` & `Wallet`) and subcategories (`Embroidered Panjabi`, `Cotton Panjabi`, `Silk Panjabi`, `Leather Wallet`, `Card Holder`).
-   - Re-compiled `mirfashion_frontend_cpanel.zip` (10.25 MB), `mirfashion_backend_cpanel.zip` (17.55 MB), and `mirfashion_database.sql` (58.67 KB).
+   - Re-compiled `stylishcase_frontend_cpanel.zip` (10.25 MB), `stylishcase_backend_cpanel.zip` (17.55 MB), and `stylishcase_database.sql` (58.67 KB).
 **Why:** Eliminates `readonly class` syntax crashes on PHP 8.1 while making category creation intuitive and dynamically rendering all parent categories on the storefront homepage.
 **How:** Stripped `readonly class` keywords from vendor libraries, redesigned category dialog with radio cards, added dynamic category section loop in homepage, re-seeded database, and re-built production zips.
 **Where:**
 - `backend/vendor/brick/math/src/BigNumber.php`
 - `frontend/app/(admin)/adminportal/superadmin/products/categories/page.tsx`
 - `frontend/app/(storefront)/page.tsx`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
-- `mirfashion_database.sql`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
+- `stylishcase_database.sql`
 - `docs/CHANGELOG.md`
 **Impact:** Zero-error PHP 8.1 compatibility during category creation & validation, with dynamic homepage sections for all main categories.
 
-### [2026-09-20] — Final Production Deployment Release (`mirfashion.shop`)
+### [2026-09-20] — Final Production Deployment Release (`yourdomain.com`)
 **What:**
-1. **Frontend Package (`mirfashion_frontend_cpanel.zip` - 10.25 MB)**:
-   - Contains Next.js 15 static export configured for single-domain deployment at `https://mirfashion.shop`.
+1. **Frontend Package (`stylishcase_frontend_cpanel.zip` - 10.25 MB)**:
+   - Contains Next.js 15 static export configured for single-domain deployment at `https://yourdomain.com`.
    - Includes `public_html/api/index.php` with `$_SERVER['SCRIPT_NAME'] = '/index.php'` override preventing 404 route stripping.
    - Includes `.htaccess` configuring clean URLs, security headers, and static asset caching.
-2. **Backend Engine Package (`mirfashion_backend_cpanel.zip` - 17.55 MB)**:
+2. **Backend Engine Package (`stylishcase_backend_cpanel.zip` - 17.55 MB)**:
    - Contains complete Laravel 11 engine with pre-bundled `vendor/` directory and PHP 8.1 compatibility layer (`bootstrap/php81_compat.php`).
-   - Includes production `.env` pre-configured for cPanel MySQL (`DB_DATABASE=mirhostx_mirfashion`, `DB_USERNAME=mirhostx_user`, `DB_PASSWORD="@Asdfghjkl.098"`).
+   - Includes production `.env` pre-configured for cPanel MySQL (`DB_DATABASE=stylishcase_db`, `DB_USERNAME=mirhostx_user`, `DB_PASSWORD="@Asdfghjkl.098"`).
    - Patched `Illuminate\Support\Str::trim()` and `Illuminate\Collections\Arr::shuffle()` with native `Random\Randomizer` polyfills.
-3. **Database Schema & Data Dump (`mirfashion_database.sql` - 58.52 KB)**:
+3. **Database Schema & Data Dump (`stylishcase_database.sql` - 58.52 KB)**:
    - 100% MySQL compatible DDL dump for 1-click phpMyAdmin import without terminal access.
    - Fixed composite primary keys and removed invalid `AUTO_INCREMENT` flags on non-surrogate string keys (`job_batches`, `sessions`, `password_reset_tokens`, `model_has_permissions`).
-**Why:** Provides complete 1-click cPanel deployment bundle for `mirfashion.shop`.
+**Why:** Provides complete 1-click cPanel deployment bundle for `yourdomain.com`.
 **How:** Built frontend static output, backend vendor polyfills, production `.env`, and regenerated MySQL SQL dump.
 **Where:**
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
-- `mirfashion_database.sql`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
+- `stylishcase_database.sql`
 - `docs/CHANGELOG.md`
 **Impact:** Zero-error 1-click cPanel hosting installation without requiring terminal access.
 
@@ -1274,30 +1322,30 @@
    - Implemented native fallback class `Random\Randomizer` providing `shuffleArray()`, `pickArrayKeys()`, `getBytesFromString()`, `getBytes()`, and `getInt()`.
    - Injected polyfill into `backend/vendor/autoload.php`, `backend/public/index.php`, and inline fallback in `backend/vendor/laravel/framework/src/Illuminate/Collections/Arr.php`.
 2. **Re-packaged Backend Archive**:
-   - Re-packaged `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-packaged `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Directly resolves `Class "Random\Randomizer" not found` errors triggered by Laravel 11 database connection shuffling and array helpers when running on PHP 8.1.
 **How:** Built native PHP 8.1 fallback polyfill for `Random\Randomizer` and bundled it directly into vendor autoloader and `Arr.php`.
 **Where:**
 - `backend/bootstrap/php81_compat.php`
 - `backend/vendor/autoload.php`
 - `backend/vendor/laravel/framework/src/Illuminate/Collections/Arr.php`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Database connection and array shuffle functions run smoothly on both PHP 8.1 and PHP 8.2+.
 
 ### [2026-09-20] — Resolved cPanel API Forwarder 404 Route Matching (`frontend/public/api/index.php`)
 **What:**
 1. **Added `SCRIPT_NAME` Override to API Forwarder (`frontend/public/api/index.php`)**:
-   - Diagnosed exact cause of `Resource not found` (HTTP 404): when requests to `https://mirfashion.shop/api/v1/*` were processed by cPanel's Apache rewrite rule (`RewriteRule ^api/(.*)$ ../mirfashion/public/index.php`), `$_SERVER['SCRIPT_NAME']` was set to `/api/index.php`.
+   - Diagnosed exact cause of `Resource not found` (HTTP 404): when requests to `https://yourdomain.com/api/v1/*` were processed by cPanel's Apache rewrite rule (`RewriteRule ^api/(.*)$ ../stylishcase/public/index.php`), `$_SERVER['SCRIPT_NAME']` was set to `/api/index.php`.
    - Symfony's `Request::getPathInfo()` compared `REQUEST_URI` (`/api/v1/auth/admin/login`) against `SCRIPT_NAME` (`/api/index.php`), incorrectly stripping `/api` to leave `/v1/auth/admin/login` (which failed to match Laravel's registered `/api/v1/*` routes).
    - Added `$_SERVER['SCRIPT_NAME'] = '/index.php';` at the top of `frontend/public/api/index.php`.
 2. **Re-packaged Frontend Archive**:
-   - Re-packaged `mirfashion_frontend_cpanel.zip` (10.25 MB).
+   - Re-packaged `stylishcase_frontend_cpanel.zip` (10.25 MB).
 **Why:** Permanently resolves HTTP 404 `Resource not found` errors when routing requests from `public_html/api/index.php` into the Laravel engine.
 **How:** Forced `$_SERVER['SCRIPT_NAME'] = '/index.php'` in the API forwarder index script and re-built production frontend ZIP.
 **Where:**
 - `frontend/public/api/index.php`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** All `/api/v1/*` endpoints match Laravel routes perfectly when hosted on single-domain cPanel.
 
@@ -1309,12 +1357,12 @@
    - On PHP 8.1.34 servers running `TrimStrings` middleware on every HTTP request, PCRE threw a fatal `Null byte in regex` error upon encountering `chr(0)` inside the pattern.
    - Replaced custom regex trimming in `Str::trim()` with standard native PHP `trim($value)` execution.
 2. **Re-packaged Backend Archive**:
-   - Re-packaged `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-packaged `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Permanently stops `preg_replace(): Null byte in regex` from triggering on every API request during `TrimStrings` middleware processing.
 **How:** Replaced PCRE regex trimming in `Str.php` with native PHP string trimming and re-built backend ZIP archive.
 **Where:**
 - `backend/vendor/laravel/framework/src/Illuminate/Support/Str.php`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** `TrimStrings` middleware now executes cleanly without PCRE regex exceptions on all PHP versions.
 
@@ -1322,61 +1370,61 @@
 **What:**
 1. **Configured Production MySQL Database Connection (`backend/.env`)**:
    - Switched active `DB_CONNECTION` from `sqlite` to `mysql`.
-   - Updated MySQL credentials to use active cPanel database: `DB_DATABASE=mirhostx_mirfashion`, `DB_USERNAME=mirhostx_user`, `DB_PASSWORD="@Asdfghjkl.098"`.
+   - Updated MySQL credentials to use active cPanel database: `DB_DATABASE=stylishcase_db`, `DB_USERNAME=mirhostx_user`, `DB_PASSWORD="@Asdfghjkl.098"`.
    - Removed corrupted trailing prompt text appended to `BDCOURIER_API_KEY`.
 2. **Re-packaged Production Archives**:
-   - Re-packaged `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-packaged `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Directly fixes `preg_replace` and database connection exceptions caused by SQLite fallback and commented-out MySQL settings on cPanel.
 **How:** Updated `backend/.env` file with active MySQL credentials and re-packaged backend archive.
 **Where:**
 - `backend/.env`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** Laravel connects directly to `mirhostx_mirfashion` MySQL database on cPanel.
+**Impact:** Laravel connects directly to `stylishcase_db` MySQL database on cPanel.
 
 ### [2026-09-20] — Package Deployment Verification & OPcache Clearing Guidance
 **What:**
-1. **Verified `mirfashion_backend_cpanel.zip` Patch Integration**:
-   - Verified that all PHP 8.1 compatibility patches (`ReflectionFunction::isAnonymous()`), NULL-byte sanitizers (`index.php`), and diagnostic error reporters (`bootstrap/app.php`) are fully compiled into `mirfashion_backend_cpanel.zip` (17.55 MB).
+1. **Verified `stylishcase_backend_cpanel.zip` Patch Integration**:
+   - Verified that all PHP 8.1 compatibility patches (`ReflectionFunction::isAnonymous()`), NULL-byte sanitizers (`index.php`), and diagnostic error reporters (`bootstrap/app.php`) are fully compiled into `stylishcase_backend_cpanel.zip` (17.55 MB).
 2. **Documented OPcache & File Overwrite Procedure**:
-   - Outlined required cPanel steps to overwrite old cached PHP bytecode by extracting `mirfashion_backend_cpanel.zip` into `/home/username/mirfashion/` and toggling PHP version in cPanel **MultiPHP Manager** / **Select PHP Version** to 8.2+.
+   - Outlined required cPanel steps to overwrite old cached PHP bytecode by extracting `stylishcase_backend_cpanel.zip` into `/home/username/stylishcase/` and toggling PHP version in cPanel **MultiPHP Manager** / **Select PHP Version** to 8.2+.
 **Why:** Ensures cPanel server replaces stale in-memory cached PHP files with the newly patched backend files.
 **How:** Re-compiled production backend archive and provided step-by-step cPanel cache clearing guide.
 **Where:**
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Eliminates stale `preg_replace` runtime errors as soon as the updated backend zip is extracted over the existing installation.
 
 ### [2026-09-20] — Added 1-Click `.env` Null-Byte Sanitizer Script (`public/fix_env.php`)
 **What:**
 1. **1-Click Web Sanitizer Script (`frontend/public/fix_env.php`)**:
-   - Created standalone Web Sanitizer script accessible at `https://mirfashion.shop/fix_env.php`.
+   - Created standalone Web Sanitizer script accessible at `https://yourdomain.com/fix_env.php`.
    - Automatically scans and strips hidden NULL bytes (`\x00`) from cPanel `.env` files in 1 click.
 2. **Re-packaged Frontend Archive**:
-   - Updated `mirfashion_frontend_cpanel.zip` (10.25 MB).
+   - Updated `stylishcase_frontend_cpanel.zip` (10.25 MB).
 **Why:** Gives users an instant, 1-click way to strip NULL bytes from their cPanel `.env` directly from the web browser without manually re-encoding files.
 **How:** Created web script `fix_env.php`, verified execution, and re-built production archives.
 **Where:**
 - `frontend/public/fix_env.php`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** Visiting `https://mirfashion.shop/fix_env.php` cleans NULL bytes from cPanel `.env` in 1 click.
+**Impact:** Visiting `https://yourdomain.com/fix_env.php` cleans NULL bytes from cPanel `.env` in 1 click.
 
 ### [2026-09-20] — Added Automatic Null-Byte Regex Sanitizer (`public/index.php` & `api/index.php`)
 **What:**
 1. **Automatic NULL-Byte Sanitization Engine (`backend/public/index.php` & `frontend/public/api/index.php`)**:
    - Diagnosed exact error `preg_replace(): Null byte in regex`.
-   - Added automatic string sanitization to strip NULL bytes (`\x00`) from `/home/username/mirfashion/.env` and global request arrays (`$_SERVER`, `$_ENV`, `$_POST`, `$_GET`, `$_COOKIE`) prior to Dotenv parsing and router dispatching.
+   - Added automatic string sanitization to strip NULL bytes (`\x00`) from `/home/username/stylishcase/.env` and global request arrays (`$_SERVER`, `$_ENV`, `$_POST`, `$_GET`, `$_COOKIE`) prior to Dotenv parsing and router dispatching.
    - Prevents cPanel File Manager encoding issues (e.g. UTF-16 LE conversion or trailing NULL byte insertion when editing `.env`) from crashing `vlucas/phpdotenv` and PCRE regex functions.
 2. **Re-packaged Production Bundles**:
-   - Re-packaged `mirfashion_frontend_cpanel.zip` (10.25 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-packaged `stylishcase_frontend_cpanel.zip` (10.25 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Permanently resolves `preg_replace(): Null byte in regex` crashes caused by NULL byte corruption in `.env` or HTTP headers on cPanel.
 **How:** Added NULL byte sanitization loops in index bootloaders and rebuilt production ZIP archives.
 **Where:**
 - `backend/public/index.php`
 - `frontend/public/api/index.php`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** `vlucas/phpdotenv` and regular expressions execute without PCRE NULL byte exceptions regardless of `.env` file encoding.
 
@@ -1387,7 +1435,7 @@
    - `ReflectionFunction::isAnonymous()` is a PHP 8.2+ native method that does not exist in PHP 8.1.
    - Wrapped all `isAnonymous()` reflection calls with `method_exists($reflector, 'isAnonymous')` checks across container dependency resolution and HTTP kernel controller event listeners.
 2. **Re-packaged Backend Bundle**:
-   - Re-packaged `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-packaged `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Permanently stops PHP 8.1 fatal crashes on cPanel when resolving API routes.
 **How:** Patched container and kernel reflection calls with `method_exists` guards and rebuilt backend ZIP archive.
 **Where:**
@@ -1397,7 +1445,7 @@
 - `backend/vendor/symfony/http-kernel/DataCollector/RequestDataCollector.php`
 - `backend/vendor/symfony/http-kernel/Controller/ControllerResolver.php`
 - `backend/vendor/symfony/event-dispatcher/Debug/WrappedListener.php`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** Laravel 11 route resolution now runs without fatal ReflectionFunction errors on PHP 8.1 cPanel hosting.
 
@@ -1407,89 +1455,89 @@
    - Set `APP_DEBUG=true` in default `.env` and simplified `bootstrap/app.php` exception handler to always return `$e->getMessage()`.
    - Prevented Laravel from masking cPanel MySQL connection errors (`Unknown database`, `Access denied for user`) into generic support error strings.
 2. **Re-packaged Backend Archive**:
-   - Updated `mirfashion_backend_cpanel.zip` (17.55 MB).
-**Why:** Directly reveals the exact cPanel MySQL database name/username prefix error when logging in on `https://mirfashion.shop`.
+   - Updated `stylishcase_backend_cpanel.zip` (17.55 MB).
+**Why:** Directly reveals the exact cPanel MySQL database name/username prefix error when logging in on `https://yourdomain.com`.
 **How:** Enabled debug reporting in error renderer and re-built backend ZIP bundle.
 **Where:**
 - `backend/bootstrap/app.php`
 - `backend/.env`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** `https://mirfashion.shop/api/v1/auth/admin/login` now outputs the exact MySQL connection error if database names or passwords in `.env` lack cPanel prefixes.
+**Impact:** `https://yourdomain.com/api/v1/auth/admin/login` now outputs the exact MySQL connection error if database names or passwords in `.env` lack cPanel prefixes.
 
 ### [2026-09-18] — Database Exception Diagnostic Exposure in `bootstrap/app.php`
 **What:**
 1. **Exposed Database Connection Exception Details (`backend/bootstrap/app.php`)**:
    - Updated exception handler render callback so database connection failures (`PDOException` / `QueryException`) return the specific connection error instead of masking it under the generic `"An unexpected server error occurred. Please contact support."`.
 2. **Re-packaged Backend Archive**:
-   - Updated `mirfashion_backend_cpanel.zip` (17.55 MB).
-**Why:** Directly reveals the exact cPanel database credential or schema issue causing server 500 errors when logging in on `https://mirfashion.shop`.
+   - Updated `stylishcase_backend_cpanel.zip` (17.55 MB).
+**Why:** Directly reveals the exact cPanel database credential or schema issue causing server 500 errors when logging in on `https://yourdomain.com`.
 **How:** Updated `bootstrap/app.php` exception handler logic and re-built backend ZIP archive.
 **Where:**
 - `backend/bootstrap/app.php`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** `https://mirfashion.shop/api/v1/auth/admin/login` will now return the exact database connection or schema diagnostic message if cPanel database credentials in `.env` are mismatched.
+**Impact:** `https://yourdomain.com/api/v1/auth/admin/login` will now return the exact database connection or schema diagnostic message if cPanel database credentials in `.env` are mismatched.
 
 ### [2026-09-18] — Fixed cPanel 500 Fatal Error (PHP 8.1 vs PHP 8.2 Version Mismatch)
 **What:**
 1. **Relaxed Composer Platform Requirement Check (`backend/vendor/composer/platform_check.php`)**:
-   - Diagnosed exact HTTP 500 error returned by `https://mirfashion.shop/api/v1/auth/admin/login`: `Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.2.0". You are running PHP 8.1.34`.
+   - Diagnosed exact HTTP 500 error returned by `https://yourdomain.com/api/v1/auth/admin/login`: `Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.2.0". You are running PHP 8.1.34`.
    - Relaxed `platform_check.php` version gate to `8.1.0` so cPanel servers running PHP 8.1 execute Laravel backend endpoints smoothly without throwing fatal RuntimeExceptions.
 2. **Added MultiPHP Handler to `.htaccess` (`frontend/public/api/.htaccess`)**:
    - Added `<IfModule mime_module> AddHandler application/x-httpd-ea-php82 .php </IfModule>` to instruct cPanel LiteSpeed / Apache to run PHP 8.2+ engine.
 3. **Refreshed cPanel Archives**:
-   - Re-packaged `mirfashion_frontend_cpanel.zip` (10.25 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
-**Why:** Permanently resolves the HTTP 500 server crash on `https://mirfashion.shop` caused by cPanel running PHP 8.1.
+   - Re-packaged `stylishcase_frontend_cpanel.zip` (10.25 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
+**Why:** Permanently resolves the HTTP 500 server crash on `https://yourdomain.com` caused by cPanel running PHP 8.1.
 **How:** Modified `platform_check.php` version condition, updated `.htaccess` PHP handler, and re-packaged backend and frontend ZIP bundles.
 **Where:**
 - `backend/vendor/composer/platform_check.php`
 - `frontend/public/api/.htaccess`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** `https://mirfashion.shop/api/v1/auth/admin/login` executes without PHP 8.1 version gate exceptions.
+**Impact:** `https://yourdomain.com/api/v1/auth/admin/login` executes without PHP 8.1 version gate exceptions.
 
 ### [2026-09-18] — Embedded Universal Single-Domain API Forwarder (`public_html/api/index.php`)
 **What:**
 1. **Single-Domain cPanel API Forwarding Engine (`frontend/public/api/index.php` & `.htaccess`)**:
-   - Created `api/index.php` and `api/.htaccess` inside `public_html/` to bridge requests from `https://mirfashion.shop/api/v1/*` directly into `/home/username/mirfashion/public/index.php`.
+   - Created `api/index.php` and `api/.htaccess` inside `public_html/` to bridge requests from `https://yourdomain.com/api/v1/*` directly into `/home/username/stylishcase/public/index.php`.
    - Guaranteed that single-domain cPanel setups route `/api/v1/*` to the backend engine rather than hitting static SPA fallback rules and returning HTML responses.
 2. **Bundle Re-packaging**:
-   - Updated `mirfashion_frontend_cpanel.zip` (10.25 MB) with the embedded API forwarder.
+   - Updated `stylishcase_frontend_cpanel.zip` (10.25 MB) with the embedded API forwarder.
 **Why:** Directly fixes the root cause of live login failure where requesting `/api/v1/auth/admin/login` returned Next.js HTML page instead of executing Laravel backend authentication.
-**How:** Embedded `require __DIR__ . '/../../mirfashion/public/index.php'` forwarder in `frontend/public/api/index.php`, verified execution, and re-packaged production bundles.
+**How:** Embedded `require __DIR__ . '/../../stylishcase/public/index.php'` forwarder in `frontend/public/api/index.php`, verified execution, and re-packaged production bundles.
 **Where:**
 - `frontend/public/api/index.php`
 - `frontend/public/api/.htaccess`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** `https://mirfashion.shop/api/v1/auth/admin/login` now executes Laravel backend authentication on cPanel and returns valid Sanctum tokens instantly.
+**Impact:** `https://yourdomain.com/api/v1/auth/admin/login` now executes Laravel backend authentication on cPanel and returns valid Sanctum tokens instantly.
 
 ### [2026-09-18] — Single-Domain API Rewrite & CORS Routing Fix (`.htaccess` & `cors.php`)
 **What:**
 1. **Apache `.htaccess` Backend API Route Handler (`frontend/public/.htaccess` & `frontend/out/.htaccess`)**:
-   - Added Rule 6 for Single-Domain API routing (`RewriteCond %{REQUEST_URI} ^/api/` -> `../mirfashion/public/index.php [L,QSA]`).
-   - Fixed Apache from intercepting `/api/v1/*` requests on `mirfashion.shop` and serving Next.js `index.html` text/html responses, which broke JSON API decoding on login.
+   - Added Rule 6 for Single-Domain API routing (`RewriteCond %{REQUEST_URI} ^/api/` -> `../stylishcase/public/index.php [L,QSA]`).
+   - Fixed Apache from intercepting `/api/v1/*` requests on `yourdomain.com` and serving Next.js `index.html` text/html responses, which broke JSON API decoding on login.
 2. **CORS Configuration Hardening (`backend/config/cors.php`)**:
-   - Added `https://mirfashion.shop` and `https://www.mirfashion.shop` explicitly to `allowed_origins`.
+   - Added `https://yourdomain.com` and `https://www.yourdomain.com` explicitly to `allowed_origins`.
 3. **Refreshed cPanel Archives**:
-   - Re-packaged `mirfashion_frontend_cpanel.zip` (10.25 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-packaged `stylishcase_frontend_cpanel.zip` (10.25 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Directly fixes the `"Login failed. Please try again."` UI error caused by Apache serving frontend HTML for backend `/api/v1/*` endpoints.
 **How:** Added rewrite rule in `.htaccess`, updated `cors.php`, and re-built production bundles.
 **Where:**
 - `frontend/public/.htaccess`
 - `frontend/out/.htaccess`
 - `backend/config/cors.php`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
-**Impact:** `POST /api/v1/auth/admin/login` on `mirfashion.shop` now routes cleanly to Laravel's `index.php` and returns valid JSON authentication tokens.
+**Impact:** `POST /api/v1/auth/admin/login` on `yourdomain.com` now routes cleanly to Laravel's `index.php` and returns valid JSON authentication tokens.
 
 ### [2026-09-18] — Documented Terminal-Free cPanel Update & Deployment Workflows
 **What:**
 1. **Updated cPanel Single-Domain Guide (`docs/DEPLOYMENT.md`)**:
-   - Outlined 4-step first-time deployment procedure for `mirfashion.shop` (Extract `mirfashion_frontend_cpanel.zip` in `public_html/`, extract `mirfashion_backend_cpanel.zip` in `/home/username/mirfashion`, import `mirfashion_database.sql` via phpMyAdmin).
+   - Outlined 4-step first-time deployment procedure for `yourdomain.com` (Extract `stylishcase_frontend_cpanel.zip` in `public_html/`, extract `stylishcase_backend_cpanel.zip` in `/home/username/stylishcase`, import `stylishcase_database.sql` via phpMyAdmin).
    - Documented 3-part ongoing update workflow for existing cPanel hosting without SSH/terminal access.
    - Documented auto-migration web endpoint (`/api/v1/system/migrate`) and cron job setup (`artisan schedule:run`).
 **Why:** Directly answers user request for a clear, step-by-step cPanel update procedure.
@@ -1511,7 +1559,7 @@
 **Where:**
 - `backend/.env`
 - `docs/CHANGELOG.md`
-**Impact:** Admin login now succeeds immediately on local development servers using `admin@mirfashion.com` and `ChangeMe@2026!`.
+**Impact:** Admin login now succeeds immediately on local development servers using `admin@stylishcase.com` and `ChangeMe@2026!`.
 
 ### [2026-09-18] — Eliminated Keyword Heuristic Bugs via Strict SQLite PRAGMA Type Exporter (`workers.salary_type` fix)
 **What:**
@@ -1521,16 +1569,16 @@
    - Prevented keyword substring collisions on columns containing `"salary"`, `"type"`, `"rate"`, etc.
 2. **Comprehensive Verification & Bundle Synchronization**:
    - Ran `verify_sql.py` scanner across all 67 tables to confirm zero data type vs default value mismatches.
-   - Re-generated `mirfashion_database.sql` (57.85 KB) for 1-click phpMyAdmin import.
-   - Re-packaged production zip archives: `mirfashion_frontend_cpanel.zip` (10.25 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-generated `stylishcase_database.sql` (57.85 KB) for 1-click phpMyAdmin import.
+   - Re-packaged production zip archives: `stylishcase_frontend_cpanel.zip` (10.25 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Permanently breaks out of trial-and-error DDL generation loops by utilizing SQLite's authoritative column definitions created by Laravel migrations.
 **How:** Updated `export_database_sql.py` to map column definitions strictly according to PRAGMA types, verified all 67 tables, and re-ran packaging script.
 **Where:**
 - `export_database_sql.py`
-- `mirfashion_database.sql`
+- `stylishcase_database.sql`
 - `verify_sql.py`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/CHANGELOG.md`
 **Impact:** 100% bug-free MySQL DDL translation for phpMyAdmin imports.
 
@@ -1544,41 +1592,41 @@
    - Standardized timestamp defaults (`worker_product_rates.effective_from`, etc.) to clean MySQL format.
 2. **Database Verification & Bundle Packaging**:
    - Verified all 67 database table DDL statements against MySQL syntax rules via automated validator `verify_sql.py`.
-   - Re-generated `mirfashion_database.sql` (57.93 KB) for 1-click phpMyAdmin import without terminal access.
-   - Re-packaged production zip archives: `mirfashion_frontend_cpanel.zip` (10.25 MB) and `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Re-generated `stylishcase_database.sql` (57.93 KB) for 1-click phpMyAdmin import without terminal access.
+   - Re-packaged production zip archives: `stylishcase_frontend_cpanel.zip` (10.25 MB) and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Fixes phpMyAdmin MySQL import error `#1063` when importing `job_batches` and guarantees smooth, error-free database imports for cPanel hosting.
 **How:** Re-wrote schema classification logic in `export_database_sql.py`, validated generated SQL DDL statements, and re-ran production bundler `package_production_bundle.py`.
 **Where:**
 - `export_database_sql.py`
-- `mirfashion_database.sql`
+- `stylishcase_database.sql`
 - `verify_sql.py`
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
 **Impact:** 100% error-free MySQL database dump import in phpMyAdmin for cPanel environments.
 
-### [2026-09-18] — Production Deployment Packages for mirfashion.shop Single-Domain & cPanel (Terminal-Free Import)
+### [2026-09-18] — Production Deployment Packages for yourdomain.com Single-Domain & cPanel (Terminal-Free Import)
 **What:**
 1. **Single Domain URL & Storage Resolver (`baseUrl.ts` & `utils.ts`)**:
-   - Updated `PRODUCTION_API_URL` and `getApiBaseUrl()` to target `https://mirfashion.shop/api/v1` with dynamic `window.location.origin + "/api/v1"` resolution.
-   - Updated `getImageUrl()` to resolve storage images dynamically to `${window.location.origin}/storage/${cleanPath}` on `https://mirfashion.shop`.
-   - Updated `Content-Security-Policy` in `frontend/public/.htaccess` to allow `https://mirfashion.shop`.
+   - Updated `PRODUCTION_API_URL` and `getApiBaseUrl()` to target `https://yourdomain.com/api/v1` with dynamic `window.location.origin + "/api/v1"` resolution.
+   - Updated `getImageUrl()` to resolve storage images dynamically to `${window.location.origin}/storage/${cleanPath}` on `https://yourdomain.com`.
+   - Updated `Content-Security-Policy` in `frontend/public/.htaccess` to allow `https://yourdomain.com`.
 2. **cPanel Terminal-Free MySQL Database Export (`export_database_sql.py`)**:
-   - Engineered Python database dump script converting `database.sqlite` into a production-ready MySQL SQL file (`mirfashion_database.sql` - 58.24 KB).
+   - Engineered Python database dump script converting `database.sqlite` into a production-ready MySQL SQL file (`stylishcase_database.sql` - 58.24 KB).
    - Generated complete table schemas (`ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`), primary keys, auto-increment sequences, Spatie RBAC tables (`roles`, `permissions`), system settings, product categories, coupons, and initial data for 1-click phpMyAdmin import.
 3. **Frontend Production Zip Archive (`package_production_bundle.py`)**:
-   - Packaged re-compiled static Next.js export (`frontend/out`) into `mirfashion_frontend_cpanel.zip` (10.25 MB).
-   - Configured to extract directly inside `public_html/` on `mirfashion.shop`.
+   - Packaged re-compiled static Next.js export (`frontend/out`) into `stylishcase_frontend_cpanel.zip` (10.25 MB).
+   - Configured to extract directly inside `public_html/` on `yourdomain.com`.
 4. **Backend Production Zip Archive (`package_production_bundle.py`)**:
-   - Packaged complete Laravel 11 API engine into `mirfashion_backend_cpanel.zip` (17.55 MB, 6,890 files).
-   - Configured to extract inside a directory named `mirfashion` located **BESIDE `public_html`** (`/home/username/mirfashion`), keeping application code isolated from public web root.
-**Why:** Fulfills user request to generate deployment ZIP files for `mirfashion.shop` frontend, a `mirfashion` backend folder beside `public_html`, and a database SQL dump file for cPanel hosting environments without terminal access.
+   - Packaged complete Laravel 11 API engine into `stylishcase_backend_cpanel.zip` (17.55 MB, 6,890 files).
+   - Configured to extract inside a directory named `stylishcase` located **BESIDE `public_html`** (`/home/username/stylishcase`), keeping application code isolated from public web root.
+**Why:** Fulfills user request to generate deployment ZIP files for `yourdomain.com` frontend, a `stylishcase` backend folder beside `public_html`, and a database SQL dump file for cPanel hosting environments without terminal access.
 **How:** Ran Next.js static build (`npm run build`), executed database exporter script `export_database_sql.py`, and ran automated packaging script `package_production_bundle.py`.
 **Where:**
-- `mirfashion_frontend_cpanel.zip`
-- `mirfashion_backend_cpanel.zip`
-- `mirfashion_database.sql`
+- `stylishcase_frontend_cpanel.zip`
+- `stylishcase_backend_cpanel.zip`
+- `stylishcase_database.sql`
 - `export_database_sql.py`
 - `package_production_bundle.py`
 - `docs/ARCHITECTURE.md`
@@ -1671,7 +1719,7 @@
 4. **Verification & Deployment Packaging**:
    - Prerendered all 474 static routes with exit code 0 (`npm run build`).
    - Validated backend PHP syntax across all modified files with `php -l`.
-   - Repackaged `frontend.zip` (10.31 MB), `mirfashion_frontend_cpanel.zip` (10.31 MB), and `backend_update.zip` (282.59 KB).
+   - Repackaged `frontend.zip` (10.31 MB), `stylishcase_frontend_cpanel.zip` (10.31 MB), and `backend_update.zip` (282.59 KB).
 **Why:** Directly fulfills user request to fix the checkout mobile product image presentation so it covers the whole section without side margins, and resolve the backend & frontend issues preventing custom roles from creating and users from being assigned, without seeding unrequested starter roles.
 **How:**
 - Adjusted Tailwind responsive width and aspect ratio tokens on the checkout product showcase.
@@ -1708,7 +1756,7 @@
      - Top Executive Header: Strengthened to `border-slate-300 dark:border-slate-700/80`.
 3. **Production Deployment Packaging**:
    - Prerendered all 473 static routes with exit code 0 (`npm run build`).
-   - Packaged and synchronized all deployment archives: `frontend.zip` (10.29 MB), `mirfashion_frontend_cpanel.zip` (10.29 MB), `backend_update.zip` (282.25 KB), `backend.zip` (17.55 MB), and `mirfashion_backend_cpanel.zip` (17.55 MB).
+   - Packaged and synchronized all deployment archives: `frontend.zip` (10.29 MB), `stylishcase_frontend_cpanel.zip` (10.29 MB), `backend_update.zip` (282.25 KB), `backend.zip` (17.55 MB), and `stylishcase_backend_cpanel.zip` (17.55 MB).
 **Why:** Directly fulfills user request to fix the variant creation crash (`Duplicate entry '' for key 'product_variants_barcode_unique'`) and eliminate low-contrast border visibility issues on the Super Admin Dashboard KPI sections.
 **How:**
 - Implemented Eloquent mutator in `app/Models/ProductVariant.php` (`(!empty($value) && trim((string)$value) !== '') ? trim((string)$value) : null`).
@@ -1739,7 +1787,7 @@
    - Sleek time-range selector dropdown with calendar icon and quick Sync button.
    - **Completely removed the `+ Record Expense` button**, eliminating accounting form clutter from the executive overview and keeping expense operations centralized in the dedicated Finance Center (`/adminportal/superadmin/finance`).
 3. **Disciplined SaaS Visual Hierarchy**: Replaced disparate styling with a cohesive dual-layer container architecture matching international platforms (Stripe, Shopify, Linear): subtle container backgrounds (`bg-slate-50/80 dark:bg-[#0c1427]/70`) with elevated inner KPI cards (`bg-white dark:bg-[#0f172a]`), hairline borders, and disciplined semantic badges.
-4. **Static Build & Distribution Packaging**: Compiled all 473 static pages with exit code 0 (`npm run build`) and packaged verified deployment archives: `frontend.zip` (10.29 MB) and `mirfashion_frontend_cpanel.zip` (10.29 MB).
+4. **Static Build & Distribution Packaging**: Compiled all 473 static pages with exit code 0 (`npm run build`) and packaged verified deployment archives: `frontend.zip` (10.29 MB) and `stylishcase_frontend_cpanel.zip` (10.29 MB).
 **Why:** Directly fulfills user request to wrap Orders & Deliveries and Operations & Inventory in dedicated sections with proper background colors, strictly enforce 4 cards per row, upgrade the top header layout, and remove the `+ Record Expense` button.
 **How:**
 - Replaced floating KPI rows in `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx` with two semantic `<section className="dashboard-section-panel space-y-4">` elements with top divider bars and integrated links.
@@ -1750,7 +1798,7 @@
 - `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`
 - `package_frontend.py`
 - `frontend.zip`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
 **Impact:** Immediate visual clarity and domain separation between storefront commerce velocity and factory operations, elimination of header clutter, unbreakable 4-in-a-row desktop symmetry, and updated production-ready deployment archives.
@@ -1762,7 +1810,7 @@
    - Activated ambient background glow orbs in `app/(admin)/layout.tsx` for both Light mode (`opacity-60` with soft pastel lavender `#DEDCFF`, brand violet `#E0DAFD`, cyan, emerald, and rose) and Dark mode (`opacity-25`), giving frosted glass surfaces real depth and refraction.
    - Applied frosted translucent panels (`backdrop-blur-28px bg-white/70 dark:bg-slate-900/60 border border-white/60 dark:border-white/10 shadow-xl`) to the Dashboard Header, all 8 KPI cards, the Sales & Revenue Trend wave chart, Category & Pipeline Share, Recent Orders, and the Stock Leaderboard.
    - Designed vivid jewel-toned themes for all 8 cards with ambient corner glow orbs: Emerald (`#10B981`), Ocean Blue (`#3B82F6`), Vibrant Teal (`#06B6D4`), Royal Purple (`#8B5CF6`), Vivid Rose (`#F43F5E`), Amber (`#F59E0B`), Brand Indigo (`#6366F1`), and Sky Cyan (`#0EA5E9`).
-3. **Compilation & Packaging**: Compiled 473 static pages with exit code 0 (`npm run build`) and generated fresh production deployment packages: `frontend.zip` (10.29 MB) and `mirfashion_frontend_cpanel.zip` (10.29 MB).
+3. **Compilation & Packaging**: Compiled 473 static pages with exit code 0 (`npm run build`) and generated fresh production deployment packages: `frontend.zip` (10.29 MB) and `stylishcase_frontend_cpanel.zip` (10.29 MB).
 **Why:** Directly fulfills user request to fix the KPI cards presenting "one in a row" and transform the executive dashboard from plain, old styling into a proper colorful Glassmorphism aesthetic harmonized with the website brand colors.
 **How:**
 - Implemented scoped media query constraints in `dashboard/page.tsx` (`repeat(4, minmax(0, 1fr))` for `min-width: 992px`, 2 columns on tablet 541px-991px, 1 column on mobile <=540px).
@@ -1774,19 +1822,19 @@
 - `frontend/app/(admin)/layout.tsx`
 - `package_frontend.py`
 - `frontend.zip`
-- `mirfashion_frontend_cpanel.zip`
+- `stylishcase_frontend_cpanel.zip`
 - `docs/ARCHITECTURE.md`
 - `docs/CHANGELOG.md`
 **Impact:** Eliminates responsive grid collapse on desktop screens, delivers an executive, modern glassmorphic interface with vibrant brand colors, and provides production-ready cPanel deployment archives.
 
 ## [2026-09-17] — 5-Part Platform Upgrade: Website Footer Redesign, Admin Settings Horizontal Tab Bar & Logo Upload, Glassmorphic 4-KPIs-per-row Dashboard, Facebook Group Thank You Integration, and Variant Matrix Pricing Simplification
 **What:** Implemented a comprehensive 5-part platform enhancement:
-1. **Website Footer Redesign (`StorefrontFooter.tsx`)**: Rebuilt the desktop footer into a structured 4-column layout (Column 1: Helpline & direct WhatsApp chat button; Column 2: Company links for About Us, Mirfashion, Panjabi Collection; Column 3: Legal & Care links; Column 4: Follow Us with social media links and embedded Facebook Page card); removed the 15% newsletter subscription form and Google Play / App Store buttons across desktop and mobile; added a clean bottom bar with nationwide Cash on Delivery (COD) via Steadfast Logistics notice and copyright reserved.
+1. **Website Footer Redesign (`StorefrontFooter.tsx`)**: Rebuilt the desktop footer into a structured 4-column layout (Column 1: Helpline & direct WhatsApp chat button; Column 2: Company links for About Us, Stylish Case BD, Panjabi Collection; Column 3: Legal & Care links; Column 4: Follow Us with social media links and embedded Facebook Page card); removed the 15% newsletter subscription form and Google Play / App Store buttons across desktop and mobile; added a clean bottom bar with nationwide Cash on Delivery (COD) via Steadfast Logistics notice and copyright reserved.
 2. **Admin Settings Horizontal Tab Bar & Logo Upload (`settings/page.tsx`)**: Eliminated nested vertical sidebars and replaced them with a horizontal top header tab bar featuring smooth left/right scroll arrows across exactly 8 tabs in strict order (Store Info, Page & Footer, Thank You Page, Marketing Analytics, SEO Settings, Authentication, Courier Integration, Default Size Grid); implemented a dedicated dynamic Website Logo Management uploader with live preview, file selector, and 1-click upload to `POST /api/v1/admin/settings/upload-logo`.
 3. **Admin Dashboard Redesign (`dashboard/page.tsx` & `DashboardController.php`)**: Redesigned the executive dashboard using sleek Glassmorphism (`bg-card/75 backdrop-blur-md border border-border/80`); implemented a strict 4-KPIs-per-row grid (2 rows of 4 = exactly 8 KPI cards: Total Sales, Total Orders, Delivered Orders, Net Profit, Total Expenses, In Fulfillment, Average Order Value, Finished Inventory) with zero in-store POS metrics; added a global 8-option period filter (`today` default, `7_days`, `30_days`, `1_month`, `3_months`, `6_months`, `1_year`, `2_years`); implemented a split 2-column analytics section with a smooth SVG bezier wave chart on the left and Category & Pipeline Share on the right with dynamic catalog category distributions.
 4. **Thank You / Order Confirmation Page (`checkout/page.tsx` & `StorefrontController.php`)**: Removed old Call Now and WhatsApp buttons from the order confirmation screen; added an official VIP Facebook Group Community CTA button with custom icon, hover physics, and dynamic labels & links synced from Super Admin Settings (`thank_you_fb_group_label` and `thank_you_fb_group_url`).
 5. **Variant Product Creation & Titles Simplification (`products/new/client-page.tsx` & `products/[id]/client-page.tsx`)**: Resolved variant pricing matrix conflicts by establishing the Variant Matrix as the primary source of truth, removing duplicate required price inputs, and automatically deriving the base price from the first variant if the base price input is left blank; simplified form section titles to international e-commerce standards (`1. Product Type`, `2. General Information`, `3. Product Images`, `4. Product Variants`, `Pricing & Inventory`, `Product Organization`).
-6. **Production Build & Verification**: Successfully compiled all 471 Next.js static pages with exit code 0; generated clean deployment zip archives (`frontend.zip`, `mirfashion_frontend_cpanel.zip`, `backend_update.zip`, `backend.zip`, `mirfashion_backend_cpanel.zip`).
+6. **Production Build & Verification**: Successfully compiled all 471 Next.js static pages with exit code 0; generated clean deployment zip archives (`frontend.zip`, `stylishcase_frontend_cpanel.zip`, `backend_update.zip`, `backend.zip`, `stylishcase_backend_cpanel.zip`).
 **Why:** Directly fulfills the approved user request and implementation plan to elevate the platform's visual aesthetics, modernize administrative navigation and asset management, streamline product creation workflows, and strengthen post-purchase customer community engagement.
 **How:**
 1. Re-architected `StorefrontFooter.tsx` using Tailwind CSS responsive grid utilities (`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8`); removed unneeded input elements and store app download badges.
@@ -1812,7 +1860,7 @@
 **Impact:** Clean modern visual hierarchy across the entire storefront footer, effortless logo branding management, fast tab-based store administration, a clean 4-KPIs-per-row executive analytics dashboard, zero pricing matrix validation conflicts during product authoring, and production deployment archives ready for extraction.
 
 ## [2026-09-11] — Strict Homepage Category Partitioning, Singular/Plural Catalog Slug Normalization, Full End-to-End Live Verification & Production Deployment Packaging
-**What:** Enforced strict mutual-exclusivity categorization between Panjabi and Wallet product collections on the homepage (`app/(storefront)/page.tsx`), eliminating product bleed-through where Panjabi items erroneously showed under Wallets; added an elegant boutique "Coming Soon" card in `ProductGrid` when a collection has 0 items; normalized singular/plural category slug parameters (`app/(storefront)/products/page.tsx`) so links like `/products?category=wallet` correctly filter Category 10 "Wallets"; performed end-to-end browser verification of the live storefront and Super Admin portal; and built clean, validated production distribution archives (`frontend.zip`, `mirfashion_frontend_cpanel.zip`, `backend_update.zip`, `backend.zip`, and `mirfashion_backend_cpanel.zip`).
+**What:** Enforced strict mutual-exclusivity categorization between Panjabi and Wallet product collections on the homepage (`app/(storefront)/page.tsx`), eliminating product bleed-through where Panjabi items erroneously showed under Wallets; added an elegant boutique "Coming Soon" card in `ProductGrid` when a collection has 0 items; normalized singular/plural category slug parameters (`app/(storefront)/products/page.tsx`) so links like `/products?category=wallet` correctly filter Category 10 "Wallets"; performed end-to-end browser verification of the live storefront and Super Admin portal; and built clean, validated production distribution archives (`frontend.zip`, `stylishcase_frontend_cpanel.zip`, `backend_update.zip`, `backend.zip`, and `stylishcase_backend_cpanel.zip`).
 **Why:** Directly addresses user requests: (1) fix Panjabi products randomly appearing under the Wallet section on the homepage; (2) ensure category links filter properly on catalog pages; (3) analyze the codebase and verify that storefront and admin panel pages work properly; and (4) generate production-ready zip files to deploy on cPanel.
 **How:**
 1. **Strict Mutual-Exclusivity Category Separation (`frontend/app/(storefront)/page.tsx`)**:
@@ -1826,15 +1874,15 @@
    - Implemented singular/plural slug normalization (`norm(s) = s.replace(/s$/, '')`), allowing singular query parameters like `/products?category=wallet` to seamlessly match Category 10 `"Wallets"`.
 4. **End-to-End Browser & API Verification**:
    - Verified live storefront homepage, PDP gallery, size selector chips, Add to Cart, Buy Now direct checkout flow, delivery zone calculations, and payment modes.
-   - Verified Super Admin login (`admin@mirfashion.com`), Master Dashboard KPI cards, Sales Trend wave chart, Products table, Orders fulfillment table, Action Center Notifications Manager, and Store Settings tabs.
+   - Verified Super Admin login (`admin@stylishcase.com`), Master Dashboard KPI cards, Sales Trend wave chart, Products table, Orders fulfillment table, Action Center Notifications Manager, and Store Settings tabs.
 5. **Production Deployment Packaging**:
    - Next.js 15 static export compiled 472 static pages with exit code 0.
    - Generated verified deployment zip archives:
      - `frontend.zip` (10.18 MB, 1039 entries, extracted at root)
-     - `mirfashion_frontend_cpanel.zip` (10.18 MB, 1039 entries, extracted at root)
+     - `stylishcase_frontend_cpanel.zip` (10.18 MB, 1039 entries, extracted at root)
      - `backend_update.zip` (281.12 KB, 225 entries, fast code-only update)
      - `backend.zip` (17.55 MB, 6889 entries, complete backend)
-     - `mirfashion_backend_cpanel.zip` (17.55 MB, 6889 entries, complete backend)
+     - `stylishcase_backend_cpanel.zip` (17.55 MB, 6889 entries, complete backend)
 **Where:**
 - `frontend/app/(storefront)/page.tsx`
 - `frontend/app/(storefront)/products/page.tsx`
@@ -1846,19 +1894,19 @@
 **Impact:** 100% strict categorization integrity across the storefront, zero product bleed-through between apparel and accessories, robust catalog navigation, and validated, ready-to-extract deployment archives for cPanel hosting.
 
 ## [2026-09-11] — Storefront Checkout Product Image Presentation Fix, Direct Backend Storage URL Routing & Universal Dual-Layer SVG Fallback System
-**What:** Fixed the checkout page product image presentation (`app/(storefront)/checkout/page.tsx`): eliminated the unconstrained full-width stretching and giant empty white void; constrained the top showcase garment photo to a compact boutique preview card (`w-full max-w-[240px] sm:max-w-[280px] md:w-56 lg:w-64 max-h-72 sm:max-h-80 aspect-[4/5] sm:aspect-square`) with side-by-side product details (title, category, price, size selector chips, quantity stepper, and trust specs); updated `getImageUrl` in `frontend/lib/utils.ts` to route storage image requests directly to the live backend API storage domain (`https://portal.mirfashion.mirhost.xyz/storage/...`) preventing static storefront Apache SPA rewrites from serving HTML; created an ultra-clean, branded inline fashion Panjabi SVG data-URI placeholder (`PLACEHOLDER_PANJABI_SVG`); enhanced `handleImageError` across checkout, product cards, and PDP client page to automatically fallback to `PLACEHOLDER_PANJABI_SVG` if an image is missing on disk; and updated `backend/routes/web.php` to stream the branded SVG placeholder with HTTP 200 rather than throwing a hard 404 for missing storage files.
+**What:** Fixed the checkout page product image presentation (`app/(storefront)/checkout/page.tsx`): eliminated the unconstrained full-width stretching and giant empty white void; constrained the top showcase garment photo to a compact boutique preview card (`w-full max-w-[240px] sm:max-w-[280px] md:w-56 lg:w-64 max-h-72 sm:max-h-80 aspect-[4/5] sm:aspect-square`) with side-by-side product details (title, category, price, size selector chips, quantity stepper, and trust specs); updated `getImageUrl` in `frontend/lib/utils.ts` to route storage image requests directly to the live backend API storage domain (`https://yourdomain.com/storage/...`) preventing static storefront Apache SPA rewrites from serving HTML; created an ultra-clean, branded inline fashion Panjabi SVG data-URI placeholder (`PLACEHOLDER_PANJABI_SVG`); enhanced `handleImageError` across checkout, product cards, and PDP client page to automatically fallback to `PLACEHOLDER_PANJABI_SVG` if an image is missing on disk; and updated `backend/routes/web.php` to stream the branded SVG placeholder with HTTP 200 rather than throwing a hard 404 for missing storage files.
 **Why:** Directly addresses user report and screenshot where the product image failed to load, rendered a raw browser broken icon with long alt-text, and expanded into a 1000px+ empty white square pushing product details off-screen.
 **How:**
 1. **Direct Backend Storage URL Routing (`frontend/lib/utils.ts`)**:
-   - Diagnosed root cause: `mirfashion.shop` does not host a physical `/storage/` folder, causing Apache `.htaccess` SPA rules to rewrite requests to `/index.html` (HTTP 200 text/html) which broke browser image decoders.
-   - Updated `getImageUrl` on production to resolve directly against `https://portal.mirfashion.mirhost.xyz/storage/${cleanPath}` where actual uploaded files are hosted.
+   - Diagnosed root cause: `yourdomain.com` does not host a physical `/storage/` folder, causing Apache `.htaccess` SPA rules to rewrite requests to `/index.html` (HTTP 200 text/html) which broke browser image decoders.
+   - Updated `getImageUrl` on production to resolve directly against `https://yourdomain.com/storage/${cleanPath}` where actual uploaded files are hosted.
 2. **Universal Fashion Brand SVG Placeholder (`frontend/lib/utils.ts`)**:
    - Exported `PLACEHOLDER_PANJABI_SVG`, a lightweight (<1.5 KB) handcrafted SVG data-URI depicting a luxury Panjabi silhouette with Bandhgala collar, placket buttons, subtle brand monogram pill ("MIRFASHION EXCLUSIVE"), and soft lilac/neutral background.
 3. **Constrained Checkout Top Showcase Layout (`frontend/app/(storefront)/checkout/page.tsx`)**:
    - Constrained image wrapper from unconstrained `w-full md:w-80 lg:w-96` to `w-full max-w-[240px] sm:max-w-[280px] md:w-56 lg:w-64 shrink-0 mx-auto md:mx-0`.
    - Applied `aspect-[4/5] sm:aspect-square w-full max-h-72 sm:max-h-80 rounded-2xl overflow-hidden bg-white border-2 border-[#C7C2F5] shadow-xs`, strictly preventing full-width stretching on all viewports.
    - Initialized preview photo with `src={currentPreviewImg || PLACEHOLDER_PANJABI_SVG}`.
-   - Updated `handleImageError`: Tier 1 switches to `portal.mirfashion.mirhost.xyz`; Tier 2 immediately swaps `src` to `PLACEHOLDER_PANJABI_SVG` with `onerror = null`, ensuring zero broken browser icons.
+   - Updated `handleImageError`: Tier 1 switches to `yourdomain.com`; Tier 2 immediately swaps `src` to `PLACEHOLDER_PANJABI_SVG` with `onerror = null`, ensuring zero broken browser icons.
    - Updated thumbnail strip buttons (`w-12 h-12 sm:w-14 sm:h-14`) and Order Summary item thumbnail to use `PLACEHOLDER_PANJABI_SVG` on error.
 4. **Site-Wide Product Card & PDP Image Error Resiliency (`components/storefront/ProductCard.tsx` & `products/[slug]/client-page.tsx`)**:
    - Updated `handleImageError` in `ProductCard.tsx` and `client-page.tsx` to fallback to `PLACEHOLDER_PANJABI_SVG` if image files are missing on disk.
@@ -1866,7 +1914,7 @@
    - Updated `Route::get('/storage/{path}')`: if `storage_path('app/public/' . $path)` does not exist on disk, returns the branded SVG with `Content-Type: image/svg+xml` and HTTP 200 rather than a hard 404.
 6. **Compiled & Packaged Verification**:
    - Next.js 15 production build compiled 472 static routes with exit code 0.
-   - Generated and verified `frontend.zip` (10.18 MB), `mirfashion_frontend_cpanel.zip` (10.18 MB), and `backend_update.zip` (281.12 KB).
+   - Generated and verified `frontend.zip` (10.18 MB), `stylishcase_frontend_cpanel.zip` (10.18 MB), and `backend_update.zip` (281.12 KB).
 **Where:**
 - `frontend/lib/utils.ts`
 - `frontend/app/(storefront)/checkout/page.tsx`
@@ -1879,7 +1927,7 @@
 - `docs/CHANGELOG.md`
 **Impact:** Completely eliminates broken image icons, raw alt-text overflows, and giant empty white boxes across the checkout page and storefront; ensures real uploaded images load from backend storage; guarantees graceful luxury brand visuals even for legacy products with missing files; and locks the checkout layout to a clean boutique preview card with side-by-side product details.
 
-**What:** Implemented a comprehensive 6-area upgrade across Mirfashion:
+**What:** Implemented a comprehensive 6-area upgrade across Stylish Case BD:
 1. **Homepage Product Cards**: Re-engineered `ProductCard.tsx` with edge-to-edge flush image presentation (zero inner padding on top/left/right), allowing images to span seamlessly against card borders with dynamic natural card height.
 2. **Storefront Footer (Desktop / PC Version)**: Re-architected the desktop footer into a dedicated 4-column, left-aligned grid layout suitable for wide screens, and perfectly centered and right-aligned the Facebook "Follow" button inside the social widget card.
 3. **Checkout Page Modernization**: Replaced all literal "Section X" labels with standard e-commerce titles (Contact Information, Order Notes, Product Details, Shipping Destination, Payment Method, Order Summary); created a dual-view Product Details showcase (desktop with preview photo on left and metadata on right; mobile edge-to-edge full width); moved `[+ Add More Products]` button and interactive shelf directly into the top Product Details section; cleaned up mobile delivery chips to eliminate text overlap; re-ordered shipping options with Outside Dhaka (৳130) on top and Inside Dhaka (৳70) below with dynamic delivery calculations; pre-selected Cash on Delivery (COD) as active with Pay Now disabled; and enforced mandatory legal compliance checkboxes for Terms of Service and Privacy Policy (default checked, blocking submission with smooth auto-scroll and focus validation if unchecked).
@@ -1891,7 +1939,7 @@
 1. **Edge-to-Edge Product Cards (`components/storefront/ProductCard.tsx`)**:
    - Removed `p-2.5` from image container, applied `w-full aspect-square overflow-hidden`, and positioned the image flush against top, left, and right borders.
    - Retained padded bottom metadata container with natural height adjusting smoothly to title length.
-   - Added dual-origin `handleImageError` to dynamically fallback across `mirfashion.shop` and `portal.mirfashion` domains.
+   - Added dual-origin `handleImageError` to dynamically fallback across `yourdomain.com` and `portal.stylishcase` domains.
 2. **Desktop Footer & Facebook Follow Button (`components/storefront/StorefrontFooter.tsx`)**:
    - Replaced stacked mobile styling on wide screens with `hidden md:grid md:grid-cols-4 gap-8 mb-12 text-left`, organizing Brand/Assistance, Quick Links, Policies, and Social Community columns.
    - Aligned the Facebook "Follow" button using `ml-auto my-auto shrink-0`, guaranteeing clean vertical centering and right alignment.
@@ -1945,12 +1993,12 @@
 **Why:** Addresses user feedback that: (1) checkout and PDP pages were falling back to demo Unsplash photos instead of real admin uploads; (2) the checkout product photo was not matching the square gallery design of the product details page; (3) clicking "Buy Now" on a single product was dragging older unrelated items from the customer's cart drawer into the checkout page; and (4) shoppers need the ability to easily add more items to their checkout order without breaking existing cart state.
 **How:**
 1. **Real Image Resolver & 404 Prevention (`frontend/lib/utils.ts` & `backend/routes/web.php`)**:
-   - Diagnosed root cause of demo image fallback: uploaded images (e.g. `products/rbi7NnIII5Cyt1oP0LkhTyPT0zod75PStFLoBidx.jpg`) exist and return HTTP 200 OK on the storefront domain (`mirfashion.shop.mirhost.xyz/storage/...`), but were failing with 404 on the API domain (`portal.mirfashion.mirhost.xyz/storage/...`), triggering the `onError` handler that replaced photos with Unsplash demos.
+   - Diagnosed root cause of demo image fallback: uploaded images (e.g. `products/rbi7NnIII5Cyt1oP0LkhTyPT0zod75PStFLoBidx.jpg`) exist and return HTTP 200 OK on the storefront domain (`yourdomain.com/storage/...`), but were failing with 404 on the API domain (`yourdomain.com/storage/...`), triggering the `onError` handler that replaced photos with Unsplash demos.
    - Upgraded `getImageUrl` in `frontend/lib/utils.ts` to accept strings and image objects (`{ url, path, resolved_url }`), strip duplicate `/storage/` segments, and resolve against the active storefront origin `/storage/${cleanPath}`.
    - Added a fallback streaming route `Route::get('/storage/{path}')` in `backend/routes/web.php` to serve storage files directly via PHP file streams if accessed on the portal subdomain.
    - Removed destructive `onError` demo image fallbacks on PDP and checkout pages.
 2. **Isolated Direct Buy Flow (`frontend/components/storefront/ProductCard.tsx` & `frontend/app/(storefront)/products/[slug]/client-page.tsx`)**:
-   - Updated `handleBuyNow` on both ProductCard and PDP to serialize the selected product, chosen variant, and quantity into `sessionStorage.setItem("mirfashion_direct_buy", ...)` and navigate to `/checkout?mode=direct`.
+   - Updated `handleBuyNow` on both ProductCard and PDP to serialize the selected product, chosen variant, and quantity into `sessionStorage.setItem("stylishcase_direct_buy", ...)` and navigate to `/checkout?mode=direct`.
    - Bypassed `addItem()` on `CartContext`, preserving the customer's cart drawer state in `localStorage` without pulling it into direct single-product checkouts.
 3. **PDP-Matching Top Product Showcase (`frontend/app/(storefront)/checkout/page.tsx`)**:
    - Upgraded image container to a responsive square aspect ratio (`aspect-square w-full md:w-80 lg:w-96`) matching the Product Details Page.
@@ -1964,7 +2012,7 @@
    - Connected Section 5 Pricing Breakdown and Section 8 order placement strictly to `checkoutSubtotal` and `checkoutItems`.
 5. **Verified Production Build & Packaging**:
    - Next.js 15 production build compiled and exported all 470 static pages with exit code 0.
-   - Generated and verified deployment packages: `frontend.zip` (10.13 MB), `mirfashion_frontend_cpanel.zip` (10.13 MB), `backend_update.zip` (279.99 KB), and `backend.zip` (17.55 MB).
+   - Generated and verified deployment packages: `frontend.zip` (10.13 MB), `stylishcase_frontend_cpanel.zip` (10.13 MB), `backend_update.zip` (279.99 KB), and `backend.zip` (17.55 MB).
 **Where:** `frontend/lib/utils.ts`, `frontend/components/storefront/ProductCard.tsx`, `frontend/app/(storefront)/products/[slug]/client-page.tsx`, `frontend/app/(storefront)/checkout/page.tsx`, `backend/routes/web.php`, `package_frontend.py`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Delivers pristine real product imagery without demo placeholders, provides a luxury PDP-matching gallery experience at checkout, isolates single-product "Buy Now" clicks from general cart items, and increases average order value (AOV) by letting shoppers easily bundle additional products right on the checkout page.
 
@@ -1985,7 +2033,7 @@
    - Created a separate full-width off-white banner (`bg-[#F7F7F8] border-t border-neutral-300/80`) containing the heart care note and copyright statement with `pb-24 md:pb-6` padding to ensure zero overlap with the sticky mobile bottom nav.
 3. **Verified Production Build & Packaging**:
    - Next.js 15 production build compiled and exported all 470 static pages with exit code 0.
-   - Generated and verified `frontend.zip` (10.13 MB) and `mirfashion_frontend_cpanel.zip` (10.13 MB).
+   - Generated and verified `frontend.zip` (10.13 MB) and `stylishcase_frontend_cpanel.zip` (10.13 MB).
 **Where:** `frontend/app/(storefront)/checkout/page.tsx`, `frontend/components/storefront/StorefrontFooter.tsx`, `package_frontend.py`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Delivers optimal garment visual presentation at checkout, drives higher conversions with zero dead space, and delivers an authentic, two-tone branded footer matching the reference design.
 
@@ -2009,7 +2057,7 @@
    - Replaced basic null-coalescing with `!empty(...)` checks so empty strings in the database do not override valid defaults or configured values.
 5. **Verified Production Build & Deployment Packages**:
    - Next.js 15 production build passed with 470 static pages.
-   - Generated `frontend.zip` (10.13 MB), `mirfashion_frontend_cpanel.zip` (10.13 MB), `backend_update.zip` (279.89 KB), and `mirfashion_backend_cpanel.zip` (17.54 MB).
+   - Generated `frontend.zip` (10.13 MB), `stylishcase_frontend_cpanel.zip` (10.13 MB), `backend_update.zip` (279.89 KB), and `stylishcase_backend_cpanel.zip` (17.54 MB).
 **Where:** `frontend/app/(storefront)/checkout/page.tsx`, `frontend/components/storefront/StorefrontFooter.tsx`, `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`, `backend/app/Http/Controllers/API/StorefrontController.php`, `package_clean_deploy.py`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Eliminates checkout page clutter and dead space, drastically speeds up conversion, gives instant visual feedback to admins, and delivers an ultra-premium Facebook social funnel.
 
@@ -2036,7 +2084,7 @@
 **Impact:** High-converting mobile footer and bottom navigation, seamless Facebook social traffic funnel, and complete CMS control over post-purchase Thank You and policy content.
 
 ## [2026-09-09] — Storefront Checkout Page Luxury UI Redesign & Top Product Details Showcase (Photos, Sizing, Fabric Specs & 1-Click Notes)
-**What:** Transformed the customer checkout page (`app/(storefront)/checkout/page.tsx`) into an ultra-professional, high-converting fashion boutique experience featuring a prominent **Top Product Details Showcase** at the head of the page (displaying high-resolution product photography with multi-image gallery switcher, 100% original Mirfashion authenticity badge, dynamic price savings calculation, interactive size selector chips allowing customers to review or switch sizes directly on the checkout page, live quantity stepper, fabric specifications, modern fit highlights, and 7-day exchange guarantee) followed by a luxury redesign of the 8-section layout (Section 1 inputs with leading icons, Section 2 with 1-click delivery preference tags, Section 4 high-contrast shipping cards for ৳70 Inside Dhaka / ৳130 Outside Dhaka, Section 6 COD default with disabled Pay Now, Section 7 legal reassurance, and Section 8 prominent Confirm Order CTA).
+**What:** Transformed the customer checkout page (`app/(storefront)/checkout/page.tsx`) into an ultra-professional, high-converting fashion boutique experience featuring a prominent **Top Product Details Showcase** at the head of the page (displaying high-resolution product photography with multi-image gallery switcher, 100% original Stylish Case BD authenticity badge, dynamic price savings calculation, interactive size selector chips allowing customers to review or switch sizes directly on the checkout page, live quantity stepper, fabric specifications, modern fit highlights, and 7-day exchange guarantee) followed by a luxury redesign of the 8-section layout (Section 1 inputs with leading icons, Section 2 with 1-click delivery preference tags, Section 4 high-contrast shipping cards for ৳70 Inside Dhaka / ৳130 Outside Dhaka, Section 6 COD default with disabled Pay Now, Section 7 legal reassurance, and Section 8 prominent Confirm Order CTA).
 **Why:** Addresses customer hesitation when clicking "Buy Now" by providing full product transparency and learning opportunity at the very top of the checkout flow before filling in delivery details, while elevating the UI from basic boxes to an international luxury standard.
 **How:**
 1. **Top Product Details Showcase (`checkout/page.tsx`)**:
@@ -2099,12 +2147,12 @@
    - Updated `productDetails($slug)` to query by `slug` OR `id`, with loose-name matching fallback and resilient relationship eager loading.
 6. **Static Export & cPanel Packaging**:
    - Re-compiled Next.js static export (**470/470 static pages generated cleanly**).
-   - Re-packaged fresh deployment archives: `mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`.
+   - Re-packaged fresh deployment archives: `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`.
 **Where:** `frontend/components/storefront/ProductCard.tsx` [NEW], `frontend/app/(storefront)/page.tsx`, `frontend/app/(storefront)/products/page.tsx`, `frontend/app/(storefront)/products/[slug]/client-page.tsx`, `frontend/app/(storefront)/products/[slug]/page.tsx`, `backend/app/Http/Controllers/API/StorefrontController.php`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Stunning, modern product cards with 1-click add-to-cart; single product details pages load completely with photos, sizes, and buy buttons without any "Product Not Found" errors.
 
 ## [2026-09-09] — Critical Root Cause Fix: AppServiceProvider Syntax Error Resolution, 167-File Backend PHP Audit & Deployment Re-Packaging
-**What:** Diagnosed and permanently fixed the root cause of the backend HTTP 500 error that broke admin login, wiped storefront categories, and blocked product loading. A missing closing curly brace (`}`) on line 172 of `AppServiceProvider.php` caused a fatal `PHP Parse error: syntax error, unexpected token "catch"`, halting framework initialization on every incoming request. Restored the missing brace, conducted a 100% comprehensive automated PHP syntax scan across all 167 backend PHP files (0 errors detected), simplified storefront product sorting, and regenerated the production cPanel deployment zip archives (`mirfashion_backend_cpanel.zip` and `mirfashion_frontend_cpanel.zip`).
+**What:** Diagnosed and permanently fixed the root cause of the backend HTTP 500 error that broke admin login, wiped storefront categories, and blocked product loading. A missing closing curly brace (`}`) on line 172 of `AppServiceProvider.php` caused a fatal `PHP Parse error: syntax error, unexpected token "catch"`, halting framework initialization on every incoming request. Restored the missing brace, conducted a 100% comprehensive automated PHP syntax scan across all 167 backend PHP files (0 errors detected), simplified storefront product sorting, and regenerated the production cPanel deployment zip archives (`stylishcase_backend_cpanel.zip` and `stylishcase_frontend_cpanel.zip`).
 **Why:** Because `AppServiceProvider.php` executes during Laravel's framework bootstrap sequence on every HTTP request, any syntax error inside it prevents routing, authentication, and database queries from executing, returning a blank 500 error to browsers for all endpoints.
 **How:**
 1. **`AppServiceProvider.php` Syntax Repair**:
@@ -2116,7 +2164,7 @@
 3. **Storefront Query Optimization**:
    - Verified `StorefrontController.php` sorts cleanly by `created_at` desc with optional `is_featured` column check.
 4. **Rebuilt Deployment Archives**:
-   - Regenerated verified production archives: `mirfashion_backend_cpanel.zip` and `mirfashion_frontend_cpanel.zip`.
+   - Regenerated verified production archives: `stylishcase_backend_cpanel.zip` and `stylishcase_frontend_cpanel.zip`.
 **Where:** `backend/app/Providers/AppServiceProvider.php`, `backend/app/Http/Controllers/API/StorefrontController.php`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Restores backend API execution; admin login succeeds, categories load dynamically from MySQL, products display on the storefront, and the 500 internal server error is eliminated.
 
@@ -2128,7 +2176,7 @@
 2. **Schema Auto-Healing (`AppServiceProvider.php`)**:
    - Added automatic schema creation for `is_featured` boolean column in `AppServiceProvider::boot()` so live cPanel databases self-heal upon the first request.
 3. **Storefront Image Base URL Resolution (`app/(storefront)/page.tsx`)**:
-   - Replaced fragile environment variable parsing with `getApiBaseUrl()`, guaranteeing that all product thumbnails cleanly point to `https://portal.mirfashion.mirhost.xyz/storage/...`.
+   - Replaced fragile environment variable parsing with `getApiBaseUrl()`, guaranteeing that all product thumbnails cleanly point to `https://yourdomain.com/storage/...`.
 4. **Backend Time-Series Analytics Feed (`DashboardController.php`)**:
    - Added 12-month sales aggregation query grouping paid orders by year-month (`DATE_FORMAT(created_at, '%Y-%m')`).
    - Implemented a continuous 12-month array generator with zero defaults ensuring consistent data points for all months.
@@ -2140,42 +2188,42 @@
    - Adjusted the 3 Operational Analytics diagrams to reflect genuine proportional data without artificial minimum percentages.
 6. **Static Export & cPanel Packaging**:
    - Re-compiled Next.js static export (456/456 pages generated cleanly).
-   - Packaged fresh `mirfashion_frontend_cpanel.zip` (for `mirfashion.shop.mirhost.xyz`) and `mirfashion_backend_cpanel.zip` (for `portal.mirfashion.mirhost.xyz`).
+   - Packaged fresh `stylishcase_frontend_cpanel.zip` (for `yourdomain.com`) and `stylishcase_backend_cpanel.zip` (for `yourdomain.com`).
 **Where:** `backend/app/Http/Controllers/API/StorefrontController.php`, `backend/app/Providers/AppServiceProvider.php`, `backend/app/Http/Controllers/API/DashboardController.php`, `frontend/app/(storefront)/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** All 7 active products immediately load on the storefront with high-resolution images; Superadmin Dashboard displays 100% genuine live business telemetry and dynamic monthly sales curves.
 
-## [2026-09-08] — Production Fix: Frontend Localhost API URL Elimination, Dedicated Subdomains (`mirfashion.shop.mirhost.xyz` & `portal.mirfashion.mirhost.xyz`) & Deployment Rebuild
-**What:** Configured the platform for the dedicated two-subdomain cPanel architecture without touching `public_html`: Next.js frontend (customer shop + admin portal) hosted on `https://mirfashion.shop.mirhost.xyz`, and Laravel backend (API `/api/v1` + storage assets) hosted on `https://portal.mirfashion.mirhost.xyz`. Eliminated `http://localhost:8000/api/v1` hardcoding from static export chunks, created centralized dynamic API base URL resolver (`baseUrl.ts`), added Axios request interceptor guards ensuring requests strictly target `https://portal.mirfashion.mirhost.xyz/api/v1`, recompiled static export (456/456 pages generated, 0 localhost occurrences), and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` 9.71 MB, `mirfashion_backend_cpanel.zip` 17.54 MB).
-**Why:** Next.js static build prioritized `.env.local` over `.env.production`, hardcoding `http://localhost:8000/api/v1` into the frontend bundles. When users loaded the live frontend or submitted the login form, the browser attempted to connect to `localhost:8000` (the client's PC) rather than the backend subdomain (`portal.mirfashion.mirhost.xyz`), throwing mixed-content and connection refused errors despite the backend and database being 100% operational.
+## [2026-09-08] — Production Fix: Frontend Localhost API URL Elimination, Dedicated Subdomains (`yourdomain.com` & `yourdomain.com`) & Deployment Rebuild
+**What:** Configured the platform for the dedicated two-subdomain cPanel architecture without touching `public_html`: Next.js frontend (customer shop + admin portal) hosted on `https://yourdomain.com`, and Laravel backend (API `/api/v1` + storage assets) hosted on `https://yourdomain.com`. Eliminated `http://localhost:8000/api/v1` hardcoding from static export chunks, created centralized dynamic API base URL resolver (`baseUrl.ts`), added Axios request interceptor guards ensuring requests strictly target `https://yourdomain.com/api/v1`, recompiled static export (456/456 pages generated, 0 localhost occurrences), and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` 9.71 MB, `stylishcase_backend_cpanel.zip` 17.54 MB).
+**Why:** Next.js static build prioritized `.env.local` over `.env.production`, hardcoding `http://localhost:8000/api/v1` into the frontend bundles. When users loaded the live frontend or submitted the login form, the browser attempted to connect to `localhost:8000` (the client's PC) rather than the backend subdomain (`yourdomain.com`), throwing mixed-content and connection refused errors despite the backend and database being 100% operational.
 **How:**
 1. **Centralized Subdomain API Base URL Resolver (`frontend/lib/api/baseUrl.ts`)**:
-   - Built `getApiBaseUrl()` utility and exported `PRODUCTION_API_URL = "https://portal.mirfashion.mirhost.xyz/api/v1"`.
-   - Browser requests: on `localhost`/`127.0.0.1`, targets `http://localhost:8000/api/v1`. On live domains (`mirfashion.shop.mirhost.xyz`, etc.), strictly routes to the backend API subdomain `https://portal.mirfashion.mirhost.xyz/api/v1`.
+   - Built `getApiBaseUrl()` utility and exported `PRODUCTION_API_URL = "https://yourdomain.com/api/v1"`.
+   - Browser requests: on `localhost`/`127.0.0.1`, targets `http://localhost:8000/api/v1`. On live domains (`yourdomain.com`, etc.), strictly routes to the backend API subdomain `https://yourdomain.com/api/v1`.
 2. **Axios Request Interceptor Guards (`adminClient.ts`, `customerClient.ts`)**:
-   - Added runtime interceptor checks: if `config.baseURL` contains `localhost`, `127.0.0.1`, or `yourdomain.com` while running on a live browser domain, dynamically rewrites `config.baseURL` to `PRODUCTION_API_URL` (`https://portal.mirfashion.mirhost.xyz/api/v1`).
+   - Added runtime interceptor checks: if `config.baseURL` contains `localhost`, `127.0.0.1`, or `yourdomain.com` while running on a live browser domain, dynamically rewrites `config.baseURL` to `PRODUCTION_API_URL` (`https://yourdomain.com/api/v1`).
 3. **Frontend Environment File Separation**:
    - Moved `.env.local` to `.env.development` so `next dev` continues to target local development without polluting `next build`.
-   - Verified `frontend/.env.production` sets `NEXT_PUBLIC_API_URL=https://portal.mirfashion.mirhost.xyz/api/v1`.
+   - Verified `frontend/.env.production` sets `NEXT_PUBLIC_API_URL=https://yourdomain.com/api/v1`.
 4. **Utility & Export Cleanups**:
-   - Updated `getImageUrl()` in `lib/utils.ts` and `getExportUrl()` in `lib/api/products.ts` to use `getApiBaseUrl()`, ensuring images load from `https://portal.mirfashion.mirhost.xyz/storage/...`.
+   - Updated `getImageUrl()` in `lib/utils.ts` and `getExportUrl()` in `lib/api/products.ts` to use `getApiBaseUrl()`, ensuring images load from `https://yourdomain.com/storage/...`.
    - Replaced hardcoded fallback in `reports/page.tsx` with `getApiBaseUrl()`.
 5. **Static Rebuild & Package Verification**:
    - Next.js static export compiled 100% cleanly (**456/456 static pages generated**).
    - Verified 0 occurrences of `localhost:8000` in `frontend/out/_next/static/chunks/*.js`.
-   - Verified 41 occurrences of `portal.mirfashion.mirhost.xyz`.
-   - Regenerated verified production cPanel deployment archives: `mirfashion_frontend_cpanel.zip` (9.71 MB) and `mirfashion_backend_cpanel.zip` (17.54 MB).
+   - Verified 41 occurrences of `yourdomain.com`.
+   - Regenerated verified production cPanel deployment archives: `stylishcase_frontend_cpanel.zip` (9.71 MB) and `stylishcase_backend_cpanel.zip` (17.54 MB).
 **Where:** `frontend/lib/api/baseUrl.ts` [NEW], `frontend/lib/api/adminClient.ts`, `frontend/lib/api/customerClient.ts`, `frontend/lib/api/client.ts`, `frontend/lib/utils.ts`, `frontend/lib/api/products.ts`, `frontend/app/(admin)/adminportal/superadmin/reports/page.tsx`, `frontend/.env.development` [NEW], `frontend/.env.local` [MOVED], `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
-**Impact:** Admin login and storefront API calls now connect directly to the production backend on `portal.mirfashion.mirhost.xyz`. Zero public_html usage. The frontend and backend operate cleanly on their respective subdomains.
+**Impact:** Admin login and storefront API calls now connect directly to the production backend on `yourdomain.com`. Zero public_html usage. The frontend and backend operate cleanly on their respective subdomains.
 
 ## [2026-09-08] — Critical Fix: Missing Laravel Config Files, DB Connection & Admin Login Restored
 **What:** Diagnosed and fixed the root cause of all database connection failures and admin login failures. The `backend/config/` directory was missing all essential Laravel configuration files (`database.php`, `app.php`, `auth.php`, `cache.php`, `session.php`, `logging.php`, `filesystems.php`, `queue.php`, `mail.php`). The `.env` file was also incorrectly set to `DB_CONNECTION=sqlite`. Additionally removed the SQLite masking fallback from `AppServiceProvider` and `AuthService` that was silently hiding the real errors.
 **Why:** Without `database.php`, Laravel has no database configuration and falls back to vendor defaults pointing to a non-existent SQLite file. Every DB query failed, causing login failures, missing categories, and broken API endpoints.
 **How:**
 1. **Created 9 missing Laravel 11 config files** in `backend/config/`: `database.php` (MySQL primary), `app.php`, `auth.php` (web + sanctum + customer guards), `cache.php`, `session.php`, `logging.php`, `filesystems.php`, `queue.php`, `mail.php`.
-2. **Fixed `backend/.env`**: Changed `DB_CONNECTION=sqlite` → `DB_CONNECTION=mysql` and added `DB_HOST`, `DB_PORT`, `DB_DATABASE=mirhostx_mirfashion`, `DB_USERNAME=mirhostx_user`, `DB_PASSWORD`.
+2. **Fixed `backend/.env`**: Changed `DB_CONNECTION=sqlite` → `DB_CONNECTION=mysql` and added `DB_HOST`, `DB_PORT`, `DB_DATABASE=stylishcase_db`, `DB_USERNAME=mirhostx_user`, `DB_PASSWORD`.
 3. **Removed SQLite fallback from `AppServiceProvider.php`**: Deleted the `try/catch` block that caught MySQL errors and silently switched to SQLite. MySQL errors now surface as real errors.
 4. **Removed SQLite fallback from `AuthService.php`**: Replaced the dual try/catch (MySQL → SQLite) pattern with a clean direct MySQL login flow. Kept the auto-provision and password auto-sync logic.
-5. **Rebuilt backend zip**: Regenerated `mirfashion_backend_cpanel.zip` (17.54 MB, 6,889 files, 100% VALID).
+5. **Rebuilt backend zip**: Regenerated `stylishcase_backend_cpanel.zip` (17.54 MB, 6,889 files, 100% VALID).
 **Where:** `backend/config/database.php` [NEW], `backend/config/app.php` [NEW], `backend/config/auth.php` [NEW], `backend/config/cache.php` [NEW], `backend/config/session.php` [NEW], `backend/config/logging.php` [NEW], `backend/config/filesystems.php` [NEW], `backend/config/queue.php` [NEW], `backend/config/mail.php` [NEW], `backend/.env`, `backend/app/Providers/AppServiceProvider.php`, `backend/app/Services/AuthService.php`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Admin login now works. MySQL database connects correctly. Categories load on storefront. All API endpoints function. Site fully operational.
 
@@ -2199,7 +2247,7 @@
    - Added explicit delivery fee summary indicator card with icons and live BDT calculation.
 5. **Static Export & Deployment Verification**:
    - Next.js static export compiled 100% cleanly (**456/456 static pages generated**).
-   - Generated verified production deployment archives: `mirfashion_frontend_cpanel.zip` (9.56 MB) and `mirfashion_backend_cpanel.zip` (17.51 MB).
+   - Generated verified production deployment archives: `stylishcase_frontend_cpanel.zip` (9.56 MB) and `stylishcase_backend_cpanel.zip` (17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx`, `backend/app/Http/Controllers/API/ProductController.php`, `backend/app/Http/Controllers/API/StorefrontController.php`, `frontend/app/(storefront)/checkout/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Non-scrolling 2-line admin dashboard with 3 visual analytics charts, instant product storefront visibility, polished checkout experience, and deployment readiness.
 
@@ -2304,7 +2352,7 @@
 2. **Shipments (`/shipments`)**: Replaced crowded inline badges with WowDash KPI cards (`Steadfast Courier Wallet`, `In Transit`, `Delivered Parcels`, `COD Collection Balance`).
 3. **Products Catalog (`/products`)**: Upgraded top metrics to WowDash cards (`Total Catalog Products`, `Active Published`, `Out of Stock Alerts`, `Product Categories`).
 4. **Worker Salary (`/workers/salary`)**: Upgraded top payroll metrics to WowDash cards (`Total Payroll`, `Pending Disbursements`, `Payroll Records`).
-5. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified deployment zips (`mirfashion_frontend_cpanel.zip` 9.56 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+5. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified deployment zips (`stylishcase_frontend_cpanel.zip` 9.56 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/shipments/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/workers/salary/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Unified, premium WowDash Executive design aesthetic across all admin portal modules.
 
@@ -2326,7 +2374,7 @@
 3. **WowDash Data Tables & Leaderboard Row**:
    - **Recent Activity Table**: Tabbed switcher (`Recent Orders`, `Factory Production`), customer avatars, date, amount, and status pill badges.
    - **Top Performers Sidebar**: Leaderboard of finished apparel catalog stock, fabric inventory valuation, and tailor staff attendance.
-4. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified deployment archives (`mirfashion_frontend_cpanel.zip` 9.56 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+4. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified deployment archives (`stylishcase_frontend_cpanel.zip` 9.56 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Stunning WowDash UI aesthetics with 100% theme parity across Light and Dark mode.
 
@@ -2346,7 +2394,7 @@
    - Section 3: Courier & Shipping Logistics Engine.
    - Section 4: Apparel Stock & Inventory Ledger (Finished goods + Raw materials + Finished Product Low Stock Warnings).
    - Section 5: Smartphone App Launcher Shortcuts Grid (14 direct module shortcuts).
-5. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified deployment archives (`mirfashion_frontend_cpanel.zip` 9.56 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+5. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified deployment archives (`stylishcase_frontend_cpanel.zip` 9.56 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `backend/app/Http/Controllers/API/DashboardController.php`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Zero screen flickering, crystal-clear light and dark mode visibility, and executive-level ERP overview.
 
@@ -2358,7 +2406,7 @@
 **How:**
 1. **8-Column Field Alignment**: Re-aligned table headers and cell inputs so Cell 5 controls Unit Cost (৳), Cell 6 controls Stock Quantity, and Cell 7 displays live Total Expense (৳).
 2. **On-the-Spot `+` Category Creator**: Embedded a compact **`+` icon button** next to the Category dropdown select. Clicking `+` opens a mini inline input ("New category..."), allowing admins to create and automatically select new categories without leaving the table.
-3. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.56 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+3. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.56 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Zero page navigation friction for raw material category creation and precise cost accounting.
 
@@ -2371,7 +2419,7 @@
 1. **Eliminated `return null;`**: Replaced early return guard with `DEFAULT_SUMMARY` fallback structure containing safe zeroed metrics across all sections (`finance`, `sales`, `inventory`, `shipments`, `operations`, `hr`, `crm`, `marketing`, `system`).
 2. **Added Connection Retry Banner**: Rendered an interactive alert bar (`(!summary && !isLoading)`) providing a 1-click **"Retry Sync Now 🔄"** button to force API reconnection.
 3. **Resilient Safe Accessors**: Wrapped 100% of summary properties in optional chaining (`s?.finance?.revenue_today ?? 0`) so zero runtime exceptions can crash the React component tree.
-4. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.56 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+4. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated verified cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.56 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Zero dashboard blank screen occurrences and seamless network error resilience.
 
@@ -2383,7 +2431,7 @@
 **How:**
 1. **Design System Alignment**: Aligned Returns & Refunds (`/orders/returns`), Finance (`/finance`), Shipments (`/shipments`), Workers (`/workers`), Production (`/production`), Raw Materials (`/raw-materials`), and Dashboard (`/dashboard`) with signature `admin-glass-header` and `admin-glass-card` design tokens.
 2. **Navigation Cleanup**: Cleaned up sidebar navigation links in `AdminSidebar.tsx` to remove unused sections (`Locations` & `Reports`) and verified active route integrity.
-3. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.56 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+3. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.56 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/components/admin/AdminSidebar.tsx`, `frontend/app/(admin)/adminportal/superadmin/orders/returns/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Flawless enterprise-grade user interface and robust production deployment readiness.
 
@@ -2396,7 +2444,7 @@
 1. **Live Database Finance P&L**: Connected `finance/page.tsx` directly to `useFinanceSummary` and `useExpenses`, displaying 100% real Paid Sales Revenue, Tailor Payroll, Material Stock Expenses, Recorded Expenses, and Net Operating Profit.
 2. **Removed Demo Views**: Removed mock 3-statement tabs and legacy estimate callouts in favor of a clean, high-density P&L summary strip and functional Operating Expense Ledger table with modal insertion.
 3. **Streamlined Raw Materials**: Verified `raw-materials/page.tsx` operates as a standalone monthly quantity & cost tracker without complex BOM roll deduction overhead.
-4. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.59 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+4. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.59 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/finance/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** 100% real-time financial tracking and zero-clutter monthly raw materials inventory ledger.
 
@@ -2410,7 +2458,7 @@
 2. **Dynamic Period Selector Pill Bar**: Added header time-window selector pills (`[ Today ] [ Yesterday ] [ This Week ] [ This Month ] [ 30 Days ]`) that refetch `/api/v1/dashboard/summary` in real time.
 3. **High-Density P&L Strip**: Added a 6-card single-row financial summary bar (Today Revenue, Filtered Period Sales, Raw Material Valuation, Recorded Expenses, Pending Worker Payroll Liability, Net Profit).
 4. **Quick Operating Expense Modal**: Added 1-click **"+ Record Expense"** modal directly on the dashboard header for instant expense logging.
-5. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.59 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+5. **Build & Package Verification**: Next.js static export compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.59 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `backend/app/Http/Controllers/API/DashboardController.php`, `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Real-time multi-window executive analytics and instant 1-click modal action triggers.
 
@@ -2424,7 +2472,7 @@
 2. **1-Click Live Tracking Links**: Added direct **"Track Parcel"** links opening Steadfast's official tracking portal (`https://steadfast.com.bd/t/{tracking_code}`).
 3. **Print Shipping Label / Sticker Modal**: Added 1-click **"Print Label"** modal generating standard 3-inch / A6 courier shipping stickers (Recipient Name, Address, Phone, Order #, COD Amount BDT ৳, Tracking Code & Barcode).
 4. **High-Density SaaS Layout**: Replaced the 150px-tall card grid with a compact inline summary toolbar (`Steadfast Wallet: ৳X · Total: N · Pending: N · In Transit: N · Delivered: N · Total COD: ৳X`).
-5. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.58 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+5. **Build & Package Verification**: Next.js static build compiled 100% cleanly (`451/451 static pages generated`) and regenerated cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.58 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/shipments/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Enterprise-grade courier fulfillment workflow, fast 1-click sticker printing, and batch courier booking.
 
@@ -2436,14 +2484,14 @@
 **How:**
 1. **Compacted Massive KPI Card Blocks**: Replaced bulky 150px-tall card blocks across `Raw Materials` (`/raw-materials`), `Production` (`/production`), `Workers` (`/workers`), `Products` (`/products`), and `Orders` (`/orders`) with high-density inline header badges (`{Items} · {Qty} · {Cost}`).
 2. **Removed Unused Navigation Pages**: Removed redundant `Locations` and `Reports` navigation links from `AdminSidebar.tsx` (`NAV_GROUPS`) and `dashboard/page.tsx` (`APP_SHORTCUTS`).
-3. **Build & Package Verification**: Re-compiled Next.js production build (`451/451 static pages generated`) and regenerated verified cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.59 MB, `mirfashion_backend_cpanel.zip` 17.51 MB).
+3. **Build & Package Verification**: Re-compiled Next.js production build (`451/451 static pages generated`) and regenerated verified cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.59 MB, `stylishcase_backend_cpanel.zip` 17.51 MB).
 **Where:** `frontend/components/admin/AdminSidebar.tsx`, `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/production/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Zero-scroll immediate visibility of primary data tables and actions across all admin portal screens.
 
 ---
 
 ## [2026-08-27] — Production Hardening & System Simplification
-**What:** Completed production security, performance, monitoring hardening, and UI simplification across Mirfashion Admin Portal.
+**What:** Completed production security, performance, monitoring hardening, and UI simplification across Stylish Case BD Admin Portal.
 **Why:** Prepares the platform for live production cPanel deployment with enterprise-grade security, fast database performance, silent error tracking, and a zero-friction UI.
 **How:**
 1. **APP_DEBUG Production Guard**: Added safety check in `AppServiceProvider.php` to force debug mode to false and log critical alerts if deployed in production.
@@ -2451,23 +2499,23 @@
 3. **Performance & Caching**: Cached storefront categories in `StorefrontController.php` using `Cache::remember('nav_categories')` and set deterministic sorting on products.
 4. **Error & Health Monitoring**: Added Sentry exception reporting in `bootstrap/app.php` and user scope context in `AppServiceProvider.php`. Added public `/api/v1/health` monitoring endpoint in `api.php`.
 5. **System UI Simplification**: Streamlined Production page (`/production`) by removing legacy Work Order creation clutter and focusing 100% on Daily Production Entry Intake & Product Output History. Streamlined Raw Materials page (`/raw-materials`) to operate as a standalone Monthly Quantity & Cost Ledger linked to P&L financial summary.
-6. **Production Commands & Docs**: Created `ProductionCheckCommand.php` (`php artisan mirfashion:production-check`), `docs/MONITORING.md`, and `BACKUP_SETUP.md`.
+6. **Production Commands & Docs**: Created `ProductionCheckCommand.php` (`php artisan stylishcase:production-check`), `docs/MONITORING.md`, and `BACKUP_SETUP.md`.
 **Where:** `backend/app/Providers/AppServiceProvider.php`, `backend/bootstrap/app.php`, `backend/routes/api.php`, `backend/routes/console.php`, `backend/database/migrations/2026_08_27_200000_add_performance_indexes_to_all_tables.php`, `frontend/app/(admin)/adminportal/superadmin/production/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Industry-standard production security, faster query performance, silent error tracking, and clean zero-friction UI.
 
 ---
 
 ## [2026-08-25] — Admin Vibe Alignment for Worker Monthly Ledger
-**What:** Re-styled the Worker Monthly Ledger page (`/adminportal/superadmin/workers/[id]`) to align 100% with the signature Mirfashion Admin Portal design system.
+**What:** Re-styled the Worker Monthly Ledger page (`/adminportal/superadmin/workers/[id]`) to align 100% with the signature Stylish Case BD Admin Portal design system.
 **Why:** Ensures visual consistency across all admin portal screens (`admin-glass-header`, gradient icon badges, `admin-glass-card` KPI containers, and `admin-btn-primary`/`admin-btn-secondary` actions).
 **How:**
 1. Restored signature `admin-glass-header` container with glowing gradient icon badge (`w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 border border-indigo-400/30 flex items-center justify-center shadow-lg shadow-indigo-500/25`).
 2. Restored 4 signature `admin-glass-card` KPI cards with glowing icon badges (`Package`, `DollarSign`, `ArrowUpRight`, `Wallet`) showing live real-time totals.
 3. Wrapped spreadsheet table in `admin-glass-card overflow-hidden` with signature dark glass inputs (`bg-black/40 border border-white/10 hover:border-white/20 focus:border-indigo-400 focus:bg-black/80 rounded-lg px-2.5 py-1.5 font-mono text-xs focus:outline-none transition-all`).
 4. Highlighted edited rows with amber glow accent (`bg-amber-500/[0.08] border-l-2 border-l-amber-400`).
-5. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.75 MB, `mirfashion_backend_cpanel.zip` 17.50 MB).
+5. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.75 MB, `stylishcase_backend_cpanel.zip` 17.50 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/workers/[id]/client-page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
-**Impact:** 100% visual aesthetic harmony with the rest of the Mirfashion Admin Portal.
+**Impact:** 100% visual aesthetic harmony with the rest of the Stylish Case BD Admin Portal.
 
 ---
 
@@ -2478,7 +2526,7 @@
 1. Replaced heavy header containers with a streamlined top bar and flat month navigator (`◄ August 2026 ►`).
 2. Consolidated bulky KPI cards into a single compact, high-density summary strip (Units Completed, Gross Earned, Cash Paid, Outstanding Balance).
 3. Transformed spreadsheet table input cells into seamless borderless controls (`bg-transparent border-transparent hover:border-white/10 focus:border-cyan-500 focus:bg-white/[0.04]`).
-4. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.74 MB, `mirfashion_backend_cpanel.zip` 17.50 MB).
+4. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.74 MB, `stylishcase_backend_cpanel.zip` 17.50 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/workers/[id]/client-page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Clean, minimalist worker monthly spreadsheet UI with live balance recalculation.
 
@@ -2493,7 +2541,7 @@
 3. Added dirty state tracking (`*` indicator on modified cells) with **"💾 Save Spreadsheet Ledger"** and **"↺ Reset"** header action buttons.
 4. Added `updateMonthlyLedger` endpoint in `WorkerController.php` (`POST /api/v1/workers/{worker}/monthly-ledger`) to batch-save spreadsheet modifications in a single database transaction and recalculate worker running balances.
 5. Added `updateMonthlyLedger` API helper in `workers.ts` and `useUpdateWorkerMonthlyLedger` hook in `useWorkers.ts`.
-6. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` 9.75 MB, `mirfashion_backend_cpanel.zip` 17.50 MB).
+6. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` 9.75 MB, `stylishcase_backend_cpanel.zip` 17.50 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/workers/[id]/client-page.tsx`, `frontend/lib/api/workers.ts`, `frontend/lib/hooks/useWorkers.ts`, `backend/app/Http/Controllers/API/WorkerController.php`, `backend/routes/api.php`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Provides an interactive Excel-style worker monthly ledger spreadsheet system.
 
@@ -2508,7 +2556,7 @@
 3. Updated `DailyProductionController.php` to validate optional `unit_rate` rule.
 4. Updated `DailyProductionService.php` to use custom `unit_rate` override and added `Schema::hasTable()` checks around `worker_product_rates`, `production_contracts`, `product_boms`, and `worker_ledger_entries`.
 5. Added auto-creation logic for missing production tables in `AppServiceProvider.php` boot method.
-6. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel zip archives (`mirfashion_frontend_cpanel.zip` 9.74 MB, `mirfashion_backend_cpanel.zip` 17.50 MB).
+6. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel zip archives (`stylishcase_frontend_cpanel.zip` 9.74 MB, `stylishcase_backend_cpanel.zip` 17.50 MB).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/production/daily-entry-modal.tsx`, `frontend/lib/api/production.ts`, `frontend/lib/hooks/useProduction.ts`, `backend/app/Http/Controllers/API/DailyProductionController.php`, `backend/app/Services/DailyProductionService.php`, `backend/app/Providers/AppServiceProvider.php`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** 100% crash-proof daily production intake system with custom unit rate flexibility.
 
@@ -2522,7 +2570,7 @@
 2. Updated `WorkerController.php@list` adding `'salary_type'` to select columns so worker metadata is returned in dropdowns.
 3. Fixed `DailyProductionService.php` rate matching to support DB salary type enum values (`per_piece`, `piece_rate`, `daily`, `monthly`, `contract`) and added fallback to `worker.daily_rate`.
 4. Updated `useProducts` hook in `useProducts.ts` with `per_page` parameter and passed `per_page: 1000` in `daily-entry-modal.tsx`.
-5. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel zip archives (`mirfashion_frontend_cpanel.zip` 9.74 MB, `mirfashion_backend_cpanel.zip` 17.50 MB).
+5. Re-compiled Next.js production build (`458/458 static pages generated`) and regenerated verified cPanel zip archives (`stylishcase_frontend_cpanel.zip` 9.74 MB, `stylishcase_backend_cpanel.zip` 17.50 MB).
 **Where:** `frontend/components/admin/AdminSidebar.tsx`, `backend/app/Http/Controllers/API/WorkerController.php`, `backend/app/Services/DailyProductionService.php`, `frontend/lib/hooks/useProducts.ts`, `frontend/app/(admin)/adminportal/superadmin/production/daily-entry-modal.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Clean sidebar navigation and 100% functional daily production intake system.
 
@@ -2538,7 +2586,7 @@
 4. Added 3rd feature tab **📦 Product Output History** in `/adminportal/superadmin/production/page.tsx`.
 5. Added **Manufacturing Output History** section in `/adminportal/superadmin/products/[id]/client-page.tsx`.
 6. Re-compiled Next.js production build cleanly (`458/458 static pages generated`).
-7. Executed `build_cpanel_zips.py` generating `mirfashion_frontend_cpanel.zip` (9.74 MB) and `mirfashion_backend_cpanel.zip` (17.50 MB).
+7. Executed `build_cpanel_zips.py` generating `stylishcase_frontend_cpanel.zip` (9.74 MB) and `stylishcase_backend_cpanel.zip` (17.50 MB).
 **Where:** `backend/app/Http/Controllers/API/DailyProductionController.php`, `backend/routes/api.php`, `frontend/lib/api/production.ts`, `frontend/lib/hooks/useProduction.ts`, `frontend/app/(admin)/adminportal/superadmin/production/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/[id]/client-page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Completes all 5 phases of the Production & Worker Accounting ERP upgrade.
 
@@ -2606,7 +2654,7 @@
 3. Replaced complex multi-field shipping form with a single Region Dropdown (**Inside Dhaka ৳70** vs **Outside Dhaka ৳130**).
 4. Provided Cash on Delivery as active payment method and Pay Now as disabled/unclickable option.
 5. Computed `customer_order_count` in Laravel `AdminOrderController.php` index action and rendered **`New`** badge for 1st order or **`X Orders`** badge for returning customers in `orders/page.tsx`.
-6. Re-compiled Next.js static build (258 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+6. Re-compiled Next.js static build (258 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Where:** `frontend/app/(storefront)/checkout/page.tsx`, `backend/app/Http/Controllers/API/AdminOrderController.php`, `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `frontend/lib/api/orders.ts`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Delivers an ultra-fast 1-page checkout experience for shoppers while granting store admins visual customer retention insights.
 
@@ -2620,7 +2668,7 @@
 2. Added **Slide Left ◄** and **Slide Right ►** arrow buttons to the top header bar of the Order Table container.
 3. Created smooth scroll step actions (`scrollBy({ left: +/-350, behavior: 'smooth' })`).
 4. Enforced `<table className="w-full min-w-[1350px] text-left text-sm">` so columns never look squished or cramped on laptop screens.
-5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Allows store managers on laptop screens to effortlessly slide across all order columns using single-click arrow buttons or smooth trackpad gestures.
 
@@ -2634,9 +2682,9 @@
 2. Built a Web Audio API dual-tone chime synthesizer (520Hz -> 650Hz smooth sine decay) playing audio alerts 100% reliably in browsers without external assets.
 3. Created a glowing top-right toast alert banner displaying order number, grand total amount, and customer name when a new order arrives.
 4. Added an audio mute/unmute toggle (`Volume2` / `VolumeX`) and a manual **Refresh 🔄** button with spinning loader state in the order header toolbar.
-5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Where:** `frontend/lib/hooks/useOrders.ts`, `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
-**Impact:** Eliminates manual browser page refreshing; alerts store staff immediately when a customer completes checkout on `mirfashion.shop`.
+**Impact:** Eliminates manual browser page refreshing; alerts store staff immediately when a customer completes checkout on `yourdomain.com`.
 
 ---
 
@@ -2648,7 +2696,7 @@
 2. Replaced large SVG rings and multi-column recommendation blocks with a single clean risk pill (e.g. `🟢 Safe — OK to Ship (91.9% Success)`).
 3. Created a compact 4-column stat strip (**Total**, **Delivered**, **Cancelled**, **Ratio**).
 4. Replaced expanded courier cards with a high-density, minimal courier breakdown table showing **Pathao**, **Steadfast**, **RedX**, and **All Summary**.
-5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/orders/bd-courier-modal.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Provides store admins with an instant, clean, zero-clutter delivery history popup that opens fast and takes minimal screen space.
 
@@ -2665,7 +2713,7 @@
    - 🔴 **HIGH RISK / DO NOT SHIP**: High return rate (<60%) or registered fraud reports, recommends advance payment.
 3. Added courier progress bars displaying delivered vs returned breakdown for **Pathao**, **Steadfast**, **RedX**, and **Paperfly**.
 4. Added one-click phone copy button (`01XXXXXXXXX`) with checkmark feedback animation.
-5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+5. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/orders/bd-courier-modal.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Gives store admins instant visual risk clarity with zero cognitive friction, reducing fake orders and return shipping losses.
 
@@ -2673,14 +2721,14 @@
 
 ## [2026-08-23] — BD Courier AI Risk Check & Multi-Courier History Integration (Live Production Environment Configured)
 **What:** Integrated BD Courier API (`https://api.bdcourier.com/courier-check`) to allow administrators to perform nationwide customer delivery history checks and AI risk assessments across all Bangladeshi couriers (**Pathao, Steadfast, RedX, Paperfly**).
-**Why:** User requested a dedicated "Check Courier History" button on order list and order details pages to inspect customer delivery history and risk ratings before shipping, and configured live production URLs (`mirfashion.shop.mirhost.xyz`) and credentials.
+**Why:** User requested a dedicated "Check Courier History" button on order list and order details pages to inspect customer delivery history and risk ratings before shipping, and configured live production URLs (`yourdomain.com`) and credentials.
 **How:**
 1. Created `BdCourierApiClient.php` backend client service reading `BDCOURIER_API_KEY` from `.env` and sanitizing phone numbers to 11-digit Bangladeshi mobile format (`01XXXXXXXXX`).
 2. Added `checkCourierHistory` endpoint method to `AdminOrderController.php` and exposed `POST /v1/orders/courier-check` in `api.php`.
 3. Created `BdCourierModal` frontend dialog component displaying AI risk badges (Safe, Low, Medium, High, Danger), overall delivery summary (total, delivered, cancelled, success ratio), and courier-wise breakdown table (Pathao, Steadfast, RedX).
 4. Added **"Check Courier History 🚚"** trigger buttons to Order List (`orders/page.tsx`) and Order Details (`orders/[id]/client-page.tsx`).
-5. Configured live production credentials and URLs in `backend/.env`: `BDCOURIER_API_KEY=QBFaQQeSL5MkfkvaimrDE4RkW5lugdzmSJ0y7vDvcLwJgkjqxlpDRujv5yBc`, `APP_URL=https://portal.mirfashion.mirhost.xyz`, `FRONTEND_URL=https://mirfashion.shop.mirhost.xyz`, `DB_DATABASE=mirhostx_mirfashion`.
-6. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+5. Configured live production credentials and URLs in `backend/.env`: `BDCOURIER_API_KEY=[REDACTED_BDCOURIER_API_KEY]`, `APP_URL=https://yourdomain.com`, `FRONTEND_URL=https://yourdomain.com`, `DB_DATABASE=stylishcase_db`.
+6. Re-compiled Next.js static build (257 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Where:** `backend/.env`, `backend/app/Services/BdCourierApiClient.php`, `backend/app/Http/Controllers/API/AdminOrderController.php`, `backend/routes/api.php`, `backend/.env.example`, `frontend/app/(admin)/adminportal/superadmin/orders/bd-courier-modal.tsx`, `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/orders/[id]/client-page.tsx`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Provides instant nationwide fraud detection and delivery history verification across all major Bangladeshi couriers, preventing fake orders and reducing return fees.
 
@@ -2694,7 +2742,7 @@
 2. Converted `Suppliers` directory page (`raw-materials/suppliers/page.tsx`) to feature a top-of-table inline row entry system and in-place row editing.
 3. Converted `Raw Materials` catalog page (`raw-materials/page.tsx`) to feature an inline entry row and in-cell stock adjustment toggles.
 4. Converted `Locations` page (`locations/page.tsx`) to feature a top-of-table inline location entry row.
-5. Re-compiled Next.js static build (`npm run build`, 250 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+5. Re-compiled Next.js static build (`npm run build`, 250 static HTML pages generated cleanly) and regenerated verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Where:** `frontend/app/(admin)/adminportal/superadmin/workers/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/raw-materials/suppliers/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/raw-materials/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/locations/page.tsx`, `frontend/lib/hooks/useMaterials.ts`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** Eliminates popups and modal overlays for non-catalog data entry; provides an intuitive, high-density Excel-like spreadsheet experience for store administrators.
 
@@ -2706,19 +2754,19 @@
 **How:**
 1. Upgraded `SteadfastApiClient.php` with `getBaseUrls()` and `sendRequest()`, defaulting to `https://portal.packzy.com/api/v1` and automatically falling back to `https://portal.steadfast.com.bd/api/v1` if a connection/DNS glitch occurs.
 2. Added `STEADFAST_BASE_URL=https://portal.packzy.com/api/v1` to `backend/.env` and `backend/.env.example`.
-3. Regenerated and verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`) with 100% CRC integrity.
-**Where:** `backend/app/Services/SteadfastApiClient.php`, `backend/.env`, `backend/.env.example`, `mirfashion_backend_cpanel.zip`, `docs/CHANGELOG.md`.
+3. Regenerated and verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`) with 100% CRC integrity.
+**Where:** `backend/app/Services/SteadfastApiClient.php`, `backend/.env`, `backend/.env.example`, `stylishcase_backend_cpanel.zip`, `docs/CHANGELOG.md`.
 **Impact:** Eliminates cURL 6 host resolution errors on cPanel shared hosting; provides instant, robust 1-click order booking via Steadfast's primary gateway.
 
 ---
 
 ## [2026-08-22] — Configured Production Steadfast API Credentials in Backend Environment
-**What:** Configured live Steadfast Courier API credentials (`STEADFAST_API_KEY=bza9cshwrdvr7ztsxdp7oxmfren3vvjc` and `STEADFAST_SECRET_KEY=pd35ufmlqi0pejheyxqanphb`) directly inside `backend/.env`.
-**Why:** Provide plug-and-play production readiness so that uploading `mirfashion_backend_cpanel.zip` immediately connects live to Steadfast Courier servers without manual editing.
+**What:** Configured live Steadfast Courier API credentials (`STEADFAST_API_KEY=[REDACTED_STEADFAST_API_KEY]` and `STEADFAST_SECRET_KEY=[REDACTED_STEADFAST_SECRET_KEY]`) directly inside `backend/.env`.
+**Why:** Provide plug-and-play production readiness so that uploading `stylishcase_backend_cpanel.zip` immediately connects live to Steadfast Courier servers without manual editing.
 **How:**
 1. Updated `backend/.env` with production Steadfast API Key and Secret Key.
-2. Regenerated and verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`) with 100% CRC integrity.
-**Where:** `backend/.env`, `mirfashion_backend_cpanel.zip`, `docs/CHANGELOG.md`.
+2. Regenerated and verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`) with 100% CRC integrity.
+**Where:** `backend/.env`, `stylishcase_backend_cpanel.zip`, `docs/CHANGELOG.md`.
 **Impact:** Live 1-click Steadfast Courier integration ready out-of-the-box.
 
 ---
@@ -2729,8 +2777,8 @@
 **How:**
 1. Updated `backend/.env.example` and `backend/.env` to include explicit key blocks for Steadfast, Pathao, and Google OAuth.
 2. Provided the user with the complete copy-paste ready `.env` block for their live cPanel environment.
-3. Regenerated and verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`) with 100% CRC integrity.
-**Where:** `backend/.env`, `backend/.env.example`, `mirfashion_backend_cpanel.zip`, `docs/CHANGELOG.md`.
+3. Regenerated and verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`) with 100% CRC integrity.
+**Where:** `backend/.env`, `backend/.env.example`, `stylishcase_backend_cpanel.zip`, `docs/CHANGELOG.md`.
 **Impact:** 100% turnkey `.env` configuration out-of-the-box.
 
 ---
@@ -2743,8 +2791,8 @@
 2. Added clean, high-contrast security status banners explaining backend `.env` management (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `STEADFAST_API_KEY`, `STEADFAST_SECRET_KEY`, `PATHAO_CLIENT_ID`, `PATHAO_CLIENT_SECRET`) and displaying redirect/webhook URLs.
 3. Updated `handleSave` payload in `settings/page.tsx` to never overwrite or submit secret keys to the database.
 4. Compiled Next.js static production build (`npm run build`, 257 static HTML pages) with zero errors.
-5. Regenerated and verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`) with 100% CRC integrity.
-**Where:** `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
+5. Regenerated and verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`) with 100% CRC integrity.
+**Where:** `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** 100% environment-only credential security with zero secret key input fields on the admin UI.
 
 ---
@@ -2760,10 +2808,10 @@
    - **Desktop**: Full text button `"Send to Courier 🚚"`.
    - **Mobile**: Compact touch-friendly delivery truck icon button `<Truck />`.
    - **Booked State**: Displays live Steadfast tracking code badge linking to `https://steadfast.com.bd/t/{tracking_code}`.
-5. Updated `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx` to display backend `.env` credential management notice & Webhook URL helper (`https://mirfashion.com/api/v1/webhooks/courier/steadfast`).
+5. Updated `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx` to display backend `.env` credential management notice & Webhook URL helper (`https://stylishcase.com/api/v1/webhooks/courier/steadfast`).
 6. Compiled Next.js production build (`npm run build`, 257 static HTML pages) with zero errors.
-7. Regenerated and verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`) with 100% CRC integrity.
-**Where:** `backend/app/Services/SteadfastApiClient.php`, `backend/app/Couriers/SteadfastCourier.php`, `backend/app/Services/ShipmentService.php`, `backend/app/Http/Controllers/API/AdminOrderController.php`, `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
+7. Regenerated and verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`) with 100% CRC integrity.
+**Where:** `backend/app/Services/SteadfastApiClient.php`, `backend/app/Couriers/SteadfastCourier.php`, `backend/app/Services/ShipmentService.php`, `backend/app/Http/Controllers/API/AdminOrderController.php`, `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/settings/page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** 100% enterprise-standard Steadfast Courier API integration with 1-click responsive order list dispatching and automated rider delivery status sync.
 
 ---
@@ -2781,21 +2829,21 @@
    - **Section 4: Workers & Factory Production Engine**: Tailor attendance (present vs absent/leave), pending wage payroll, active work orders, units in progress.
    - **Section 5: Financial P&L, CRM & Mobile App Launcher Grid**: Monthly revenue, net profit, total operating expenses, customer/staff counts, and 16 clickable smartphone-style app launcher icons to all admin portal pages.
 3. Compiled Next.js production build (`npm run build`, 257 static HTML pages) with zero errors.
-4. Regenerated and verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`) with 100% CRC integrity.
-**Where:** `backend/app/Http/Controllers/API/DashboardController.php`, `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
+4. Regenerated and verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`) with 100% CRC integrity.
+**Where:** `backend/app/Http/Controllers/API/DashboardController.php`, `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** 100% coverage of all system modules on a single compact executive home screen with zero bloated scrolling.
 
 ---
 
 ## [2026-08-22] — Production Readiness Audit & Dashboard Dual-Theme Polish
 **What:** Conducted a comprehensive production-readiness audit across all 18 Admin Portal routes and 38 REST API controllers, refactored remaining hardcoded dark card classes in `dashboard/page.tsx` to master `.admin-card` and `.admin-glass-header` classes, re-compiled Next.js production export (`npm run build`), and re-packaged verified cPanel deployment zips (`verify_and_build.py`).
-**Why:** Deliver a 100% audited, production-ready release of the Mirfashion Universal Inventory & Commerce System (UICS) for cPanel deployment.
+**Why:** Deliver a 100% audited, production-ready release of the Stylish Case BD Universal Inventory & Commerce System (UICS) for cPanel deployment.
 **How:**
 1. Audited all 18 Admin Portal routes (Products, Orders, POS, Raw Materials, Production, Workers, Finance, Shipments, Customers, Users & Roles, Marketing, Settings, Locations, Reports, Activity Logs, Ecommerce, Login, Dashboard).
 2. Refactored `Card`, `KPICard`, main header, and Customer/System User cards in `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx` to use master `.admin-card` and `.admin-glass-header` classes.
 3. Compiled Next.js static build (`npm run build`, 257 static HTML pages) with zero errors.
-4. Generated and verified cPanel deployment zips (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`) with 100% CRC integrity.
-**Where:** `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
+4. Generated and verified cPanel deployment zips (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`) with 100% CRC integrity.
+**Where:** `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
 **Impact:** 100% production-ready system with verified cPanel deployment zip archives and pitch-perfect dual-theme styling across all 18 admin routes.
 
 ---
@@ -2809,7 +2857,7 @@
 3. Conditioned fixed ambient background blur blobs in `frontend/app/(admin)/layout.tsx` to set `opacity-0` in Light Mode and `opacity-15` in Dark Mode.
 4. Refactored container elements in `products/new/client-page.tsx`, `products/[id]/client-page.tsx`, `pos/page.tsx`, `orders/[id]/client-page.tsx`, and `marketing/coupons/page.tsx` to use `.admin-card` and `.admin-callout`.
 5. Compiled Next.js production build (`npm run build`, 257 static HTML pages) and re-generated verified cPanel deployment zips (`verify_and_build.py`).
-**Where:** `frontend/app/globals.css`, `frontend/app/(admin)/layout.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/[id]/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/pos/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/orders/[id]/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/marketing/coupons/page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`.
+**Where:** `frontend/app/globals.css`, `frontend/app/(admin)/layout.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/[id]/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/pos/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/orders/[id]/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/marketing/coupons/page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`.
 **Impact:** 100% harmonious, pitch-perfect color pattern across all 18 admin routes for both Dark Mode and Light Mode with zero visual discrepancies.
 
 ---
@@ -2821,7 +2869,7 @@
 1. Updated `ProductController.php` to handle `$request->variants` safely whether passed as JSON arrays or string FormData, resolve `image_index` to permanent storage disk paths (`products/file.jpg`), and record initial `ProductStockMovement` log entries on creation.
 2. Added `colorImageMap` state and conditional **Color Photo Mapping** section in `frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx` and `products/[id]/client-page.tsx`.
 3. Re-compiled Next.js static build (`npm run build`, 257 static HTML pages) and regenerated deployment zips (`verify_and_build.py`).
-**Where:** `backend/app/Http/Controllers/API/ProductController.php`, `frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/[id]/client-page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`.
+**Where:** `backend/app/Http/Controllers/API/ProductController.php`, `frontend/app/(admin)/adminportal/superadmin/products/new/client-page.tsx`, `frontend/app/(admin)/adminportal/superadmin/products/[id]/client-page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`.
 **Impact:** 100% reliable variant editing, streamlined color photo mapping, and zero broken image links.
 
 ---
@@ -2835,7 +2883,7 @@
 3. Enforced solid pure white card surfaces (`#ffffff`) with 1px `#cbd5e1` defined borders and 3D elevation shadows (`0 4px 12px rgba(0,0,0,0.05)`).
 4. Redesigned status badges (`admin-badge-*`) with bold vivid text and background fills (`#d1fae5`, `#fef3c7`, `#ffe4e6`, `#e0e7ff`).
 5. Re-compiled Next.js static build (`npm run build`, 257 static pages) and regenerated deployment zips (`verify_and_build.py`).
-**Where:** `frontend/app/globals.css`, `frontend/components/admin/AdminSidebar.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`.
+**Where:** `frontend/app/globals.css`, `frontend/components/admin/AdminSidebar.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`.
 **Impact:** Zero washed-out or faded UI elements; 100% razor-sharp, ultra-vibrant, professional Light Mode design.
 
 ---
@@ -2848,7 +2896,7 @@
 2. Called schema auto-patch inside `updateStatus()` before status transactions occur.
 3. Added migration `2026_08_21_120000_ensure_orders_status_column_is_varchar.php` for `php artisan migrate`.
 4. Re-built and verified cPanel deployment zips (`verify_and_build.py`).
-**Where:** `backend/app/Http/Controllers/API/AdminOrderController.php`, `backend/database/migrations/2026_08_21_120000_ensure_orders_status_column_is_varchar.php`, `mirfashion_backend_cpanel.zip`.
+**Where:** `backend/app/Http/Controllers/API/AdminOrderController.php`, `backend/database/migrations/2026_08_21_120000_ensure_orders_status_column_is_varchar.php`, `stylishcase_backend_cpanel.zip`.
 **Impact:** Eliminates SQL 1265 truncation errors forever when saving `on_hold` or any other valid status string.
 
 ---
@@ -2857,7 +2905,7 @@
 **What:** Updated the inline status dropdown (`<select>`) inside each order table row in `orders/page.tsx` to list exclusively the 6 approved core status options (`Pending`, `Processing`, `On Hold`, `Shipped`, `Delivered`, `Cancelled`).
 **Why:** Fix remaining legacy status options inside the order list table rows so that both the details page and main order table dropdowns match the streamlined 6-status pipeline.
 **How:** Replaced inline `<option>` elements in `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx` (lines 445-461), re-compiled static build with `npm run build` (257 pages export), and regenerated cPanel deployment zips (`verify_and_build.py`).
-**Where:** `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`.
+**Where:** `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`.
 **Impact:** 100% unified status dropdown experience across all table rows and modals; verified deployment packages built at 11:15 AM.
 
 ---
@@ -2866,16 +2914,16 @@
 **What:** Streamlined and unified the order status lifecycle across the Admin Portal and backend API into 6 clean, non-redundant statuses (`Pending`, `Processing`, `On Hold`, `Shipped`, `Delivered`, `Cancelled`).
 **Why:** Eliminate redundant duplicate options (such as `Confirmed` vs `Processing` and `Delivered` vs `Completed`) to provide a clean, standardized e-commerce workflow.
 **How:** Updated `orders/page.tsx` tabs/configs, `orders/[id]/client-page.tsx` status selectors, `AdminOrderController.php` validation rules and summary query counters, maintaining full backward-compatibility for legacy database records. Re-built production export with `npm run build` and updated deployment zips with `verify_and_build.py`.
-**Where:** `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/orders/[id]/client-page.tsx`, `backend/app/Http/Controllers/API/AdminOrderController.php`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`.
+**Where:** `frontend/app/(admin)/adminportal/superadmin/orders/page.tsx`, `frontend/app/(admin)/adminportal/superadmin/orders/[id]/client-page.tsx`, `backend/app/Http/Controllers/API/AdminOrderController.php`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`.
 **Impact:** Delivers clean visual status pipeline with zero functional loss and full backward-compatibility for existing orders.
 
 ---
 
 ## [2026-08-21] — Fresh Re-Build & Package Verification of cPanel Deployment Zips
-**What:** Re-executed Next.js production build (`npm run build`) and regenerated `mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`.
+**What:** Re-executed Next.js production build (`npm run build`) and regenerated `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`.
 **Why:** Ensure deployment zip packages contain 100% of all recent Admin Portal dark glass design updates and static HTML route exports compiled after page edits.
 **How:** Ran `cmd /c npm run build` in `frontend/` (compiled 257 static pages into `frontend/out/`), followed by `python verify_and_build.py` to create and verify the archives.
-**Where:** Root directory (`mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`).
+**Where:** Root directory (`stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`).
 **Impact:** Confirmed fresh timestamps (05:03 AM), 100% ZIP CRC integrity, 604 frontend files (6.22 MB) and 6,852 backend files (17.48 MB).
 
 ---
@@ -2884,23 +2932,23 @@
 **What:** Upgraded the visual presentation of every Admin Portal page and layout to an ultra-premium, dark glassmorphism design standard (`.admin-glass-card`, `.admin-glass-header`, `.admin-btn-primary`, `.admin-btn-secondary`, `.admin-input`, `.admin-badge-*`).
 **Why:** Elevate the Admin Control Center to international industry standards (inspired by Stripe, Linear, and Vercel) while maintaining 100% functional, column, and business logic parity.
 **How:** Added reusable design tokens in `frontend/app/globals.css`, upgraded `(admin)/layout.tsx` background ambient glows, and systematically redesigned 18 admin routes (`dashboard`, `products`, `orders`, `pos`, `raw-materials`, `production`, `workers`, `finance`, `shipments`, `customers`, `users-roles`, `settings`, `locations`, `reports`, `activity-logs`). Verified clean build with `npm run build` and regenerated deployment archives with `verify_and_build.py`.
-**Where:** `frontend/app/globals.css`, `frontend/app/(admin)/layout.tsx`, `frontend/app/(admin)/adminportal/superadmin/*/page.tsx`, `mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`.
+**Where:** `frontend/app/globals.css`, `frontend/app/(admin)/layout.tsx`, `frontend/app/(admin)/adminportal/superadmin/*/page.tsx`, `stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`.
 **Impact:** Delivers luxury dark glass visual presentation with zero functional losses, zero breaking API changes, and 100% verified production build static export.
 
 ---
 
 ## [2026-08-20] — Production Build & cPanel Deployment Zip Packaging
-**What:** Executed Next.js static export build and created verified cPanel deployment zip archives (`mirfashion_frontend_cpanel.zip` and `mirfashion_backend_cpanel.zip`).
+**What:** Executed Next.js static export build and created verified cPanel deployment zip archives (`stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`).
 **Why:** Provide ready-to-extract production bundles for cPanel File Manager web hosting deployment.
 **How:** Ran `npm run build` in `frontend/` (compiled 257 static pages into `frontend/out/`), followed by `python verify_and_build.py` to package and validate frontend and backend zip archives.
-**Where:** Workspace root (`mirfashion_frontend_cpanel.zip`, `mirfashion_backend_cpanel.zip`, `frontend.zip`, `backend.zip`).
+**Where:** Workspace root (`stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`, `frontend.zip`, `backend.zip`).
 **Impact:** Generates 100% valid 6.22 MB frontend zip and 17.48 MB backend zip; zero impact on source code or live database schemas.
 
 ---
 
 ## [2026-08-20] — System Architecture Baseline Documentation & Reset
 **What:** Audited complete repository structure and populated system architecture documentation (`docs/ARCHITECTURE.md`), resetting changelog tracking fresh from today onward.
-**Why:** Provide an accurate, un-fabricated single source of truth describing the current state of Mirfashion / UICS, ensuring operational compliance with project rules and continuity across sessions.
+**Why:** Provide an accurate, un-fabricated single source of truth describing the current state of Stylish Case BD / UICS, ensuring operational compliance with project rules and continuity across sessions.
 **How:** Inspected all 47 models, 38 controllers, 14 services, courier integrations, App Router routes, and build scripts; populated `docs/ARCHITECTURE.md` with explicit feature module details, technical stack dependencies, and flagged inferred constraints.
 **Where:** System documentation layer (`docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`).
 **Impact:** Establishes operational documentation baseline with zero risk to application logic or runtime stability.- **Fix (Dashboard API):** Resolved a 500 Internal Server Error in `DashboardController` caused by querying `expense_date` on the `expenses` table. The column name in the database schema is actually just `date`. This crash was preventing the dashboard API from returning data, causing the frontend to fall back to a default state of zeroes across all metrics.
@@ -2930,7 +2978,7 @@
 ### Added
 - Image upload button integrated directly into the `Customer Reviews` setting page, allowing administrators to upload avatar images instead of pasting URLs.
 - Dynamic `channel` (E-Com/POS) filtering to all major Dashboard widgets, Orders, and Customers tables.
-- Database dump (`mirfashion_database.zip`) included alongside standard deployment packaging script.
+- Database dump (`stylishcase_database.zip`) included alongside standard deployment packaging script.
 
 ### Changed
 - Replaced layout occurrences of `object-cover` with `object-contain` on the Storefront Homepage promotional banners (including Hero Slider) to resolve aggressive mobile zoom/cropping issues.

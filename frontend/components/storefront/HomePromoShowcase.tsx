@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getImageUrl } from "@/lib/utils";
 
 interface PromoShowcaseProps {
-  showcaseType?: "cases" | "accessories" | "panjabi" | "wallet";
+  showcaseType?: "cases" | "accessories";
   title?: string;
   subtitle?: string;
   body?: string;
@@ -30,20 +30,20 @@ export default function HomePromoShowcase({
   rightButtonText,
   rightButtonUrl,
 }: PromoShowcaseProps) {
-  const isAccessories = showcaseType === "accessories" || showcaseType === "wallet" || 
-    (leftButtonUrl && (leftButtonUrl.includes("accessories") || leftButtonUrl.includes("wallet"))) || 
-    (title && (title.toLowerCase().includes("accessories") || title.toLowerCase().includes("wallet")));
+  const isAccessories = showcaseType === "accessories" ||
+    (leftButtonUrl && leftButtonUrl.includes("accessories")) ||
+    (title && title.toLowerCase().includes("accessories"));
 
-  const defaultTitle = isAccessories ? "EXCLUSIVE ACCESSORIES" : "STYLISH CASE";
+  const defaultTitle = isAccessories ? "EXCLUSIVE ACCESSORIES" : "STYLISH CASE BD";
   const defaultSubtitle = isAccessories ? "CRAFTED WITH PRECISION" : "WHERE STYLE MEETS ULTIMATE PROTECTION.";
   const defaultBody = isAccessories 
     ? "ELEVATE YOUR EVERYDAY ESSENTIALS WITH OUR PREMIUM CHARGERS, TEMPERED GLASS, AND PHONE ACCESSORIES." 
-    : "WE BELIEVE A PHONE CASE IS MORE THAN JUST PROTECTION—IT'S ABOUT STYLE, QUALITY, AND CONFIDENCE. THAT'S WHY WE CAREFULLY CRAFT PREMIUM COVERS FOR EVERY LATEST SMARTPHONE.";
-  const defaultTagline = isAccessories ? "CERTIFIED QUALITY. TIMELESS DURABILITY." : "YOUR STYLE. YOUR CASE. OUR COMMITMENT.";
+    : "WE BELIEVE A PHONE CASE IS MORE THAN JUST PROTECTION—IT'S ABOUT STYLE, QUALITY, AND CONFIDENCE. THAT'S WHY WE CURATE PREMIUM COVERS FOR EVERY FLAGSHIP SMARTPHONE.";
+  const defaultTagline = isAccessories ? "CERTIFIED QUALITY. TIMELESS DURABILITY." : "YOUR STYLE. OUR CASE. BUILT TO PROTECT.";
   const defaultLeftBtnText = isAccessories ? "Shop Accessories" : "Explore Cases";
-  const defaultLeftBtnUrl = isAccessories ? "/products?category=accessories" : "/products?category=iphone-case";
+  const defaultLeftBtnUrl = "/products";
   const defaultRightBtnText = isAccessories ? "BUY NOW" : "ORDER NOW";
-  const defaultRightBtnUrl = isAccessories ? "/products?category=accessories" : "/products?category=iphone-case";
+  const defaultRightBtnUrl = "/products";
   const defaultLeftImg = isAccessories ? "/brand_samsung_banner.jpg" : "/brand_hero_stylish_case.jpg";
   const defaultRightImg = isAccessories ? "/brand_case_lineup.jpg" : "/brand_case_lineup.jpg";
 

@@ -6,7 +6,7 @@ import { ChevronRight, Truck, RefreshCcw, ShieldCheck, Gem } from "lucide-react"
 const values = [
   { icon: Truck,       title: "Fast Nationwide Delivery",  desc: "We ship to every corner of Bangladesh quickly and reliably." },
   { icon: RefreshCcw,  title: "7-Day Easy Returns",        desc: "Not satisfied? Return within 7 days — no questions asked." },
-  { icon: ShieldCheck, title: "100% Genuine Quality",      desc: "Every piece is crafted with premium fabrics by skilled artisans." },
+  { icon: ShieldCheck, title: "100% Genuine Quality",      desc: "Every case and accessory is tested for drop protection, precision fit, and durability." },
   { icon: Gem,         title: "Cash on Delivery",          desc: "Pay safely when your order arrives at your door." },
 ];
 
@@ -39,11 +39,11 @@ export default function AboutPage() {
           <div>
             <p className="text-[10px] font-extrabold tracking-[0.25em] uppercase text-[#57547A] mb-3">Who We Are</p>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#050315] uppercase tracking-tight mb-5 font-serif-brand leading-tight">
-              Stylish Case
+              Stylish Case BD
             </h2>
             <div className="space-y-4 text-sm text-[#57547A] leading-relaxed">
               <p>
-                Welcome to <strong className="text-[#050315]">Stylish Case</strong> — your premier destination for high-protection, luxury smartphone covers and certified mobile accessories in Bangladesh. We believe that your phone case should not only protect your device against drops and scratches, but also make a bold style statement.
+                Welcome to <strong className="text-[#050315]">Stylish Case BD</strong> — your premier destination for high-protection, luxury smartphone covers and certified mobile accessories in Bangladesh. We believe that your phone case should not only protect your device against drops and scratches, but also make a bold style statement.
               </p>
               <p>
                 Our mission is simple: to provide flagship device owners with precision-fit cases that look stunning, feel premium, and deliver certified drop protection — from military-grade bumpers to luxury vegan leather and MagSafe magnetic kickstands.

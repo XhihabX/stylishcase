@@ -10,7 +10,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'name' => env('APP_NAME', 'Mirfashion'),
+    'name' => env('APP_NAME', 'Stylish Case BD'),
 
     /*
     |--------------------------------------------------------------------------
@@ -34,7 +34,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'url' => env('APP_URL', 'https://portal.mirfashion.mirhost.xyz'),
+    'url' => env('APP_URL', 'http://localhost'),
 
     'asset_url' => env('ASSET_URL'),
 

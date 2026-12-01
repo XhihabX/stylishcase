@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ProductCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class ProductCategoryController extends Controller
 {
@@ -23,6 +24,7 @@ class ProductCategoryController extends Controller
         ]);
 
         $cat = ProductCategory::create($data);
+        Cache::forget('nav_categories');
 
         return response()->json([
             'success' => true,
@@ -39,6 +41,7 @@ class ProductCategoryController extends Controller
         ]);
 
         $productCategory->update($data);
+        Cache::forget('nav_categories');
 
         return response()->json([
             'success' => true,
@@ -57,6 +60,7 @@ class ProductCategoryController extends Controller
         }
 
         $productCategory->delete();
+        Cache::forget('nav_categories');
         return response()->json(['success' => true, 'message' => 'Category deleted.']);
     }
 }

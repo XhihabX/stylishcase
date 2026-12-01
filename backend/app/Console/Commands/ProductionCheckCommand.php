@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\Storage;
 
 class ProductionCheckCommand extends Command
 {
-    protected $signature   = 'mirfashion:production-check';
-    protected $description = 'Verify Mirfashion backend is ready for production deployment';
+    protected $signature   = 'stylishcase:production-check';
+    protected $description = 'Verify Stylish Case BD backend is ready for production deployment';
 
     public function handle(): void
     {
-        $this->info('Mirfashion Production Readiness Check');
+        $this->info('Stylish Case BD Production Readiness Check');
         $this->line(str_repeat('─', 50));
 
         $issues = [];

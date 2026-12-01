@@ -1,4 +1,4 @@
-# Mirfashion UICS — Root .gitignore
+# Stylish Case BD (UICS) — Root .gitignore
 
 # Dependencies
 node_modules/
@@ -11,11 +11,12 @@ frontend/.env.local
 frontend/.env.production
 *.zip
 
-
-# Laravel env
+# Laravel env & local databases
 backend/.env
 backend/.env.backup
 backend/.env.production
+backend/.env.cpanel
+backend/database/*.sqlite
 backend/storage/logs/*.log
 backend/bootstrap/cache/*.php
 
@@ -29,5 +30,5 @@ backend/bootstrap/cache/*.php
 # OS
 Thumbs.db
 
-# GitHub Actions secrets — never committed
+# Secrets — never committed
 .secrets

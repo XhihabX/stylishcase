@@ -1,4 +1,4 @@
-# UPGRADE_PLAN.md — Mirfashion UICS Stabilization Plan
+# UPGRADE_PLAN.md — Stylish Case BD UICS Stabilization Plan
 > Based on the full codebase audit (2026-08-13). Goal: stop the
 > "fix one thing, break another" pattern by fixing root causes first,
 > then cleaning up, then finishing incomplete features.

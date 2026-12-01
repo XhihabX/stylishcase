@@ -74,7 +74,7 @@ return [
         'slack' => [
             'driver'   => 'slack',
             'url'      => env('LOG_SLACK_WEBHOOK_URL'),
-            'username' => env('LOG_SLACK_USERNAME', 'Mirfashion'),
+            'username' => env('LOG_SLACK_USERNAME', 'Stylish Case BD'),
             'emoji'    => env('LOG_SLACK_EMOJI', ':boom:'),
             'level'    => env('LOG_LEVEL', 'critical'),
             'replace_placeholders' => true,

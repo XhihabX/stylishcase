@@ -479,7 +479,7 @@ export default function NewProductClientPage() {
               <label className="block text-xs font-semibold text-muted-foreground mb-1">Description</label>
               <textarea
                 rows={4}
-                placeholder="Detailed garment description, craftsmanship, fabric composition, and care instructions..."
+                placeholder="Detailed mobile accessory description, material, drop protection rating, MagSafe compatibility, and supported phone models..."
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:border-cyan-500"
