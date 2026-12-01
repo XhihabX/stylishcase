@@ -55,12 +55,12 @@ export default function ContactPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F4FF]">
+    <div className="min-h-screen bg-[#F8F8F8]">
       {/* Hero */}
-      <div className="w-full bg-[#050315] relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050315] via-[#050315]/90 to-neutral-900" />
+      <div className="w-full bg-[#111111] relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/90 to-neutral-900" />
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14 lg:py-20 relative z-10 text-center">
-          <div className="flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.2em] text-[#DEDCFF]/50 uppercase mb-4">
+          <div className="flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.2em] text-[#F3F4F6]/50 uppercase mb-4">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-white">Contact</span>
@@ -68,7 +68,7 @@ export default function ContactPage() {
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-3 uppercase tracking-tight font-serif-brand">
             Contact {storeName}
           </h1>
-          <p className="text-[#DEDCFF]/70 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
+          <p className="text-[#F3F4F6]/70 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
             Have a question about your phone model compatibility, order, or mobile accessories? We&apos;re happy to help.
           </p>
         </div>
@@ -80,13 +80,13 @@ export default function ContactPage() {
           {contacts.map(({ icon: Icon, title, desc, value, href }) => {
             const content = (
               <>
-                <div className="h-12 w-12 rounded-2xl bg-[#050315] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Icon className="h-5 w-5 text-[#DEDCFF]" />
+                <div className="h-12 w-12 rounded-2xl bg-[#111111] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Icon className="h-5 w-5 text-[#F3F4F6]" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-extrabold tracking-widest uppercase text-[#57547A] mb-1">{title}</p>
-                  <p className="text-xs text-[#57547A] mb-2 leading-relaxed">{desc}</p>
-                  <p className="text-sm font-extrabold text-[#050315]">{value}</p>
+                  <p className="text-[10px] font-extrabold tracking-widest uppercase text-[#525252] mb-1">{title}</p>
+                  <p className="text-xs text-[#525252] mb-2 leading-relaxed">{desc}</p>
+                  <p className="text-sm font-extrabold text-[#111111]">{value}</p>
                 </div>
               </>
             );
@@ -96,14 +96,14 @@ export default function ContactPage() {
                 href={href}
                 target={href.startsWith("http") ? "_blank" : undefined}
                 rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
-                className="group flex items-start gap-5 p-6 bg-white rounded-3xl border border-[#C7C2F5] shadow-sm hover:shadow-md hover:border-[#050315]/20 transition-all"
+                className="group flex items-start gap-5 p-6 bg-white rounded-3xl border border-[#E5E7EB] shadow-sm hover:shadow-md hover:border-[#111111]/20 transition-all"
               >
                 {content}
               </a>
             ) : (
               <div
                 key={title}
-                className="group flex items-start gap-5 p-6 bg-white rounded-3xl border border-[#C7C2F5] shadow-sm"
+                className="group flex items-start gap-5 p-6 bg-white rounded-3xl border border-[#E5E7EB] shadow-sm"
               >
                 {content}
               </div>
@@ -113,14 +113,14 @@ export default function ContactPage() {
 
         {/* WhatsApp CTA (only shown when WhatsApp/phone is configured in Admin Settings) */}
         {cleanPhone.length >= 10 && (
-          <div className="bg-[#050315] rounded-3xl p-8 sm:p-10 text-center">
+          <div className="bg-[#111111] rounded-3xl p-8 sm:p-10 text-center">
             <div className="h-14 w-14 rounded-2xl bg-white/10 flex items-center justify-center mx-auto mb-5">
-              <MessageCircle className="h-7 w-7 text-[#DEDCFF]" />
+              <MessageCircle className="h-7 w-7 text-[#F3F4F6]" />
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white uppercase tracking-tight mb-3 font-serif-brand">
               Prefer WhatsApp?
             </h2>
-            <p className="text-[#DEDCFF]/70 text-sm mb-6 max-w-sm mx-auto">
+            <p className="text-[#F3F4F6]/70 text-sm mb-6 max-w-sm mx-auto">
               Chat with us directly on WhatsApp for the fastest response.
             </p>
             <a

@@ -1,3 +1,15 @@
+### [2026-12-01] — Final Storefront Palette Unification Across All Secondary Pages & Root CSS Tokens
+
+**What:**
+- Unified the remaining 7 secondary storefront pages (`about`, `account`, `contact`, `login`, `register`, `wishlist`, and `pages/[slug]/CmsPageClient.tsx`) from legacy lavender hexes (`#F5F4FF`, `#DEDCFF`, `#C7C2F5`, `#57547A`, `#050315`, `#302B63`, `#FF6F59`) to Stylish Case BD's clean white/neutral/black/burnt-orange (`#E66437`) and forest-green (`#1F5C35`) palette.
+- Updated storefront `:root` CSS tokens in `frontend/app/globals.css` (without touching `.admin-theme` / `.dark` overrides).
+
+**Why:** Ensure 100% consistent Stylish Case BD visual identity across every storefront route before cPanel launch.
+**How:** Replaced remaining lavender color classes and `:root` tokens, verified 0 legacy lavender hexes remain across `frontend/app/(storefront)/` and `frontend/components/storefront/`, ran clean `npm run build`, rebuilt cPanel zips, and pushed to `XhihabX/stylishcase`.
+**Impact:** Every customer-facing route now shares one cohesive, clean visual design system.
+
+---
+
 ### [2026-12-01] — Complete Expenses Report Suite, Dashboard & Finance Expense Sync, and General Ledger Cleanup Fix
 
 **What:**

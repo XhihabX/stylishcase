@@ -31,20 +31,20 @@ export default function CmsPageClient({ slug }: { slug: string }) {
   }, [page?.content]);
 
   return (
-    <div style={{ backgroundColor: "#F5F4FF", color: "#050315" }} className="min-h-screen pb-16">
+    <div style={{ backgroundColor: "#F8F8F8", color: "#111111" }} className="min-h-screen pb-16">
       {/* ── Header Banner ─────────────────────────────────────────── */}
-      <div className="w-full bg-[#050315] relative overflow-hidden">
+      <div className="w-full bg-[#111111] relative overflow-hidden">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 relative z-10 flex flex-col items-center text-center">
-          <div className="flex items-center gap-2 text-[10px] sm:text-xs font-bold tracking-[0.2em] text-[#DEDCFF]/60 uppercase mb-3">
+          <div className="flex items-center gap-2 text-[10px] sm:text-xs font-bold tracking-[0.2em] text-[#F3F4F6]/60 uppercase mb-3">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <ChevronRight className="h-3 w-3 text-[#DEDCFF]/30" />
+            <ChevronRight className="h-3 w-3 text-[#F3F4F6]/30" />
             <span className="text-white">{page?.title || slug}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif-brand font-bold text-white tracking-tight mb-2 uppercase">
             {page?.title || (slug.replace(/-/g, " "))}
           </h1>
           {page?.meta_description && (
-            <p className="text-[#DEDCFF]/70 max-w-xl text-xs sm:text-sm leading-relaxed">
+            <p className="text-[#F3F4F6]/70 max-w-xl text-xs sm:text-sm leading-relaxed">
               {page.meta_description}
             </p>
           )}
@@ -54,26 +54,26 @@ export default function CmsPageClient({ slug }: { slug: string }) {
       {/* ── Page Content Container ────────────────────────────────── */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-[#57547A]">
-            <Loader2 className="h-8 w-8 animate-spin text-[#050315] mb-3" />
+          <div className="flex flex-col items-center justify-center py-20 text-[#525252]">
+            <Loader2 className="h-8 w-8 animate-spin text-[#111111] mb-3" />
             <p className="text-xs font-bold uppercase tracking-wider">Loading Content...</p>
           </div>
         ) : isError || !page ? (
-          <div className="bg-white rounded-2xl p-10 text-center shadow-sm border border-[#C7C2F5]/60 space-y-4">
-            <FileText className="h-12 w-12 text-[#57547A]/30 mx-auto" />
-            <h3 className="text-lg font-bold text-[#050315]">Page Not Found</h3>
-            <p className="text-xs text-[#57547A]">The requested page could not be located or has been unpublished.</p>
+          <div className="bg-white rounded-2xl p-10 text-center shadow-sm border border-[#E5E7EB]/60 space-y-4">
+            <FileText className="h-12 w-12 text-[#525252]/30 mx-auto" />
+            <h3 className="text-lg font-bold text-[#111111]">Page Not Found</h3>
+            <p className="text-xs text-[#525252]">The requested page could not be located or has been unpublished.</p>
             <Link
               href="/"
-              className="inline-block px-5 py-2.5 bg-[#050315] text-[#DEDCFF] rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+              className="inline-block px-5 py-2.5 bg-[#111111] text-[#F3F4F6] rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
             >
               Return to Homepage
             </Link>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl p-6 sm:p-10 shadow-sm border border-[#C7C2F5]/60 prose max-w-none text-[#050315]">
+          <div className="bg-white rounded-2xl p-6 sm:p-10 shadow-sm border border-[#E5E7EB]/60 prose max-w-none text-[#111111]">
             <div 
-              className="cms-html-content space-y-4 text-sm sm:text-base leading-relaxed text-[#050315]"
+              className="cms-html-content space-y-4 text-sm sm:text-base leading-relaxed text-[#111111]"
               dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
             />
           </div>

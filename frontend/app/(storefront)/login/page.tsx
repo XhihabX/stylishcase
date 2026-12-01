@@ -36,30 +36,30 @@ export default function LoginPage() {
     }
   };
 
-  const fc = "w-full rounded-2xl border border-[#C7C2F5] bg-white px-5 py-4 text-sm text-[#050315] outline-none focus:ring-2 focus:ring-[#050315]/20 focus:border-[#050315] transition-all placeholder:text-[#57547A]/60";
-  const fcErr = "w-full rounded-2xl border border-red-400 bg-red-50 px-5 py-4 text-sm text-[#050315] outline-none focus:ring-2 focus:ring-red-300 transition-all placeholder:text-red-300";
+  const fc = "w-full rounded-2xl border border-[#E5E7EB] bg-white px-5 py-4 text-sm text-[#111111] outline-none focus:ring-2 focus:ring-[#111111]/20 focus:border-[#111111] transition-all placeholder:text-[#525252]/60";
+  const fcErr = "w-full rounded-2xl border border-red-400 bg-red-50 px-5 py-4 text-sm text-[#111111] outline-none focus:ring-2 focus:ring-red-300 transition-all placeholder:text-red-300";
 
   return (
-    <div className="min-h-screen bg-[#F5F4FF] flex items-center justify-center px-4 py-16">
+    <div className="min-h-screen bg-[#F8F8F8] flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md">
 
         {/* Back link */}
-        <Link href="/" className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.2em] uppercase text-[#57547A] hover:text-[#050315] transition-colors mb-10">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.2em] uppercase text-[#525252] hover:text-[#111111] transition-colors mb-10">
           <ChevronLeft className="h-3.5 w-3.5" /> Back to Shop
         </Link>
 
         {/* Card */}
-        <div className="bg-white rounded-3xl border border-[#C7C2F5] shadow-[0_4px_40px_rgba(5,3,21,0.06)] p-8 sm:p-10">
+        <div className="bg-white rounded-3xl border border-[#E5E7EB] shadow-[0_4px_40px_rgba(5,3,21,0.06)] p-8 sm:p-10">
 
           {/* Logo / Brand */}
           <div className="flex justify-center mb-8">
             <img src="/logo.png" alt="Logo" className="h-14 w-auto object-contain" onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#050315] mb-1 tracking-tight text-center uppercase font-serif-brand">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111111] mb-1 tracking-tight text-center uppercase font-serif-brand">
             Welcome Back
           </h1>
-          <p className="text-[#57547A] text-sm text-center mb-8">Sign in to your account to continue</p>
+          <p className="text-[#525252] text-sm text-center mb-8">Sign in to your account to continue</p>
 
           {error && (
             <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-600 text-sm font-medium text-center">
@@ -76,7 +76,7 @@ export default function LoginPage() {
             <div>
               <div className="relative">
                 <input {...register("password")} type={showPass ? "text" : "password"} className={`${errors.password ? fcErr : fc} pr-12`} placeholder="Password" />
-                <button type="button" onClick={() => setShowPass(s => !s)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#57547A] hover:text-[#050315] transition-colors">
+                <button type="button" onClick={() => setShowPass(s => !s)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#525252] hover:text-[#111111] transition-colors">
                   {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
@@ -86,15 +86,15 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-14 rounded-2xl flex items-center justify-center gap-3 bg-[#050315] text-[#DEDCFF] text-xs font-extrabold tracking-[0.2em] uppercase hover:bg-[#57547A] transition-all shadow-md disabled:opacity-50 mt-2"
+              className="w-full h-14 rounded-2xl flex items-center justify-center gap-3 bg-[#111111] text-[#F3F4F6] text-xs font-extrabold tracking-[0.2em] uppercase hover:bg-[#525252] transition-all shadow-md disabled:opacity-50 mt-2"
             >
               {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Log In"}
             </button>
           </form>
 
-          <p className="text-center text-[#57547A] mt-8 text-sm">
+          <p className="text-center text-[#525252] mt-8 text-sm">
             Don't have an account?{" "}
-            <Link href="/register" className="font-bold text-[#050315] hover:underline">
+            <Link href="/register" className="font-bold text-[#111111] hover:underline">
               Create one
             </Link>
           </p>
