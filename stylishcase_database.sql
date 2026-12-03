@@ -286,7 +286,7 @@ CREATE TABLE `product_stock_movements` (`id` bigint unsigned primary key AUTO_IN
 
 
 DROP TABLE IF EXISTS `customers`;
-CREATE TABLE `customers` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `user_id` bigint unsigned, `name` varchar(255) not null, `email` varchar(255), `phone` varchar(255), `notes` text, `is_blocked` tinyint(1) not null default 0, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, is_blocked TINYINT(1) DEFAULT 0, foreign key(`user_id`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `customers` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `user_id` bigint unsigned, `name` varchar(255) not null, `email` varchar(255), `phone` varchar(255), `notes` text, `is_blocked` tinyint(1) not null default 0, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, foreign key(`user_id`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `customer_addresses`;

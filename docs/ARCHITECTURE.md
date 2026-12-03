@@ -36,6 +36,7 @@
   - `public/`: Apache `.htaccess`, `/api` Laravel bridge, `/storage` media bridge, brand assets
   - `lib/api/`: `baseUrl.ts` (domain-agnostic resolver + `NEXT_PUBLIC_SITE_URL`), `adminClient.ts`, `customerClient.ts`, `client.ts`
 - `docs/`: `ARCHITECTURE.md`, `CHANGELOG.md`, `DEPLOYMENT.md`, `MONITORING.md`
+- `direction.md`: Live cPanel deployment snapshot, DNS/AutoSSL troubleshooting runbook, post-launch checklist, and multi-device handoff guide
 - `build_cpanel_zips.py`: Security-hardened packager producing `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`
 
 ## Key Feature Modules

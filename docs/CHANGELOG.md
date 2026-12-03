@@ -1,3 +1,16 @@
+### [2026-12-03] — Add Live Deployment Handoff (`direction.md`) & Fix Duplicate `is_blocked` Column in Production SQL Dump
+
+**What:**
+- Created `direction.md` at the repository root documenting the completed live cPanel deployment state (`stylishcasebd.com`, MirHostBD server `43.246.200.234`, PHP 8.2.35 + `fileinfo`, verified `/api/v1/health` & `/api/v1/storefront/config` responses), the active DNS `SERVFAIL` diagnosis blocking AutoSSL DCV with step-by-step fix options, the post-launch security checklist, and future update deployment commands (with all real passwords/secrets excluded for public-repo safety).
+- Fixed a duplicate `is_blocked` column definition in `CREATE TABLE customers` at line 289 of `stylishcase_database.sql` (which caused MySQL `ERROR 1060: Duplicate column name 'is_blocked'` during clean import).
+- Updated `docs/ARCHITECTURE.md` to reference `direction.md`.
+
+**Why:** Enable seamless multi-device continuity during the live cPanel launch and ensure `stylishcase_database.sql` imports cleanly on fresh MySQL/MariaDB servers without manual patching.
+**How:** Authored secret-free `direction.md`, removed the trailing duplicate `is_blocked TINYINT(1) DEFAULT 0` column from `stylishcase_database.sql`, updated `docs/ARCHITECTURE.md`, verified `git diff` for zero credential leaks, and pushed to `origin/main`.
+**Impact:** Zero impact on running application code; clean one-step SQL imports on future installs and instant context handoff across devices.
+
+---
+
 ### [2026-12-01] — Final Storefront Palette Unification Across All Secondary Pages & Root CSS Tokens
 
 **What:**
