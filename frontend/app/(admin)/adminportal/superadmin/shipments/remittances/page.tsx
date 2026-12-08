@@ -19,8 +19,10 @@ import {
 } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { formatCurrency } from "@/lib/utils";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 export default function AdminCourierRemittancesPage() {
+  const { toast } = useAdminFeedback();
   const [page, setPage] = useState<number>(1);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
@@ -42,10 +44,10 @@ export default function AdminCourierRemittancesPage() {
     setIsSyncing(true);
     try {
       const res = await apiClient.post("/shipments/finance/sync-remittances");
-      alert(res.data.message || "Remittance sync completed!");
+      toast.success(res.data.message || "Remittance sync completed!");
       refetch();
     } catch (e: any) {
-      alert(e.response?.data?.message || "Failed to sync remittances.");
+      toast.error(e.response?.data?.message || "Failed to sync remittances.");
     } finally {
       setIsSyncing(false);
     }

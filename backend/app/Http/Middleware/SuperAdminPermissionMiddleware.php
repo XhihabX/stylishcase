@@ -17,7 +17,18 @@ class SuperAdminPermissionMiddleware
 
         $user = $authGuard->user();
 
-        // ROOT FIX: Super Admin bypasses ALL permission checks.
+        // Reject inactive or suspended accounts even if holding an existing token
+        if (($user->status ?? 'active') !== 'active') {
+            throw UnauthorizedException::forPermissions(['active_account']);
+        }
+
+        // Reject storefront-scoped customer tokens from accessing any Admin API route
+        $currentToken = method_exists($user, 'currentAccessToken') ? $user->currentAccessToken() : null;
+        if ($currentToken && !$user->tokenCan('admin')) {
+            throw UnauthorizedException::forPermissions(['admin_token']);
+        }
+
+        // ROOT FIX: Active Super Admin bypasses ALL permission checks.
         // We check using a raw DB query to avoid any role/permission cache issues.
         $isSuperAdmin = \Illuminate\Support\Facades\DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')

@@ -6,12 +6,14 @@ import {
 } from "@/lib/hooks/usePurchaseOrders";
 import type { Supplier } from "@/lib/api/purchaseOrders";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { ChevronLeft, Plus, Search, Truck, X, Loader2, Phone, Mail, Edit2, Trash2, Check } from "lucide-react";
 import Link from "next/link";
 
 export default function SuppliersPage() {
   const [search, setSearch] = useState("");
   const { hasPermission } = useAuth();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const { data, isLoading, refetch } = useSuppliers({ search: search || undefined });
   const createSupplier = useCreateSupplier();
   const updateSupplier = useUpdateSupplier();
@@ -61,18 +63,26 @@ export default function SuppliersPage() {
       await updateSupplier.mutateAsync({ id, payload: editForm });
       setEditingId(null);
       refetch();
+      toast.success("Supplier updated.");
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed to update supplier");
+      toast.error(e?.response?.data?.message || "Failed to update supplier");
     }
   };
 
   const handleDelete = async (s: Supplier) => {
-    if (!confirm(`Delete supplier "${s.name}"?`)) return;
+    const ok = await confirmAction({
+      title: "Delete Supplier",
+      message: `Delete supplier "${s.name}"?`,
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteSupplier.mutateAsync(s.id);
       refetch();
+      toast.success(`Supplier "${s.name}" deleted.`);
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed to delete supplier");
+      toast.error(e?.response?.data?.message || "Failed to delete supplier");
     }
   };
 

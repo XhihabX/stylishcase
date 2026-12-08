@@ -83,8 +83,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clearCart = () => setItems([]);
 
   const cartTotal = items.reduce((acc, item) => {
-    const price = item.variant.price ?? item.product.base_price;
-    return acc + (price * item.quantity);
+    const vDisc = Number(item.variant?.discount_price || 0);
+    const vPrice = Number(item.variant?.price || 0);
+    const pDisc = Number(item.product?.discount_price || 0);
+    const pBase = Number(item.product?.base_price || 0);
+    const base = vPrice > 0 ? vPrice : pBase;
+    const disc = vDisc > 0 ? vDisc : (pDisc > 0 ? pDisc : 0);
+    const effective = disc > 0 && disc < base ? disc : base;
+    return acc + (effective * item.quantity);
   }, 0);
 
   return (

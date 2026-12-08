@@ -1,6 +1,7 @@
 "use client";
 
 import { useOrder, useUpdateOrderStatus, useUpdateAdminNotes, useMarkPaid, useCreateShipment } from "@/lib/hooks/useOrders";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import { EditOrderModal } from "../edit-order-modal";
 import { BdCourierModal } from "../bd-courier-modal";
@@ -25,8 +26,28 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function OrderDetailsPage() {
   const params = useParams();
-  const id = Number(params.id);
+  const [resolvedId, setResolvedId] = useState<number>(() => {
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/\/orders\/(\d+)/);
+      if (match && match[1]) return Number(match[1]);
+    }
+    return Number(params?.id || 0);
+  });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/\/orders\/(\d+)/);
+      if (match && match[1]) {
+        setResolvedId(Number(match[1]));
+        return;
+      }
+    }
+    if (params?.id) setResolvedId(Number(params.id));
+  }, [params?.id]);
+
+  const id = resolvedId;
   
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const { data: order, isLoading } = useOrder(id);
   const updateStatus = useUpdateOrderStatus();
   const updateAdminNotes = useUpdateAdminNotes();
@@ -47,9 +68,19 @@ export default function OrderDetailsPage() {
   if (isLoading) return <div className="flex justify-center p-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   if (!order) return <div className="p-12 text-center text-muted-foreground">Order not found.</div>;
 
-  const handleStatusChange = (newStatus: string) => {
-    if (confirm(`Change order status to ${newStatus}?`)) {
-      updateStatus.mutate({ id, payload: { status: newStatus } });
+  const handleStatusChange = async (newStatus: string) => {
+    const ok = await confirmAction({
+      title: "Update Order Status",
+      message: `Change order #${order.order_number} status to "${newStatus}"?`,
+      confirmText: "Update Status",
+      destructive: ["cancelled", "returned"].includes(newStatus),
+    });
+    if (!ok) return;
+    try {
+      await updateStatus.mutateAsync({ id, payload: { status: newStatus } });
+      toast.success(`Order status updated to ${newStatus}.`);
+    } catch (e: any) {
+      toast.error(e.response?.data?.message || "Failed to update order status.");
     }
   };
 
@@ -57,27 +88,40 @@ export default function OrderDetailsPage() {
     try {
       await updateAdminNotes.mutateAsync({ id, admin_notes: adminNote });
       setIsSaved(true);
+      toast.success("Admin note saved.");
       setTimeout(() => setIsSaved(false), 2500);
-    } catch (err) {
-      alert("Failed to save admin note");
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to save admin note.");
     }
   };
 
   const handleMarkPaid = async () => {
-    if (!confirm("Mark this order as paid?")) return;
+    const ok = await confirmAction({
+      title: "Mark Order as Paid",
+      message: `Confirm cash / COD payment received for order #${order.order_number}? This posts the revenue ledger entry.`,
+      confirmText: "Mark as Paid",
+    });
+    if (!ok) return;
     try {
       await markPaid.mutateAsync({ method: 'cash', transaction_id: 'manual' });
-    } catch (e) {
-      alert("Failed to update payment status");
+      toast.success("Order marked as paid.");
+    } catch (e: any) {
+      toast.error(e.response?.data?.message || "Failed to update payment status.");
     }
   };
 
   const handleCreateShipment = async (courier: string) => {
-    if (!confirm(`Dispatch order via ${courier}?`)) return;
+    const ok = await confirmAction({
+      title: "Dispatch Shipment",
+      message: `Book and dispatch order #${order.order_number} via ${courier}?`,
+      confirmText: `Dispatch via ${courier}`,
+    });
+    if (!ok) return;
     try {
       await createShipment.mutateAsync(courier);
+      toast.success(`Shipment dispatched via ${courier}.`);
     } catch (e: any) {
-      alert(e.response?.data?.message || "Failed to create shipment");
+      toast.error(e.response?.data?.message || "Failed to create shipment.");
     }
   };
 
@@ -326,10 +370,10 @@ export default function OrderDetailsPage() {
                       if (!order.shipment) return;
                       const { apiClient } = await import("@/lib/api/client");
                       await apiClient.post(`/shipments/${order.shipment.id}/refresh`);
-                      alert("Shipment status refreshed from Steadfast!");
+                      toast.success("Shipment status refreshed from Steadfast!");
                       window.location.reload();
                     } catch (e: any) {
-                      alert(e.response?.data?.message || "Failed to refresh status.");
+                      toast.error(e.response?.data?.message || "Failed to refresh status.");
                     }
                   }}
                   className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-xs transition-all shadow-md flex items-center justify-center gap-2"

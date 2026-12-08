@@ -13,27 +13,66 @@ class CheckoutController extends Controller
 
     public function process(Request $request): JsonResponse
     {
+        // Derive customer strictly from authenticated Sanctum user (never trust client-supplied customer_id)
+        $authUser = $request->user('sanctum');
+        $resolvedCustomerId = null;
+
+        if ($authUser) {
+            $customer = \App\Models\Customer::firstOrCreate(
+                ['user_id' => $authUser->id],
+                [
+                    'name'  => $authUser->name,
+                    'email' => $authUser->email,
+                    'phone' => $authUser->phone,
+                ]
+            );
+            if ($customer->is_blocked) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Your account is currently restricted from placing orders. Please contact support.',
+                ], 403);
+            }
+            $resolvedCustomerId = $customer->id;
+        }
+
         $data = $request->validate([
-            'guest_name'       => ['required_without:customer_id', 'string', 'max:255'],
-            'guest_phone'      => ['required_without:customer_id', 'string', 'max:50'],
+            'guest_name'       => [$resolvedCustomerId ? 'nullable' : 'required', 'string', 'max:255'],
+            'guest_phone'      => [$resolvedCustomerId ? 'nullable' : 'required', 'string', 'max:50'],
             'guest_email'      => ['nullable', 'email', 'max:255'],
-            'customer_id'      => ['nullable', 'exists:customers,id'],
             'shipping_address' => ['required', 'array'],
             'items'            => ['required', 'array', 'min:1'],
             'items.*.variant_id'=> ['required', 'exists:product_variants,id'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:50'],
             'payment_method'   => ['required', 'in:cod'], // Only COD supported for now
             'coupon_code'      => ['nullable', 'string'],
             'notes'            => ['nullable', 'string', 'max:1000'],
             'delivery_note'    => ['nullable', 'string', 'max:1000'],
         ]);
 
+        // Also check if guest phone belongs to a blocked customer record
+        if (!$resolvedCustomerId && !empty($data['guest_phone'])) {
+            $blockedGuest = \App\Models\Customer::where('phone', trim($data['guest_phone']))
+                ->where('is_blocked', true)
+                ->exists();
+            if ($blockedGuest) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Orders cannot be placed with this phone number. Please contact support.',
+                ], 403);
+            }
+        }
+
+        $data['customer_id'] = $resolvedCustomerId;
         $data['channel'] = 'online';
         $data['notes'] = $request->input('notes') ?? $request->input('delivery_note') ?? ($request->input('shipping_address.notes') ?? null);
 
         try {
             $order = $this->orderService->createOrder($data);
-            
+            $order->makeHidden(['admin_notes']);
+            if ($order->relationLoaded('items')) {
+                $order->items->each(fn($i) => $i->makeHidden(['cost_price_snapshot', 'cost_price']));
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Order placed successfully.',

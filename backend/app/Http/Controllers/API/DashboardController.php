@@ -207,10 +207,13 @@ class DashboardController extends Controller
             $paidSalary = 0;
             $monthlyPaidSalary = 0;
             if (\Illuminate\Support\Facades\Schema::hasTable('worker_salary_records')) {
+                $salaryDateCol = \Illuminate\Support\Facades\Schema::hasColumn('worker_salary_records', 'paid_at')
+                    ? 'paid_at'
+                    : 'created_at';
                 $paidSalary = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
-                    ->whereBetween('disbursed_at', [$startDate, $endDate])->sum('net_salary');
+                    ->whereBetween($salaryDateCol, [$startDate, $endDate])->sum('net_salary');
                 $monthlyPaidSalary = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
-                    ->whereBetween('disbursed_at', [$monthStart, $now])->sum('net_salary');
+                    ->whereBetween($salaryDateCol, [$monthStart, $now])->sum('net_salary');
             }
 
             $dailyLogPayroll = 0;

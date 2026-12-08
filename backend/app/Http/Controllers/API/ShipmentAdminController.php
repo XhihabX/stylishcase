@@ -142,12 +142,18 @@ class ShipmentAdminController extends Controller
                 continue;
             }
 
-            // Set order status to shipped upon courier booking
-            if ($order->status !== 'shipped') {
-                $order->update(['status' => 'shipped']);
-            }
-
+            // Transition via OrderService so stock is properly deducted (idempotently) and status history is logged
             try {
+                if ($order->status !== 'shipped') {
+                    app(\App\Services\OrderService::class)->updateStatus(
+                        order: $order,
+                        newStatus: 'shipped',
+                        userId: auth()->id(),
+                        note: 'Bulk dispatched via Steadfast'
+                    );
+                    $order->refresh();
+                }
+
                 $this->shipmentService->createShipment($order, 'steadfast');
                 $successCount++;
             } catch (Exception $e) {

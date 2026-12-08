@@ -14,8 +14,6 @@ class AdminOrderController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $this->ensureAdminNotesColumnExists();
-
         $query = Order::with(['customer', 'payments', 'items', 'shipment'])
             ->when($request->status, function ($q, $st) {
                 if ($st === 'processing') {
@@ -109,8 +107,6 @@ class AdminOrderController extends Controller
 
     public function show(Order $order): JsonResponse
     {
-        $this->ensureAdminNotesColumnExists();
-
         return response()->json([
             'success' => true,
             'data'    => $order->load(['customer', 'items.variant.product', 'statusHistory.changer', 'payments', 'location', 'shipment'])
@@ -119,8 +115,6 @@ class AdminOrderController extends Controller
 
     public function update(Request $request, Order $order): JsonResponse
     {
-        $this->ensureAdminNotesColumnExists();
-
         $data = $request->validate([
             'guest_name'       => ['nullable', 'string', 'max:255'],
             'guest_phone'      => ['nullable', 'string', 'max:50'],
@@ -151,8 +145,6 @@ class AdminOrderController extends Controller
 
     public function updateStatus(Request $request, Order $order): JsonResponse
     {
-        $this->ensureAdminNotesColumnExists();
-
         $data = $request->validate([
             'status' => ['required', 'in:pending,processing,on_hold,shipped,delivered,cancelled,confirmed'],
             'note'   => ['nullable', 'string', 'max:500'],
@@ -178,8 +170,6 @@ class AdminOrderController extends Controller
 
     public function updateAdminNotes(Request $request, Order $order): JsonResponse
     {
-        $this->ensureAdminNotesColumnExists();
-
         $data = $request->validate([
             'admin_notes' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -202,10 +192,11 @@ class AdminOrderController extends Controller
 
         try {
             $this->orderService->markAsPaid(
-                order:         $order,
-                method:        $data['method'],
-                transactionId: $data['transaction_id'],
-                userId:        auth()->id()
+                order:             $order,
+                method:            $data['method'],
+                transactionId:     $data['transaction_id'],
+                userId:            auth()->id(),
+                failIfAlreadyPaid: true
             );
 
             return response()->json([
@@ -271,19 +262,5 @@ class AdminOrderController extends Controller
 
         $result = $bdCourier->checkCourierHistory($phone);
         return response()->json($result);
-    }
-
-    private function ensureAdminNotesColumnExists(): void
-    {
-        try {
-            if (!\Illuminate\Support\Facades\Schema::hasColumn('orders', 'admin_notes')) {
-                \Illuminate\Support\Facades\Schema::table('orders', function ($table) {
-                    $table->text('admin_notes')->nullable()->after('notes');
-                });
-            }
-            \Illuminate\Support\Facades\DB::statement("ALTER TABLE orders MODIFY COLUMN status VARCHAR(50) NOT NULL DEFAULT 'pending'");
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::info("Admin notes / status schema auto-patch: " . $e->getMessage());
-        }
     }
 }

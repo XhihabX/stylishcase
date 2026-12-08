@@ -14,6 +14,7 @@ import {
   Pencil,
 } from "lucide-react";
 import Link from "next/link";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 // ── Permission Checklist ──────────────────────────────────────────────────────
 
@@ -342,6 +343,7 @@ function EditRoleDialog({ role, onClose }: { role: Role; onClose: () => void }) 
 // ── Roles page ────────────────────────────────────────────────────────────────
 
 export default function RolesPage() {
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const [showCreate, setShowCreate] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const { data, isLoading } = useRoles();
@@ -349,13 +351,19 @@ export default function RolesPage() {
 
   const handleDelete = async (role: Role) => {
     if (role.is_system) return;
-    if (
-      !confirm(
-        `Delete role "${role.name}"? Users with this role will lose their access.`
-      )
-    )
-      return;
-    await deleteRole.mutateAsync(role.id);
+    const ok = await confirmAction({
+      title: "Delete Role",
+      message: `Delete role "${role.name}"? Users with this role will lose their access.`,
+      confirmText: "Delete Role",
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteRole.mutateAsync(role.id);
+      toast.success(`Role "${role.name}" deleted.`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to delete role.");
+    }
   };
 
   return (

@@ -1,0 +1,1202 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Plus,
+  Trash2,
+  UploadCloud,
+  Loader2,
+  Eye,
+  EyeOff,
+  Sparkles,
+  Image as ImageIcon,
+  LayoutGrid,
+  Star,
+  Smartphone,
+  ShieldCheck,
+  Layers,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
+import { getImageUrl } from "@/lib/utils";
+import { useStorefrontCategories } from "@/lib/hooks/useStorefront";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
+
+export interface HeroSlideItem {
+  id: string;
+  ribbon_top: string;
+  ribbon_main: string;
+  title: string;
+  subtitle: string;
+  cta_text: string;
+  cta_url: string;
+  secondary_cta_text: string;
+  secondary_cta_url: string;
+  image: string;
+}
+
+export interface PromoCardItem {
+  id: string;
+  kicker: string;
+  title: string;
+  button_text: string;
+  link_url: string;
+  category_id: string;
+  theme: "sage" | "sand" | "mist" | "mint" | "blush";
+  image: string;
+}
+
+export interface TrustBarItem {
+  icon: "truck" | "rotate" | "shield" | "phone" | "sparkles" | "award";
+  title: string;
+  subtitle: string;
+  href: string;
+}
+
+export interface HomepageReviewItem {
+  id: number;
+  name: string;
+  location: string;
+  avatar_url: string;
+  rating: number;
+  comment: string;
+  verified: boolean;
+}
+
+export interface HomepageConfigState {
+  show_hero: boolean;
+  hero_slides: HeroSlideItem[];
+  hero_badges: string[];
+  show_categories: boolean;
+  categories_limit: number;
+  show_top_picks: boolean;
+  top_picks_title: string;
+  top_picks_cta_text: string;
+  top_picks_cta_url: string;
+  top_picks_sort: "featured" | "newest" | "deals";
+  top_picks_limit: number;
+  show_promo_cards: boolean;
+  promo_cards: PromoCardItem[];
+  show_category_shelves: boolean;
+  category_shelves_limit: number;
+  category_shelves_per_row: number;
+  show_reviews: boolean;
+  reviews_title: string;
+  reviews_subtitle: string;
+  show_model_finder: boolean;
+  model_finder_eyebrow: string;
+  model_finder_title: string;
+  model_finder_subtitle: string;
+  model_finder_placeholder: string;
+  model_finder_button_text: string;
+  model_finder_chips: string[];
+  show_trust_bar: boolean;
+  trust_bar_items: TrustBarItem[];
+}
+
+export const DEFAULT_HOMEPAGE_STATE: HomepageConfigState = {
+  show_hero: true,
+  hero_slides: [
+    {
+      id: "slide-1",
+      ribbon_top: "NEW COLLECTION",
+      ribbon_main: "COD READY",
+      title: "Elevate Your Everyday Carry",
+      subtitle:
+        "Discover precision-fit smartphone cases, MagSafe covers & mobile accessories — crafted for style and drop protection.",
+      cta_text: "Shop Now",
+      cta_url: "/products",
+      secondary_cta_text: "New Arrivals",
+      secondary_cta_url: "/products?sort=newest",
+      image: "/hero-cases.jpg",
+    },
+    {
+      id: "slide-2",
+      ribbon_top: "BESTSELLERS",
+      ribbon_main: "MAGSAFE",
+      title: "Designed for Every Flagship",
+      subtitle:
+        "Shockproof bumpers, non-yellowing clear acrylics, and 9H camera lens shields with nationwide Cash on Delivery.",
+      cta_text: "Explore Cases",
+      cta_url: "/products?sort=newest",
+      secondary_cta_text: "Best Deals",
+      secondary_cta_url: "/products?sort=deals",
+      image: "/hero-cases.jpg",
+    },
+  ],
+  hero_badges: ["Premium Quality", "Best Prices", "Nationwide COD"],
+  show_categories: true,
+  categories_limit: 7,
+  show_top_picks: true,
+  top_picks_title: "Top Picks For You",
+  top_picks_cta_text: "See All Deals",
+  top_picks_cta_url: "/products?sort=deals",
+  top_picks_sort: "featured",
+  top_picks_limit: 10,
+  show_promo_cards: true,
+  promo_cards: [
+    {
+      id: "promo-1",
+      kicker: "New Arrivals",
+      title: "Fresh Cases\nJust In",
+      button_text: "Shop Now",
+      link_url: "/products?sort=newest",
+      category_id: "",
+      theme: "sage",
+      image: "/promo-cases.jpg",
+    },
+    {
+      id: "promo-2",
+      kicker: "Camera & Glass",
+      title: "Protect Every\nAngle",
+      button_text: "Shop Now",
+      link_url: "/products?search=Protector",
+      category_id: "",
+      theme: "sand",
+      image: "/promo-protectors.jpg",
+    },
+    {
+      id: "promo-3",
+      kicker: "Tech Essentials",
+      title: "Upgrade Your\nDaily Setup",
+      button_text: "Shop Now",
+      link_url: "/products?search=Charger",
+      category_id: "",
+      theme: "mist",
+      image: "/promo-chargers.jpg",
+    },
+  ],
+  show_category_shelves: true,
+  category_shelves_limit: 3,
+  category_shelves_per_row: 5,
+  show_reviews: true,
+  reviews_title: "Loved By Thousands",
+  reviews_subtitle: "Verified feedback from smartphone owners across Bangladesh",
+  show_model_finder: true,
+  model_finder_eyebrow: "Exact Fit Guarantee",
+  model_finder_title: "Find Your Exact Phone Model",
+  model_finder_subtitle:
+    "Search by smartphone model, MagSafe series, lens shield, or charger — delivered nationwide with doorstep inspection.",
+  model_finder_placeholder: "Type phone model (e.g. iPhone 16 Pro, S24 Ultra)...",
+  model_finder_button_text: "Search",
+  model_finder_chips: [],
+  show_trust_bar: true,
+  trust_bar_items: [
+    { icon: "truck", title: "Fast Delivery", subtitle: "Dhaka ৳70 · Outside ৳130", href: "" },
+    { icon: "rotate", title: "7-Day Exchange", subtitle: "Easy model replacement", href: "/terms" },
+    { icon: "shield", title: "Cash on Delivery", subtitle: "Inspect before paying", href: "" },
+    { icon: "phone", title: "Dedicated Support", subtitle: "Sat–Thu · Order & fit help", href: "/contact" },
+  ],
+};
+
+interface Props {
+  homepage: HomepageConfigState;
+  setHomepage: React.Dispatch<React.SetStateAction<HomepageConfigState>>;
+  reviews: HomepageReviewItem[];
+  setReviews: React.Dispatch<React.SetStateAction<HomepageReviewItem[]>>;
+  fc: string;
+}
+
+export default function HomepageSectionsManager({
+  homepage,
+  setHomepage,
+  reviews,
+  setReviews,
+  fc,
+}: Props) {
+  const { data: categories } = useStorefrontCategories();
+  const { toast } = useAdminFeedback();
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+
+  const parentCategories = (Array.isArray(categories) ? categories : []).filter(
+    (c: any) => !c.parent_id
+  );
+
+  const uploadImage = async (file: File, key: string, onSuccess: (url: string) => void) => {
+    setUploadingKey(key);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const { adminClient } = await import("@/lib/api/adminClient");
+      const res = await adminClient.post("/settings/upload-image", formData);
+      if (res.data?.image_url) {
+        onSuccess(res.data.image_url);
+        toast.success("Image uploaded successfully.");
+      }
+    } catch (err: any) {
+      toast.error("Upload failed: " + (err.response?.data?.message || err.message));
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
+  const ToggleButton = ({
+    checked,
+    onChange,
+  }: {
+    checked: boolean;
+    onChange: (next: boolean) => void;
+  }) => (
+    <button
+      type="button"
+      onClick={() => onChange(!checked)}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+        checked
+          ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
+          : "bg-slate-500/15 text-slate-400 border-slate-500/30"
+      }`}
+    >
+      {checked ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+      <span>{checked ? "Visible" : "Hidden"}</span>
+    </button>
+  );
+
+  const moveSlide = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= homepage.hero_slides.length) return;
+    const next = [...homepage.hero_slides];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    setHomepage({ ...homepage, hero_slides: next });
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in w-full min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
+        <div>
+          <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-indigo-400" />
+            Dynamic Homepage Sections Manager
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Control every section of your Stylish Case BD homepage — upload images, edit copy/links, or show/hide any block.
+          </p>
+        </div>
+        <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 self-start sm:self-auto">
+          All 8 Sections Dynamic
+        </span>
+      </div>
+
+      {/* ── SECTION 1: HERO BANNER SLIDER ── */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <ImageIcon className="h-4 w-4 text-indigo-400" />
+            <div>
+              <h3 className="text-sm font-bold text-foreground">1. Hero Banner Slider</h3>
+              <p className="text-[11px] text-muted-foreground">
+                Add unlimited slides, upload 16:9 banners, edit headlines, ribbons, and CTA buttons.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setHomepage({
+                  ...homepage,
+                  hero_slides: [
+                    ...homepage.hero_slides,
+                    {
+                      id: `slide-${Date.now()}`,
+                      ribbon_top: "FEATURED",
+                      ribbon_main: "NEW DROP",
+                      title: "New Mobile Accessories",
+                      subtitle: "Precision-fit protection delivered nationwide with COD.",
+                      cta_text: "Shop Now",
+                      cta_url: "/products",
+                      secondary_cta_text: "New Arrivals",
+                      secondary_cta_url: "/products?sort=newest",
+                      image: "/hero-cases.jpg",
+                    },
+                  ],
+                })
+              }
+              className="admin-btn-primary text-xs py-1.5 px-3"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Slide
+            </button>
+            <ToggleButton
+              checked={homepage.show_hero}
+              onChange={(v) => setHomepage({ ...homepage, show_hero: v })}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {homepage.hero_slides.map((slide, idx) => (
+            <div
+              key={slide.id || idx}
+              className="p-4 rounded-xl bg-accent/20 border border-border/70 space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">
+                  Slide #{idx + 1}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveSlide(idx, -1)}
+                    disabled={idx === 0}
+                    className="p-1 rounded hover:bg-accent disabled:opacity-30 cursor-pointer"
+                    title="Move Up"
+                  >
+                    <ChevronUp className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveSlide(idx, 1)}
+                    disabled={idx === homepage.hero_slides.length - 1}
+                    className="p-1 rounded hover:bg-accent disabled:opacity-30 cursor-pointer"
+                    title="Move Down"
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                  {homepage.hero_slides.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHomepage({
+                          ...homepage,
+                          hero_slides: homepage.hero_slides.filter((_, i) => i !== idx),
+                        })
+                      }
+                      className="p-1 rounded text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      title="Delete Slide"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold text-muted-foreground">Headline</label>
+                  <input
+                    className={fc}
+                    value={slide.title}
+                    onChange={(e) => {
+                      const next = [...homepage.hero_slides];
+                      next[idx] = { ...slide, title: e.target.value };
+                      setHomepage({ ...homepage, hero_slides: next });
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-muted-foreground">Ribbon Top</label>
+                    <input
+                      className={fc}
+                      placeholder="NEW COLLECTION"
+                      value={slide.ribbon_top}
+                      onChange={(e) => {
+                        const next = [...homepage.hero_slides];
+                        next[idx] = { ...slide, ribbon_top: e.target.value };
+                        setHomepage({ ...homepage, hero_slides: next });
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-muted-foreground">Ribbon Main</label>
+                    <input
+                      className={fc}
+                      placeholder="COD READY"
+                      value={slide.ribbon_main}
+                      onChange={(e) => {
+                        const next = [...homepage.hero_slides];
+                        next[idx] = { ...slide, ribbon_main: e.target.value };
+                        setHomepage({ ...homepage, hero_slides: next });
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-[11px] font-semibold text-muted-foreground">Subtitle</label>
+                  <textarea
+                    className={`${fc} h-16 resize-none`}
+                    value={slide.subtitle}
+                    onChange={(e) => {
+                      const next = [...homepage.hero_slides];
+                      next[idx] = { ...slide, subtitle: e.target.value };
+                      setHomepage({ ...homepage, hero_slides: next });
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-muted-foreground">Primary Button</label>
+                    <input
+                      className={fc}
+                      value={slide.cta_text}
+                      onChange={(e) => {
+                        const next = [...homepage.hero_slides];
+                        next[idx] = { ...slide, cta_text: e.target.value };
+                        setHomepage({ ...homepage, hero_slides: next });
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-muted-foreground">Primary URL</label>
+                    <input
+                      className={fc}
+                      value={slide.cta_url}
+                      onChange={(e) => {
+                        const next = [...homepage.hero_slides];
+                        next[idx] = { ...slide, cta_url: e.target.value };
+                        setHomepage({ ...homepage, hero_slides: next });
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-muted-foreground">Secondary Button</label>
+                    <input
+                      className={fc}
+                      placeholder="Optional"
+                      value={slide.secondary_cta_text}
+                      onChange={(e) => {
+                        const next = [...homepage.hero_slides];
+                        next[idx] = { ...slide, secondary_cta_text: e.target.value };
+                        setHomepage({ ...homepage, hero_slides: next });
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-muted-foreground">Secondary URL</label>
+                    <input
+                      className={fc}
+                      value={slide.secondary_cta_url}
+                      onChange={(e) => {
+                        const next = [...homepage.hero_slides];
+                        next[idx] = { ...slide, secondary_cta_url: e.target.value };
+                        setHomepage({ ...homepage, hero_slides: next });
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Banner Image Upload */}
+                <div className="sm:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-1">
+                  {slide.image && (
+                    <img
+                      src={slide.image.startsWith("/") && !slide.image.startsWith("/storage") ? slide.image : getImageUrl(slide.image)}
+                      alt={slide.title}
+                      className="w-28 h-16 rounded-lg object-cover border border-border shrink-0"
+                    />
+                  )}
+                  <div className="flex-1 w-full space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        id={`hero-slide-upload-${idx}`}
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          uploadImage(file, `hero_${idx}`, (url) => {
+                            const next = [...homepage.hero_slides];
+                            next[idx] = { ...slide, image: url };
+                            setHomepage({ ...homepage, hero_slides: next });
+                          });
+                        }}
+                      />
+                      <label
+                        htmlFor={`hero-slide-upload-${idx}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
+                      >
+                        {uploadingKey === `hero_${idx}` ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <UploadCloud className="h-3.5 w-3.5" />
+                        )}
+                        <span>Upload 16:9 Banner</span>
+                      </label>
+                      <span className="text-[10px] text-muted-foreground">Recommended: 1600×900px JPG/WEBP</span>
+                    </div>
+                    <input
+                      className={fc}
+                      placeholder="/hero-cases.jpg or uploaded image path"
+                      value={slide.image}
+                      onChange={(e) => {
+                        const next = [...homepage.hero_slides];
+                        next[idx] = { ...slide, image: e.target.value };
+                        setHomepage({ ...homepage, hero_slides: next });
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* 3 Hero Inline Trust Badges */}
+        <div className="space-y-1.5 pt-1">
+          <label className="text-xs font-semibold text-foreground">Hero Inline Trust Badges (3 short items)</label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {[0, 1, 2].map((bIdx) => (
+              <input
+                key={bIdx}
+                className={fc}
+                value={homepage.hero_badges[bIdx] || ""}
+                onChange={(e) => {
+                  const next = [...homepage.hero_badges];
+                  next[bIdx] = e.target.value;
+                  setHomepage({ ...homepage, hero_badges: next });
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 2 & 3 & 5: CATEGORIES, TOP PICKS & CATEGORY SHELVES ── */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-5">
+        <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
+          <LayoutGrid className="h-4 w-4 text-emerald-400" />
+          <div>
+            <h3 className="text-sm font-bold text-foreground">
+              2. Categories Row, Top Picks Showcase &amp; Category Shelves
+            </h3>
+            <p className="text-[11px] text-muted-foreground">
+              Control category medallions, Top Picks title/sort/limit, and automatic per-category product rows.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Categories Medallions */}
+          <div className="p-4 rounded-xl bg-accent/20 border border-border/70 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-foreground">Category Medallions Row</span>
+              <ToggleButton
+                checked={homepage.show_categories}
+                onChange={(v) => setHomepage({ ...homepage, show_categories: v })}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] text-muted-foreground font-semibold">Max Categories Displayed</label>
+              <input
+                type="number"
+                min={3}
+                max={12}
+                className={fc}
+                value={homepage.categories_limit}
+                onChange={(e) =>
+                  setHomepage({ ...homepage, categories_limit: Number(e.target.value) || 7 })
+                }
+              />
+            </div>
+          </div>
+
+          {/* Category Product Shelves */}
+          <div className="p-4 rounded-xl bg-accent/20 border border-border/70 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-foreground">Per-Category Product Shelves</span>
+              <ToggleButton
+                checked={homepage.show_category_shelves}
+                onChange={(v) => setHomepage({ ...homepage, show_category_shelves: v })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-[11px] text-muted-foreground font-semibold">Max Rows</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={8}
+                  className={fc}
+                  value={homepage.category_shelves_limit}
+                  onChange={(e) =>
+                    setHomepage({ ...homepage, category_shelves_limit: Number(e.target.value) || 0 })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] text-muted-foreground font-semibold">Products / Row</label>
+                <input
+                  type="number"
+                  min={2}
+                  max={10}
+                  className={fc}
+                  value={homepage.category_shelves_per_row}
+                  onChange={(e) =>
+                    setHomepage({ ...homepage, category_shelves_per_row: Number(e.target.value) || 5 })
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Top Picks Settings */}
+        <div className="p-4 rounded-xl bg-accent/20 border border-border/70 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-foreground">Top Picks Product Showcase</span>
+            <ToggleButton
+              checked={homepage.show_top_picks}
+              onChange={(v) => setHomepage({ ...homepage, show_top_picks: v })}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="lg:col-span-2 space-y-1">
+              <label className="text-[11px] text-muted-foreground font-semibold">Section Heading</label>
+              <input
+                className={fc}
+                value={homepage.top_picks_title}
+                onChange={(e) => setHomepage({ ...homepage, top_picks_title: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] text-muted-foreground font-semibold">Sort Mode</label>
+              <select
+                className={fc}
+                value={homepage.top_picks_sort}
+                onChange={(e) =>
+                  setHomepage({ ...homepage, top_picks_sort: e.target.value as any })
+                }
+              >
+                <option value="featured">Featured First</option>
+                <option value="newest">Newest Arrivals</option>
+                <option value="deals">Best Discounts</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] text-muted-foreground font-semibold">Max Products</label>
+              <input
+                type="number"
+                min={2}
+                max={20}
+                className={fc}
+                value={homepage.top_picks_limit}
+                onChange={(e) =>
+                  setHomepage({ ...homepage, top_picks_limit: Number(e.target.value) || 10 })
+                }
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] text-muted-foreground font-semibold">CTA Label</label>
+              <input
+                className={fc}
+                value={homepage.top_picks_cta_text}
+                onChange={(e) => setHomepage({ ...homepage, top_picks_cta_text: e.target.value })}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 4: 3-CARD PASTEL PROMO STRIP ── */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Layers className="h-4 w-4 text-purple-400" />
+            <div>
+              <h3 className="text-sm font-bold text-foreground">3. Pastel Editorial Promo Cards (3-Card Strip)</h3>
+              <p className="text-[11px] text-muted-foreground">
+                Edit each card&apos;s title, pastel color theme, linked category or URL, and studio image.
+              </p>
+            </div>
+          </div>
+          <ToggleButton
+            checked={homepage.show_promo_cards}
+            onChange={(v) => setHomepage({ ...homepage, show_promo_cards: v })}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {homepage.promo_cards.map((card, idx) => (
+            <div
+              key={card.id || idx}
+              className="p-4 rounded-xl bg-accent/20 border border-border/70 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-purple-400 uppercase">Card #{idx + 1}</span>
+                <select
+                  className="text-[11px] rounded-lg border border-border bg-input px-2 py-1 font-semibold"
+                  value={card.theme}
+                  onChange={(e) => {
+                    const next = [...homepage.promo_cards];
+                    next[idx] = { ...card, theme: e.target.value as any };
+                    setHomepage({ ...homepage, promo_cards: next });
+                  }}
+                >
+                  <option value="sage">Soft Sage</option>
+                  <option value="sand">Warm Sand</option>
+                  <option value="mist">Mist Blue</option>
+                  <option value="mint">Soft Mint</option>
+                  <option value="blush">Soft Blush</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] text-muted-foreground font-semibold">Kicker Label</label>
+                <input
+                  className={fc}
+                  value={card.kicker}
+                  onChange={(e) => {
+                    const next = [...homepage.promo_cards];
+                    next[idx] = { ...card, kicker: e.target.value };
+                    setHomepage({ ...homepage, promo_cards: next });
+                  }}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] text-muted-foreground font-semibold">Title (line break supported)</label>
+                <textarea
+                  className={`${fc} h-14 resize-none`}
+                  value={card.title}
+                  onChange={(e) => {
+                    const next = [...homepage.promo_cards];
+                    next[idx] = { ...card, title: e.target.value };
+                    setHomepage({ ...homepage, promo_cards: next });
+                  }}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] text-muted-foreground font-semibold">Link to Category (Optional)</label>
+                <select
+                  className={fc}
+                  value={card.category_id || ""}
+                  onChange={(e) => {
+                    const next = [...homepage.promo_cards];
+                    const val = e.target.value;
+                    next[idx] = {
+                      ...card,
+                      category_id: val,
+                      link_url: val ? `/products?category_id=${val}` : card.link_url,
+                    };
+                    setHomepage({ ...homepage, promo_cards: next });
+                  }}
+                >
+                  <option value="">Custom Link URL</option>
+                  {parentCategories.map((cat: any) => (
+                    <option key={cat.id} value={String(cat.id)}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground font-semibold">Button Text</label>
+                  <input
+                    className={fc}
+                    value={card.button_text}
+                    onChange={(e) => {
+                      const next = [...homepage.promo_cards];
+                      next[idx] = { ...card, button_text: e.target.value };
+                      setHomepage({ ...homepage, promo_cards: next });
+                    }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground font-semibold">Link URL</label>
+                  <input
+                    className={fc}
+                    value={card.link_url}
+                    onChange={(e) => {
+                      const next = [...homepage.promo_cards];
+                      next[idx] = { ...card, link_url: e.target.value };
+                      setHomepage({ ...homepage, promo_cards: next });
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  {card.image && (
+                    <img
+                      src={card.image.startsWith("/") && !card.image.startsWith("/storage") ? card.image : getImageUrl(card.image)}
+                      alt={card.title}
+                      className="w-12 h-12 rounded-lg object-cover border border-border shrink-0"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    id={`promo-card-upload-${idx}`}
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      uploadImage(file, `promo_${idx}`, (url) => {
+                        const next = [...homepage.promo_cards];
+                        next[idx] = { ...card, image: url };
+                        setHomepage({ ...homepage, promo_cards: next });
+                      });
+                    }}
+                  />
+                  <label
+                    htmlFor={`promo-card-upload-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {uploadingKey === `promo_${idx}` ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <UploadCloud className="h-3.5 w-3.5" />
+                    )}
+                    <span>Upload Photo</span>
+                  </label>
+                </div>
+                <input
+                  className={fc}
+                  value={card.image}
+                  onChange={(e) => {
+                    const next = [...homepage.promo_cards];
+                    next[idx] = { ...card, image: e.target.value };
+                    setHomepage({ ...homepage, promo_cards: next });
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── SECTION 5: CUSTOMER REVIEWS CAROUSEL ── */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Star className="h-4 w-4 text-amber-400" />
+            <div>
+              <h3 className="text-sm font-bold text-foreground">4. Customer Reviews Carousel</h3>
+              <p className="text-[11px] text-muted-foreground">
+                Approved customer product reviews display automatically; fallback reviews below are fully editable.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setReviews([
+                  ...reviews,
+                  {
+                    id: Date.now(),
+                    name: "New Customer",
+                    location: "Dhaka",
+                    avatar_url: "",
+                    rating: 5,
+                    comment: "Great phone case fit and fast Cash on Delivery!",
+                    verified: true,
+                  },
+                ])
+              }
+              className="admin-btn-primary text-xs py-1.5 px-3"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Review
+            </button>
+            <ToggleButton
+              checked={homepage.show_reviews}
+              onChange={(v) => setHomepage({ ...homepage, show_reviews: v })}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Section Heading</label>
+            <input
+              className={fc}
+              value={homepage.reviews_title}
+              onChange={(e) => setHomepage({ ...homepage, reviews_title: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Section Subtitle</label>
+            <input
+              className={fc}
+              value={homepage.reviews_subtitle}
+              onChange={(e) => setHomepage({ ...homepage, reviews_subtitle: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {reviews.map((rev, index) => (
+            <div
+              key={rev.id || index}
+              className="p-4 rounded-xl bg-accent/20 border border-border/70 space-y-3 relative"
+            >
+              <button
+                type="button"
+                onClick={() => setReviews(reviews.filter((_, i) => i !== index))}
+                className="absolute top-3 right-3 text-muted-foreground hover:text-rose-500 p-1 cursor-pointer"
+                title="Delete Review"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pr-7">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-muted-foreground">Customer Name</label>
+                  <input
+                    className={fc}
+                    value={rev.name}
+                    onChange={(e) => {
+                      const updated = [...reviews];
+                      updated[index] = { ...rev, name: e.target.value };
+                      setReviews(updated);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-muted-foreground">City / Location</label>
+                  <input
+                    className={fc}
+                    value={rev.location}
+                    onChange={(e) => {
+                      const updated = [...reviews];
+                      updated[index] = { ...rev, location: e.target.value };
+                      setReviews(updated);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-muted-foreground">Rating</label>
+                  <select
+                    className={fc}
+                    value={rev.rating}
+                    onChange={(e) => {
+                      const updated = [...reviews];
+                      updated[index] = { ...rev, rating: Number(e.target.value) };
+                      setReviews(updated);
+                    }}
+                  >
+                    <option value={5}>★★★★★ (5 Stars)</option>
+                    <option value={4}>★★★★☆ (4 Stars)</option>
+                    <option value={3}>★★★☆☆ (3 Stars)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                <input
+                  type="file"
+                  accept="image/*"
+                  id={`rev-avatar-${index}`}
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    uploadImage(file, `rev_${index}`, (url) => {
+                      const updated = [...reviews];
+                      updated[index] = { ...rev, avatar_url: url };
+                      setReviews(updated);
+                    });
+                  }}
+                />
+                <label
+                  htmlFor={`rev-avatar-${index}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer shrink-0"
+                >
+                  {uploadingKey === `rev_${index}` ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <UploadCloud className="h-3 w-3" />
+                  )}
+                  <span>Upload Avatar (Optional)</span>
+                </label>
+                <input
+                  className={fc}
+                  placeholder="Optional avatar URL (leave blank for clean initial badge)"
+                  value={rev.avatar_url || ""}
+                  onChange={(e) => {
+                    const updated = [...reviews];
+                    updated[index] = { ...rev, avatar_url: e.target.value };
+                    setReviews(updated);
+                  }}
+                />
+              </div>
+
+              <textarea
+                className={`${fc} h-16 resize-none`}
+                value={rev.comment}
+                onChange={(e) => {
+                  const updated = [...reviews];
+                  updated[index] = { ...rev, comment: e.target.value };
+                  setReviews(updated);
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── SECTION 6: PHONE MODEL FINDER BANNER ── */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Smartphone className="h-4 w-4 text-teal-400" />
+            <div>
+              <h3 className="text-sm font-bold text-foreground">5. Phone Model Finder Dark Banner</h3>
+              <p className="text-[11px] text-muted-foreground">
+                Customize the headline, search prompt, and quick-filter chips (leave chips blank to auto-pull from live products).
+              </p>
+            </div>
+          </div>
+          <ToggleButton
+            checked={homepage.show_model_finder}
+            onChange={(v) => setHomepage({ ...homepage, show_model_finder: v })}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Eyebrow Label</label>
+            <input
+              className={fc}
+              value={homepage.model_finder_eyebrow}
+              onChange={(e) => setHomepage({ ...homepage, model_finder_eyebrow: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Banner Title</label>
+            <input
+              className={fc}
+              value={homepage.model_finder_title}
+              onChange={(e) => setHomepage({ ...homepage, model_finder_title: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2 space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Subtitle</label>
+            <input
+              className={fc}
+              value={homepage.model_finder_subtitle}
+              onChange={(e) => setHomepage({ ...homepage, model_finder_subtitle: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Search Placeholder</label>
+            <input
+              className={fc}
+              value={homepage.model_finder_placeholder}
+              onChange={(e) =>
+                setHomepage({ ...homepage, model_finder_placeholder: e.target.value })
+              }
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Button Text</label>
+            <input
+              className={fc}
+              value={homepage.model_finder_button_text}
+              onChange={(e) =>
+                setHomepage({ ...homepage, model_finder_button_text: e.target.value })
+              }
+            />
+          </div>
+          <div className="sm:col-span-2 space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">
+              Quick-Select Chips (comma-separated, leave blank for automatic product models)
+            </label>
+            <input
+              className={fc}
+              placeholder="iPhone 16 Pro, Samsung S24, MagSafe, Lens Protector, GaN Charger"
+              value={homepage.model_finder_chips.join(", ")}
+              onChange={(e) =>
+                setHomepage({
+                  ...homepage,
+                  model_finder_chips: e.target.value
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 7: 4-COLUMN TRUST BAR ── */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <div>
+              <h3 className="text-sm font-bold text-foreground">6. Bottom Trust Bar (4 Service Badges)</h3>
+              <p className="text-[11px] text-muted-foreground">
+                Edit icons, titles, delivery rates, and optional links shown above the footer.
+              </p>
+            </div>
+          </div>
+          <ToggleButton
+            checked={homepage.show_trust_bar}
+            onChange={(v) => setHomepage({ ...homepage, show_trust_bar: v })}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {homepage.trust_bar_items.map((item, idx) => (
+            <div
+              key={idx}
+              className="p-3.5 rounded-xl bg-accent/20 border border-border/70 space-y-2.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground">Badge #{idx + 1}</span>
+                <select
+                  className="text-[11px] rounded-lg border border-border bg-input px-2 py-0.5 font-semibold"
+                  value={item.icon}
+                  onChange={(e) => {
+                    const next = [...homepage.trust_bar_items];
+                    next[idx] = { ...item, icon: e.target.value as any };
+                    setHomepage({ ...homepage, trust_bar_items: next });
+                  }}
+                >
+                  <option value="truck">Truck (Delivery)</option>
+                  <option value="rotate">Return / Exchange</option>
+                  <option value="shield">Shield (COD)</option>
+                  <option value="phone">Phone (Support)</option>
+                  <option value="sparkles">Sparkles (Quality)</option>
+                  <option value="award">Award (Warranty)</option>
+                </select>
+              </div>
+              <input
+                className={fc}
+                placeholder="Title"
+                value={item.title}
+                onChange={(e) => {
+                  const next = [...homepage.trust_bar_items];
+                  next[idx] = { ...item, title: e.target.value };
+                  setHomepage({ ...homepage, trust_bar_items: next });
+                }}
+              />
+              <input
+                className={fc}
+                placeholder="Short subtitle"
+                value={item.subtitle}
+                onChange={(e) => {
+                  const next = [...homepage.trust_bar_items];
+                  next[idx] = { ...item, subtitle: e.target.value };
+                  setHomepage({ ...homepage, trust_bar_items: next });
+                }}
+              />
+              <input
+                className={fc}
+                placeholder="Optional link (e.g. /contact)"
+                value={item.href || ""}
+                onChange={(e) => {
+                  const next = [...homepage.trust_bar_items];
+                  next[idx] = { ...item, href: e.target.value };
+                  setHomepage({ ...homepage, trust_bar_items: next });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

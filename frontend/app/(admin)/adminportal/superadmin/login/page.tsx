@@ -79,8 +79,8 @@ export default function AdminLoginPage() {
             Complete control over your accessories business
           </h1>
           <p className="text-indigo-200/70 text-lg leading-relaxed">
-            From inventory to customer doorstep — cases, screen protectors,
-            e-commerce and POS unified in one dashboard.
+            From inventory to customer doorstep — cases, lens protectors,
+            chargers, and nationwide COD fulfillment unified in one dashboard.
           </p>
         </div>
 
@@ -88,7 +88,7 @@ export default function AdminLoginPage() {
         <div className="relative space-y-3">
           {[
             "📦 Smartphone models & variant inventory tracking",
-            "🛒 E-commerce + POS with shared stock",
+            "🛒 E-commerce storefront & nationwide COD fulfillment",
             "👥 Granular RBAC — full control over who sees what",
             "📊 Real-time dashboard with live KPIs",
           ].map((feature) => (
@@ -154,7 +154,7 @@ export default function AdminLoginPage() {
                 className={`w-full rounded-lg border bg-input px-4 py-3 text-sm text-foreground placeholder-muted-foreground outline-none transition-all focus:ring-2 focus:ring-primary/50 focus:border-primary ${
                   errors.email ? "border-destructive" : "border-border"
                 }`}
-                placeholder="admin@yourdomain.com"
+                placeholder="admin@stylishcasebd.com"
                 {...register("email")}
               />
               {errors.email && (

@@ -13,7 +13,7 @@ export const storefrontApi = {
     return data.data;
   },
 
-  getProducts: async (params?: { category_id?: number; category?: string; search?: string; page?: number; per_page?: number }): Promise<PaginatedResponse<Product>> => {
+  getProducts: async (params?: { category_id?: number; category?: string; search?: string; sort?: string; page?: number; per_page?: number }): Promise<PaginatedResponse<Product>> => {
     const queryParams = { per_page: 100, ...params };
     const { data } = await apiClient.get("/storefront/products", { params: queryParams });
     return data;
@@ -39,8 +39,33 @@ export const storefrontApi = {
     return data.data;
   },
 
-  toggleWishlist: async (payload: { product_id: number }) => {
-    const { data } = await apiClient.post<ApiResponse<{ status: 'added' | 'removed' }>>("/storefront/wishlist", payload);
+  toggleWishlist: async (payload: { product_id?: number; product_variant_id?: number }) => {
+    const { data } = await apiClient.post<ApiResponse<{ action?: 'added' | 'removed' }>>("/storefront/wishlist", payload);
+    return data;
+  },
+
+  trackOrder: async (payload: { order_number: string; phone: string }) => {
+    const { data } = await apiClient.post<ApiResponse<any>>("/storefront/track-order", payload);
     return data.data;
-  }
+  },
+
+  submitReview: async (payload: { product_id: number; rating: number; comment: string }) => {
+    const { data } = await apiClient.post<ApiResponse<any>>("/storefront/reviews", payload);
+    return data;
+  },
+
+  forgotPassword: async (payload: { email: string }) => {
+    const { data } = await apiClient.post<ApiResponse<any>>("/storefront/forgot-password", payload);
+    return data;
+  },
+
+  resetPassword: async (payload: {
+    email: string;
+    token: string;
+    password: string;
+    password_confirmation: string;
+  }) => {
+    const { data } = await apiClient.post<ApiResponse<any>>("/storefront/reset-password", payload);
+    return data;
+  },
 };

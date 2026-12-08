@@ -1,3 +1,275 @@
+### [2026-12-08] — Tightened Homepage Spacing & Natural Hero/Trust Proportions
+
+**What:**
+- Trimmed excess outer margins, section vertical gaps (`space-y-4 sm:space-y-6`), Hero inner padding (`pl-3.5 py-4 lg:pl-8 lg:py-7`), and Trust Bar card padding/gaps (`gap-2 lg:gap-3`, `px-3 py-2.5 lg:px-4 lg:py-3`) in `frontend/app/(storefront)/page.tsx`, while restoring natural mobile hero text sizes (`20px` headline, `12px` subtitle, `11.5px` buttons).
+
+**Why:** Removes wasted padding/gaps on both mobile and desktop without over-shrinking mobile copy.
+**How:** Adjusted responsive spacing and typography utility classes in `frontend/app/(storefront)/page.tsx`.
+**Impact:** Tighter, cleaner visual rhythm across the homepage with zero backend impact.
+
+---
+
+### [2026-12-08] — Seamless Full-Bleed Hero Banner (Desktop & Mobile)
+
+**What:**
+- Converted Section 1 (Hero Banner) in `frontend/app/(storefront)/page.tsx` into a single seamless full-bleed background photo (`absolute inset-0 object-cover object-[78%_center] sm:object-right`) across both desktop and mobile, removing all split-column seams, gradient color overlays, and hairline divider lines.
+- Positioned left-aligned editorial typography & CTAs cleanly within `w-[57%] sm:w-[52%] lg:w-[46%]` so copy sits strictly on the left warm-cream zone while the phone cases remain unobstructed on the right.
+
+**Why:** Eliminates every separating line and color seam while preserving clear visibility of the product cases on the right across both mobile and desktop.
+**How:** Simplified Hero Banner to a single full-bleed background image container with a left-constrained copy column and synced `docs/ARCHITECTURE.md`.
+**Impact:** Seamless, uninterrupted studio hero banner on all screen sizes with zero backend impact.
+
+---
+
+### [2026-12-08] — Side-by-Side Row Hero Banner (Text Left | Unobstructed Image Right)
+
+**What:**
+- Converted Section 1 (Hero Banner) in `frontend/app/(storefront)/page.tsx` into a true side-by-side 12-column row (`grid-cols-12 items-stretch`) on **both mobile and desktop**: left column (`col-span-7 sm:col-span-6 lg:col-span-5`) holds clean left-aligned editorial typography & CTAs on warm sand (`#EFE7DA`), while right column (`col-span-5 sm:col-span-6 lg:col-span-7`) holds the dedicated, unobstructed studio banner image with zero overlapping text or gradient washout.
+
+**Why:** Keeping text and image in separate side-by-side columns ensures the product photo remains 100% sharp and visible on all screen sizes while making the mobile hero compact and balanced.
+**How:** Replaced the absolute background overlay + stacked mobile hero with a single responsive `grid-cols-12` row layout and synced `docs/ARCHITECTURE.md`.
+**Impact:** Crisp side-by-side visual hierarchy on both phones and desktops with zero backend impact.
+
+---
+
+### [2026-12-08] — Single-Row Trust Bar (Uniform Hover) & De-Cluttered Luxury Hero
+
+**What:**
+- **Single-Row Trust Bar (`frontend/app/(storefront)/page.tsx`):** Converted the 4 trust cards into a single horizontal row on all viewports (`flex-nowrap overflow-x-auto snap-x` on mobile, `lg:grid-cols-4` on desktop) and applied consistent `group` hover transitions (icon fills `#0E3A2F`, border highlights, subtle lift) to **all 4 cards** — including non-link cards (*Fast Delivery* and *Cash on Delivery*).
+- **Cleaner Hero Proportions (`frontend/app/(storefront)/page.tsx`):** Replaced the heavy dark eyebrow pill with a refined uppercase kicker, clamped mobile subtitle to 2 clean lines, hid the redundant 3-badge strip on mobile (`hidden lg:flex`), removed the foggy bottom fade on the mobile photo, and tightened desktop hero height (`lg:min-h-[395px] xl:min-h-[430px]`) so the full hero fits cleanly above the fold on laptop screens.
+
+**Why:** Mobile trust cards stacked into 2 rows, non-link trust cards had no hover state, mobile hero had too many stacked layers, and desktop hero clipped its bottom badges on laptop viewports.
+**How:** Updated Section 1 and Section 8 in `frontend/app/(storefront)/page.tsx` and synced `docs/ARCHITECTURE.md`.
+**Impact:** Crisp single-row trust bar with uniform hover feedback and cleaner, above-the-fold hero proportions on both phones and laptops.
+
+---
+
+### [2026-12-08] — Screenshot-Verified Mobile Hero Centering & Symmetrical Trust Cards
+
+**What:**
+- **Mobile Hero Photo Centering (`frontend/app/(storefront)/page.tsx`):** Updated the mobile hero image frame to `h-[195px] sm:h-[245px]` with `scale-[1.38] origin-[86%_52%]` so the 3 phone cases + charger + lens protector sit centered above the mobile headline instead of being pushed right by the empty left wall of `hero-cases.jpg`.
+- **Symmetrical Mobile Trust Cards (`frontend/app/(storefront)/page.tsx`):** Centered the icon badge, title, and uncut subtitle inside all 4 mobile Trust Bar cards (`flex-col items-center text-center`), with the mobile `ArrowUpRight` cue pinned `absolute top-3 right-3 lg:hidden` on linked cards while keeping desktop horizontal cards untouched.
+
+**Why:** Live mobile screenshots showed the 16:9 hero photo still weighted right above centered copy and the 4 mobile trust cards top-left weighted.
+**How:** Applied targeted responsive Tailwind framing and alignment updates to Section 1 and Section 8 of `frontend/app/(storefront)/page.tsx`.
+**Impact:** Centered, balanced mobile hero and symmetrical 2×2 trust cards with zero desktop or backend changes.
+
+---
+
+### [2026-12-08] — Refined Hero Framing & 4-Card Trust Bar Grid
+
+**What:**
+- **Hero Banner Framing & Balance (`frontend/app/(storefront)/page.tsx`):** Framed the mobile hero photo onto the product cluster (`object-[78%_center]`, `h-[215px] sm:h-[270px]`), tightened vertical spacing, locked the 3 trust badges into a single-row 3-column grid on mobile, and constrained desktop copy to `lg:col-span-5` with a lighter warm-cream scrim (`from-[#EFE7DA]/85 via-[#EFE7DA]/35 via-42% to-transparent`) so text never overlaps the product photo.
+- **4-Card Trust Bar (`frontend/app/(storefront)/page.tsx`):** Replaced the single bordered container with 4 distinct elevated white cards (`grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4`) featuring rounded-xl sage icon badges, natural multi-line text with zero truncation, and subtle mobile `ArrowUpRight` cues on clickable cards.
+
+**Why:** Directly aligning the hero copy against `hero-cases.jpg`'s negative space and separating the 4 trust items into individual cards eliminates empty-wall cropping, vertical bloat, and flat list styling on phones.
+**How:** Updated Section 1 and Section 8 in `frontend/app/(storefront)/page.tsx` for instant hot-reload preview before final production zip packaging.
+**Impact:** Cleaner above-the-fold framing on both mobile and desktop with zero backend impact.
+
+---
+
+### [2026-12-08] — Homepage Hero Banner & Mobile Trust Bar UI/UX Redesign
+
+**What:**
+- **Hero Banner Alignment & Contrast Overhaul (`frontend/app/(storefront)/page.tsx`):**
+  - Replaced the hanging top-right ribbon overlay with a crisp inline `#0E3A2F` eyebrow pill badge aligned directly with the headline (no photo occlusion on mobile or desktop).
+  - Unified mobile (`< lg`) into a centered editorial composition (`aspect-[16/10] sm:aspect-[16/9]` top image, centered headline/subtitle, symmetrical CTA row, hairline-separated centered trust badges, and centered slide dots).
+  - Strengthened desktop (`lg+`) left-to-right scrim (`from-[#EFEADF] via-[#EFEADF]/92 via-45% to-transparent`) for crisp text legibility and anchored slide prev/next + dot controls inside a frosted pill at `lg:bottom-6 lg:right-8`.
+- **Mobile Trust Bar Redesign (`frontend/app/(storefront)/page.tsx`):**
+  - Replaced the cramped 2×2 mobile grid (`truncate max-w-[150px]` + hardcoded `idx === 0/1/2` cross-borders) with clean full-width horizontal rows (`grid-cols-1 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#F0EEE8]`), uncut subtitles, and subtle mobile `ChevronRight` tap indicators on linked rows.
+
+**Why:** On mobile screens, the hero text was misaligned relative to centered dots/badges while the trust bar truncated subtitles mid-word; on desktop, the hero scrim allowed photo clutter behind headline copy.
+**How:** Reworked Section 1 and Section 8 JSX/Tailwind responsive classes while preserving all Admin Homepage Builder data bindings, verified `tsc --noEmit` + `npm run build` (57/57 pages), and refreshed `stylishcase_frontend_cpanel.zip`.
+**Impact:** Magazine-grade above-the-fold hero readability and clean mobile trust rows with zero backend or data impact.
+
+---
+
+### [2026-12-08] — Professional Cleanup of Admin Hub & Redirect Pages
+
+**What:**
+- **Rebuilt `/adminportal/superadmin/ecommerce` as "Online Store" Overview:** Fixed inaccurate paginated product count by querying `useProducts({ per_page: 1 })` (`meta.total`), added a live 7-point **Store Readiness** checklist with deep links to exact Settings tabs (with graceful fallback for non-settings staff), merged the **Marketing & Tracking** status cards (Meta Pixel, Meta CAPI, GA4), removed the duplicate Orders link card, and replaced hardcoded dark `bg-black/60` surfaces with theme-safe `admin-card` / `admin-glass-header` classes for full Light Mode parity.
+- **Merged Orphaned `/marketing` Hub & Updated Navigation:** Converted `adminportal/superadmin/marketing/page.tsx` into a clean redirect to `/adminportal/superadmin/ecommerce/#marketing`, renamed the sidebar entry in `AdminSidebar.tsx` from "E-commerce" to **"Online Store"**, and added "Online Store & Tracking" to the `⌘K` Quick Jump menu in `(admin)/layout.tsx`.
+- **Upgraded `/product` Redirect:** Added server-level `RewriteRule ^product/?$ /products/ [R=301,L]` in `frontend/public/.htaccess` for instant SEO permanent redirection on cPanel, and updated the local client fallback spinner in `(storefront)/product/page.tsx` to Deep Forest Pine (`#0E3A2F`) on Warm Alabaster (`#F8F7F4`).
+
+**Why:** Eliminate duplicate admin shortcut cards, inaccurate product totals, an orphaned marketing page, Light Mode contrast mismatch, and an unbranded client-only `/product` redirect.
+**How:** Rewrote `ecommerce/page.tsx` using existing admin hooks and CSS tokens, consolidated `/marketing` into `#marketing`, anchored the `.htaccess` 301 rule before static file rules, verified `tsc --noEmit` + `npm run build` (57/57 pages), and rebuilt `stylishcase_frontend_cpanel.zip`.
+**Impact:** Cleaner, more accurate Admin storefront management in both Light and Dark modes plus proper 301 SEO handling for `/product`, with zero backend or database changes.
+
+---
+
+### [2026-12-07] — Mobile Storefront Footer Luxury Redesign
+
+**What:**
+- Redesigned the mobile (`< md`) layout of `frontend/components/storefront/StorefrontFooter.tsx` while keeping the 4-column desktop (`md+`) Deep Forest Pine footer grid unchanged.
+- Added a centered mobile brand identity block (logo badge, serif title, subtitle, value prop, `Dhaka, Bangladesh` location pill, social icon circles, and a 2-button quick-action pill bar for **Track Order** and **WhatsApp / Support**).
+- Replaced the stacked left-aligned mobile column dump with luxury full-width collapsible accordions (**Shop**, **Customer Service**, **Support & Policies**) with rotating chevrons and symmetrical 2-column expanded link grids.
+- Refined the mobile bottom legal & trust bar ordering (`Bangladesh (BDT ৳) · Nationwide COD` trust badge, dot-separated legal links, and centered copyright) above the sticky 5-tab mobile bottom nav (`pb-24`).
+
+**Why:** On mobile screens, the previous `grid-cols-1 text-left` footer stacked all four columns flush-left with awkward blank right-hand space and poor visual hierarchy.
+**How:** Added responsive `md:hidden` mobile header + React accordion state alongside the preserved `hidden md:grid` desktop grid, verified with `tsc --noEmit` + `npm run build` (57/57 pages), and refreshed `stylishcase_frontend_cpanel.zip`.
+**Impact:** Purely presentational mobile UX upgrade across all storefront pages with zero backend or desktop impact.
+
+---
+
+### [2026-12-07] — Final Production Polish (Zero Native Popups, Admin Login Branding & Deployment Guide Sync)
+
+**What:**
+- **100% Native Popup Elimination Across Admin Portal:** Migrated all remaining **40 `alert()`** and **16 `confirm()`** browser dialogs across **18 Admin pages** (`orders`, `orders/[id]`, `finance`, `settings`, `customers`, `dashboard`, `expenses`, `marketing/coupons`, `orders/returns`, `products`, `products/categories`, `products/[id]`, `raw-materials/suppliers`, `recycle-bin`, `reports`, `shipments/failed`, `shipments/remittances`, `users-roles/roles`) to `useAdminFeedback()` (`toast.success/error/info` & theme-safe `confirm` dialogs). Verified **`0`** remaining `alert()`/`confirm()` calls across `frontend/app/`, `components/`, and `lib/`.
+- **Admin Login Placeholder Cleanup:** Replaced `admin@yourdomain.com` with `admin@stylishcasebd.com` in `adminportal/superadmin/login/page.tsx`.
+- **Handoff & Deployment Guide Sync:** Updated `direction.md` (`2026-12-07`) to reflect the Organic Luxury launch-ready build, 57 exported routes, 16/16 passing PHPUnit suite, dynamic shipping/homepage settings, and instructions to re-import the upgraded `stylishcase_database.sql` on MirHostBD before entering live products.
+
+**Why:** Eliminate every last jarring native browser alert/confirm dialog and stale placeholder/doc reference so both storefront and admin portal feel cohesive and production-grade.
+**How:** Replaced each `alert()`/`confirm()` call with `useAdminFeedback()` toast notifications and async confirm modals, verified zero hits via automated codebase regex scan, rebuilt `tsc --noEmit` + `npm run build` (57/57 routes), and refreshed the cPanel deployment archives.
+**Impact:** Consistent, theme-safe Admin UX across Light and Dark modes with zero blocking browser popups and accurate deployment documentation.
+
+---
+
+### [2026-12-07] — Final 100% Launch Completeness (SEO, Branded 404, PDP Reviews, Returns Modal, Password Reset, Admin Toasts, ISO QR Labels & 16-Test PHPUnit Suite)
+
+**What:**
+- **Production SEO & Branded 404:** Set `NEXT_PUBLIC_SITE_URL=https://stylishcasebd.com` in `frontend/.env.production`, updated `robots.ts` & `sitemap.ts` (added `/track-order`, `/terms`, `/privacy`), and created branded Organic Luxury `frontend/app/not-found.tsx`.
+- **Storefront Customer Feature Parity:**
+  - Added verified-buyer **Customer Reviews & Write a Review** UI on PDP (`products/[slug]/client-page.tsx`) wired to `POST /api/v1/storefront/reviews`.
+  - Replaced browser `prompt()`/`alert()` on `/account` with a full Organic Luxury **Request Return Modal** (item checkboxes + reason + inline feedback) and tightened `ReturnController::store()` to require `customer_id` ownership only.
+  - Built end-to-end **Forgot Password / Reset Password** flow (`POST /api/v1/storefront/forgot-password` & `/reset-password` with rate limiting, 60-minute hashed tokens, token revocation, and `/forgot-password` + `/reset-password` pages linked from `/login`).
+- **Admin UX & Label Upgrade:**
+  - Built `AdminFeedbackProvider.tsx` (non-blocking Toast stack + theme-safe Confirm Dialog modal) mounted in `(admin)/layout.tsx` and migrated primary Admin screens (`orders`, `orders/[id]`, `edit-order-modal`, `shipments`, `settings`, `HomepageSectionsManager`, `users-roles`, `finance`) off raw browser `alert()`/`confirm()`.
+  - Upgraded `SteadfastLabel.tsx` QR box to real ISO-18004 scannable QR SVGs via `qrcode`, and cleared the 4 leftover Unsplash avatar URLs in `settings/page.tsx`.
+- **Automated Test Suite (`php artisan test`):**
+  - Added `UserFactory.php`, configured `CACHE_STORE=array` in `phpunit.xml`, modernized deprecated PHPUnit doc-comments to `#[Test]` attributes, fixed all existing tests (`AuthTest`, `DailyExpenseTest`, `MoneyCriticalTest`, `PermissionTest`, `StockMovementTest`), and added `ProductionReadinessTest.php` — achieving **16 passed (70 assertions, 0 warnings)**.
+
+**Why:** Close every remaining half-wired feature, SEO placeholder, and test gap so the codebase is 100% complete for live production launch.
+**How:** Built the missing storefront/admin UIs and password-reset endpoints, upgraded Steadfast QR rendering with `qrcode`, verified 16/16 PHPUnit tests + 0 TS errors + clean Next.js static export (`57/57` routes with live `https://stylishcasebd.com` SEO outputs), and rebuilt fresh cPanel zips.
+**Impact:** Complete end-to-end customer and admin experience with automated regression safety and ready-to-upload production archives.
+
+---
+
+### [2026-12-07] — Full Production-Readiness Hardening Overhaul (Phases A, B & C)
+
+**What:**
+- **Phase A — P0 Security, 500 Crashes, COD Payment Lifecycle & MySQL Schema:**
+  - Closed `super_admin` privilege escalation and `orderBy` SQL-injection vectors (`UserController.php`, `CreateUserRequest.php`, `UpdateUserRequest.php`).
+  - Hardened `CustomerAuthController.php` & `SuperAdminPermissionMiddleware.php` to enforce `users.status === 'active'`, `locked_until`, and `customers.is_blocked`, scope customer Sanctum tokens to `['storefront']` (blocking them from all admin routes), strip `admin_notes`/`cost_price` from customer order responses, and switch all Admin API groups in `routes/api.php` from `can:` to `permission:` (fixing pipe-delimited permission OR checks).
+  - Closed public checkout `customer_id` IDOR in `CheckoutController.php` (deriving customer strictly from authenticated Sanctum session) and locked down `SettingsController::uploadImage()` folder allowlist + SVG script sanitization.
+  - Fixed all guaranteed backend 500s: `worker_salary_records.disbursed_at` → `paid_at` in `DashboardController` & `FinanceController`; `WishlistController` relation & schema fix; `ReturnService` `expenses` columns; `FinanceController::storeSupplierPayment` `recorded_by`; `ReportController` `stockBalances` → `stocks` + CSV `StreamedResponse` return type; `CustomerController::destroy`; collision-proof `AccountingService` journal `entry_number`; `config/services.php` for `ShipmentController` webhook secret under `config:cache`; removed per-request `ALTER TABLE` / route-cache unlinking from `AdminOrderController` and `AppServiceProvider`.
+  - Mounted `POST /api/v1/orders/{order}/pay`, made `OrderService::markAsPaid()` idempotent with double-revenue ledger guards, and synced `payment_status = 'paid'` on Steadfast delivery webhooks & status sync (`ShipmentService.php`) so COD revenue reports accurately across Dashboard, Finance, Reports, and Customer LTV.
+  - Added Apache `.htaccess` rewrite for `/adminportal/superadmin/orders/{id}` + pathname ID resolution in `orders/[id]/client-page.tsx`, fixed PDP React 19 Rules of Hooks violation in `products/[slug]/client-page.tsx`, and upgraded `stylishcase_database.sql` (0 bare `numeric` columns, 72 proper `DECIMAL` columns, 24 `utf8mb4`-safe `UNIQUE` & performance index blocks).
+- **Phase B — P1 Storefront Conversion & Admin Operational Fixes:**
+  - Exposed single-source-of-truth shipping settings (`inside_dhaka_fee`, `outside_dhaka_fee`, `free_shipping_threshold`) via Admin Settings → General & `/api/v1/storefront/config`, synced across `CartContext` (now respecting `discount_price`), `CartDrawer`, `checkout/page.tsx`, `EditOrderModal`, and `OrderService`.
+  - Fixed Checkout `?mode=direct` isolation (stopping stale direct-buy hijack), CartContext qty/remove sync, coupon reset on cart change, Terms & Privacy consent checkbox, real `name_snapshot` Thank You receipt, and conditional Steadfast tracking links.
+  - Built public Guest Order Tracking (`/track-order` + `POST /api/v1/storefront/track-order`), wired Navbar/Footer links, fixed `account/page.tsx` cancelled/returned/on-hold badges, migrated `<FacebookPixel />` to public `/storefront/config` (eliminating 401/403 console errors), added working Wishlist heart toggles on `ProductCard` & PDP + remove button on `/wishlist`, added PDP valid-pair variant selection + stock-bounded stepper, prevented draft product leaks in `StorefrontController`, and added debounced search, URL sync, and pagination on `/products`.
+  - Made `OrderService` stock deduction/restoration idempotent + validated checkout stock + routed bulk Steadfast dispatch (`ShipmentAdminController`) through `OrderService::updateStatus()`.
+  - Fixed `@media print` in `globals.css` (zero blank pages on labels & reports), replaced static dummy Base64 barcodes in `SteadfastLabel.tsx` with real ISO Code128B SVG barcodes + deterministic tracking matrices, fixed Settings UTF-8 Mojibake / Auth tab save / dynamic origin URLs, switched Products CSV export to authenticated Blob download, appended `is_ecom_active` on product create, aligned Coupon RBAC (`ecommerce.coupons.manage`), fixed Finance `bank_transfer` & `paid_amount` preservation, fixed `NotificationController`, added pagination to Orders/Shipments/Users, and wired Admin `⌘K` Quick Jump + Profile dropdown.
+- **Phase C — P2 Admin Light Mode, UI Polish, Legacy Pruning & Packaging:**
+  - Fixed Admin Light Mode modal backdrops and pastel text contrast in `globals.css` & `EditOrderModal`, replaced invalid Tailwind v4 `shadow-xs`/`backdrop-blur-xs` across 20 files, fixed mobile PDP triple bottom-bar overlap (`StorefrontFooter.tsx`), removed fake 5-star ratings on `ProductCard` & Unsplash clothing fallback on PDP, pruned dead garment-factory routes from `routes/api.php` and orphaned `raw-materials/purchase-orders` / `sizeguide` tab / clothing copy, hardened `build_cpanel_zips.py` (`composer.phar` & local uploads excluded), and rebuilt fresh cPanel deployment zips.
+
+**Why:** Resolve every P0, P1, and P2 finding from the full-codebase audit so Stylish Case BD is secure, financially accurate for COD operations, and ready for live production launch.
+**How:** Executed sequentially across Phases A, B, and C with PHP syntax checks, live API verification, `tsc --noEmit`, full Next.js static export build, SQL schema audit, and clean cPanel zip packaging.
+**Impact:** Eliminates launch-blocking security vulnerabilities, 500 crashes, COD ৳0 reporting bugs, checkout/shipping contradictions, blank printouts, and Light Mode visual defects while keeping all existing DB tables 100% backward compatible.
+
+---
+
+### [2026-12-06] — Clean POS System Removal & 100% Dynamic Homepage Sections Builder
+
+**What:**
+- **Complete POS System Removal (Frontend & API Routes)**:
+  - Deleted dedicated POS pages and API/hook files (`frontend/app/(admin)/adminportal/superadmin/pos/`, `pos-history/`, `frontend/lib/api/pos.ts`, `frontend/lib/hooks/usePos.ts`).
+  - Removed `POS Counter Terminal` and `POS Sales History` from `AdminSidebar.tsx`, and replaced the mobile admin bottom bar `POS` shortcut in `(admin)/layout.tsx` with `Expenses`.
+  - Cleaned POS channel selectors, tabs, KPI cards, and badges out of `dashboard/page.tsx`, `products/page.tsx`, `products/new/client-page.tsx`, `products/[id]/client-page.tsx` (replaced with clean `Active on Storefront` / `Hidden` toggle sending `is_pos_active: false`), `orders/page.tsx`, `customers/page.tsx`, `finance/page.tsx`, and `login/page.tsx`.
+  - Removed `/api/v1/pos/*` routes and `PosController` import from `backend/routes/api.php` (leaving DB tables untouched for zero migration risk).
+- **100% Dynamic Homepage Builder (Backend + Admin Settings + Storefront)**:
+  - Added `resolveHomepageConfig()` to `backend/app/Http/Controllers/API/StorefrontController.php` exposing structured `data.homepage` configuration for all 8 storefront homepage sections stored under `settings.group = 'homepage'` (zero DB migrations).
+  - Built `frontend/components/admin/HomepageSectionsManager.tsx` and mounted it inside **Admin → Settings → Homepage & Banners** (`settings/page.tsx`), replacing the outdated clothing dual-portrait banner editor with full editors + image uploaders + visibility toggles for Hero Slides, Hero Badges, Categories Row, Top Picks Showcase, 3-Card Pastel Promo Strip (with theme picker & live category sync), Per-Category Shelves, Customer Reviews Carousel, Phone Model Finder Banner (with custom quick-chips), and 4-Column Trust Bar.
+  - Added `?tab=homepage` query support + a 1-click **Homepage Sections Builder** card in `ecommerce/page.tsx`, and cleared leftover fake default contact/follower strings (`+880 1700-000000`, `150K followers`) in `settings/page.tsx`.
+  - Wired all 8 sections of `frontend/app/(storefront)/page.tsx` to read dynamically from `sfConfig.homepage` while preserving all desktop and mobile-responsive designs.
+
+**Why:** The user requested properly removing the unused POS system and making all homepage sections genuinely dynamic and editable from the Admin Panel.
+**How:** Removed POS UI/hooks/routes cleanly without destructive DB drops, added structured JSON-backed `homepage` config in `StorefrontController`, built the modular `HomepageSectionsManager` admin editor, wired all 8 storefront sections dynamically, and verified `GET /api/v1/storefront/config`, `/api/v1/pos/session` (404), `tsc --noEmit` (0 errors), and full Next.js static export (`npm.cmd run build`).
+**Impact:** Streamlined 100% E-commerce Admin Panel with zero POS clutter, and complete code-free control over every storefront homepage section, banner, card, review, chip, and trust badge.
+
+---
+
+### [2026-12-05] — Mobile Homepage Redesign (Hero Banner, Swipe Promo Strip, Reviews Carousel & 2×2 Trust Grid)
+
+**What:**
+- **Mobile Hero Banner (`frontend/app/(storefront)/page.tsx`)**:
+  - Added a dedicated mobile/tablet photo-top studio frame (`lg:hidden`) with the Deep Forest Pine corner ribbon positioned inside the photo frame (eliminating headline collision), feathered smoothly into a compact title, side-by-side 2-button CTA row (`Shop Now` + `New Arrivals`), trust row, and non-overlapping slide dots below — keeping desktop (`lg:`) full-bleed layout untouched.
+- **Mobile Pastel Promo Cards (`frontend/app/(storefront)/page.tsx`)**:
+  - Converted mobile (`< md`) from 3 vertically stacked boxes into a horizontal touch-swipe snap-carousel (`w-[82vw] max-w-[320px]`) with exact `55% / 45%` copy-to-photo proportions so the next pastel card peeks cleanly on the right edge (desktop stays 3-column grid).
+- **Mobile Interactive Reviews Carousel (`frontend/app/(storefront)/page.tsx`)**:
+  - Replaced mobile vertical stacking with a true horizontal touch-swipe snap-carousel (`md:hidden flex overflow-x-auto snap-x`) synced to `reviewOffset` with working `<` / `>` arrow buttons and pagination dots (desktop stays 3-column carousel).
+- **Mobile 2×2 Trust Bar (`frontend/app/(storefront)/page.tsx`)**:
+  - Converted mobile (`< lg`) from 4 tall stacked rows into a symmetric 2×2 centered tile grid with crisp cross-hairline `#EAE8E2` borders (desktop stays 4-column horizontal strip).
+
+**Why:** User confirmed desktop looked good and requested mobile-specific redesigns for the hero section, pastel promo strip, horizontal reviews carousel, and trust bar.
+**How:** Scoped all mobile upgrades cleanly below `md:` / `lg:` breakpoints in `frontend/app/(storefront)/page.tsx`, verified 0 TypeScript errors (`tsc --noEmit`) and clean production build (`npm.cmd run build`, 58/58 routes).
+**Impact:** Significantly shorter, cleaner, thumb-friendly mobile homepage with zero desktop regressions and zero backend/checkout changes.
+
+---
+
+### [2026-12-05] — Remove Conflicting Legacy `CRITICAL_CSS`, Executive Typography Fix & Clean Full-Bleed Studio Hero
+
+**What:**
+- **Root-Cause CSS Cascade Fix (`frontend/app/layout.tsx`, `frontend/app/globals.css`)**:
+  - Removed the legacy 350-line unlayered `CRITICAL_CSS` inline `<style>` block in `app/layout.tsx` that was injected *after* Tailwind's compiled `layout.css` and silently overriding responsive desktop/tablet grids (`.md:grid-cols-3`, `.xl:grid-cols-5`, `.lg:col-span-3`, `.lg:col-span-6`, `.lg:flex-row`, `.sm:p-*`, `.lg:p-*`) across the entire storefront and admin portal.
+  - Replaced manual `<meta name="viewport">` + blocking `@import` font declarations with Next.js 15 `export const viewport` (`themeColor: "#0E3A2F"`) and a single `<link rel="stylesheet">` for Google Fonts.
+  - Reordered `body` font stack in `globals.css` to `'Inter', 'Hind Siliguri', sans-serif` for crisp geometric English UI/pricing typography while preserving full Bangla support, and aligned `.badge-sale` to `#D9534F`.
+- **Clean Studio Hero Visual & Full-Bleed Layout (`frontend/public/hero-cases.jpg`, `frontend/app/(storefront)/page.tsx`, `StorefrontNavbar.tsx`)**:
+  - Replaced legacy `hero-cases.jpg` (which contained fashion scarves, `"FASHION"` books, and a corner watermark) with a brand-new watermark-free warm-sand studio photograph of forest-green, sand, and clear MagSafe cases, sapphire lens protector ring, and white GaN charger with subtle eucalyptus foliage shadow.
+  - Upgraded the homepage hero to a true full-bleed editorial layout with left readability feather, upgraded Category Medallions to double-ring white outer halos around soft pastel inner circles, and added direct `Deals` (`/products?sort=deals`) and `New Arrivals` (`/products?sort=newest`) links in the navbar.
+
+**Why:** Live HTML inspection proved the legacy inline `CRITICAL_CSS` block was breaking Tailwind's responsive layout system across every page, while the legacy hero photo and font priority made the storefront look unpolished.
+**How:** Stripped `CRITICAL_CSS` after confirming 0 legacy class dependencies, switched font priority/loading, generated and deployed the clean studio hero photo, refined hero & medallion markup, verified `<head>` HTML has 0 conflicting `<style>` blocks and 1 viewport tag, and passed `tsc --noEmit` + `npm.cmd run build` (58/58 routes).
+**Impact:** Every responsive grid, spacing rule, typography scale, and visual proportion across the storefront now renders cleanly as designed with museum-grade editorial polish.
+
+---
+
+### [2026-12-05] — Lower Homepage & Footer Redesign, Studio Promo Visuals, Reviews Carousel & Storefront Search/Sort Logic Fix
+
+**What:**
+- **Backend Search, Sort & Live Reviews Logic (`backend/app/Http/Controllers/API/StorefrontController.php`)**:
+  - Upgraded `products()` search to use properly grouped SQL clauses matching `products.name`, `description`, `brand`, `sku_prefix`, `category.name`, and `variants.size`/`color`/`sku` (fixing a bug where searching a phone model saved in variants returned 0 results, and wrapping `category_id` `orWhereHas` inside a grouped `where` clause).
+  - Added ANSI-SQL `?sort=` support (`newest`, `deals`, `price_asc`, `price_desc`) compatible with both SQLite and MySQL/MariaDB.
+  - Added `resolveHomepageReviews()` in `config()` so approved rows from the `reviews` table automatically take priority over Admin `homepage_reviews` defaults once submitted.
+- **Catalog Filtering & Sort UI (`frontend/lib/api/storefront.ts`, `frontend/lib/hooks/useStorefront.ts`, `frontend/app/(storefront)/products/page.tsx`)**:
+  - Wired `?sort=` through API/hooks and added a Sort dropdown pill + dismissible active Search/Sort filter chips + clean URL reset behavior on `/products`.
+- **Lower Homepage Sections Redesign (`frontend/app/(storefront)/page.tsx`, `frontend/public/promo-*.jpg`)**:
+  - Generated 3 bespoke studio mobile-accessory editorial images (`promo-cases.jpg`, `promo-protectors.jpg`, `promo-chargers.jpg`) and rebuilt the 3-column pastel Promo Trio (`#E4ECDC` / `#EFE8DC` / `#DDEAF0`) with full-bleed blended photography and dynamic binding to live Admin categories + item counts.
+  - Rebuilt `Loved By Thousands` into an interactive reviews carousel with `<`/`>` arrows, pagination dots, dynamically computed average rating + review count, customer location (`MapPin`), and verified purchase footer.
+  - Upgraded the `#0E3A2F` Phone Model Finder banner with subtle botanical depth, live instant product suggestions dropdown, and dynamic one-click popular model quick-chips.
+  - Refined the 4-column Trust Bar into a clean hairline-divided white strip wired to Admin Support phone/WhatsApp settings.
+- **Balanced 4-Column Footer & Tailwind Cleanup (`StorefrontFooter.tsx`, `frontend/tailwind.config.ts`)**:
+  - Rebalanced the `#0E3A2F` footer into 4 non-repetitive columns (`Brand & Socials`, `Shop`, `Customer Service`, `Support & Policies`), removed the redundant beige bar underneath, added a single integrated bottom legal/COD bar (`Privacy Policy · Terms of Service · Bangladesh BDT ৳`), and replaced legacy lavender `brand.*` tokens in `tailwind.config.ts`.
+
+**Why:** The lower homepage sections and footer looked unbalanced/unfinished and several links (`?sort=newest`, `?sort=deals`, phone-model search, static `4.9/5` reviews) lacked proper dynamic logic.
+**How:** Fixed SQL search/sort & review resolution in `StorefrontController`, wired sort/search state in `/products`, generated 3 studio fallback visuals, redesigned the 4 lower homepage blocks and footer, verified live API endpoints (`200 OK`), `tsc --noEmit` (0 errors), and full Next.js static export build.
+**Impact:** Every lower homepage block and footer link now looks cohesive with the organic luxury design system and performs real, accurate filtering, sorting, and dynamic data display without touching checkout, cart, or Admin Portal behavior.
+
+---
+
+### [2026-12-05] — Storefront Organic Luxury Color Palette & Full UI Redesign
+
+**What:**
+- **Storefront Design Tokens & Root Shell (`frontend/app/globals.css`, `frontend/app/layout.tsx`)**:
+  - Updated storefront `:root` CSS tokens and `CRITICAL_CSS` to the new Organic Luxury palette: Warm Alabaster canvas (`#F8F7F4`), Pure White cards (`#FFFFFF`), Soft Stone surfaces (`#F3F2EE` / `#F4F3EF`), Deep Forest Pine primary brand anchor (`#0E3A2F`, hover `#0A2B23`), Deep Pine-Charcoal headings (`#12231E`), olive-slate body ink (`#465952` / `#5A6B65`), Coral-Red sale pricing (`#D9534F` / `#C94A3D`), Warm Gold ratings (`#F4B400`), and soft botanical pastels (`#E6F1ED`, `#E4ECDC`, `#EFE8DC`, `#DDEAF0`, `#D6E2C5`). Left `.admin-theme` and admin light-mode tokens 100% untouched.
+- **Navigation, Cart Drawer & Footer (`StorefrontNavbar.tsx`, `CartDrawer.tsx`, `StorefrontFooter.tsx`)**:
+  - Redesigned the navbar into a 3-tier layout: Deep Forest Pine `#0E3A2F` top utility strip, crisp white main bar with editorial serif brand emblem, pill search input (`#F3F2EE`) + `#0E3A2F` search button, stacked Account/Wishlist/Cart actions with live `৳` subtotal, and white navigation strip with `#0E3A2F` pill `All Categories` dropdown; re-skinned the mobile slide-over drawer.
+  - Re-skinned `CartDrawer` with `#0E3A2F` header, `#E4ECDC` sage delivery progress bar, `#F8F7F4` canvas, white item cards, `#C94A3D` price highlights, and rounded-full `#0E3A2F` Checkout CTA.
+  - Redesigned `StorefrontFooter` into a Deep Forest Pine `#0E3A2F` multi-column footer with conditional social icon circles, Order Confidence card, warm-sand lower banner, floating `#0E3A2F` chat bubble, and `#0E3A2F` active highlights on the 5-tab mobile bottom nav bar, search modal, and categories sheet.
+- **Homepage, Product Card, PDP & Shop Catalog (`(storefront)/page.tsx`, `ProductCard.tsx`, `products/[slug]/client-page.tsx`, `products/page.tsx`)**:
+  - Redesigned the homepage with a rounded warm-sand Hero Banner Slider, circular pastel Category Medallions + `View All` circle, elevated white `Top Picks For You` 2–5 column product showcase, 3-column pastel Promo Card trio, automatic per-category rows, `Loved By Thousands` reviews strip (`homepage_reviews` aware), dark `#0E3A2F` Phone Model Finder banner with `#D6E2C5` CTA, and 4-column white trust bar.
+  - Redesigned `ProductCard` with white `rounded-2xl` surface, `#F4F3EF` square frame, top-left `#D9534F` `-XX%` badge, gold 5-star strip, `#C94A3D` sale price, circular `#0E3A2F` Add-to-Cart button, and compact `Order Now` COD pill.
+  - Redesigned the Product Details Page inside a white `rounded-3xl` showcase card with `#F4F3EF` gallery & 4-column thumbnails, `#E6F1ED` `In Stock` badge, `#0E3A2F` active Model & Color pills, pill `[Add to Cart]` + `[Order Now]` buttons, and guarded mobile sticky WhatsApp inquiry link (`{whatsappLink && ...}`).
+  - Redesigned the Shop Catalog page with warm-sand header banner, sticky white filter/sort bar with `#0E3A2F` active pills, and responsive 2–5 column product grid.
+- **Checkout & All 9 Secondary Storefront Pages (`checkout`, `about`, `contact`, `account`, `wishlist`, `login`, `register`, `terms`, `privacy`, `pages/[slug]/CmsPageClient.tsx`)**:
+  - Unified every secondary customer page and the COD checkout/Thank You flow onto `#F8F7F4` alabaster canvases, white `rounded-3xl` cards (`border-[#EAE8E2]`), `#0E3A2F` primary CTAs and selected states, `#C94A3D` totals, and zero external clothing placeholder images.
+
+**Why:** The user shared a new organic-luxury e-commerce UI reference and requested a complete storefront color palette and layout redesign across the homepage, product page, and all important customer-facing pages without breaking any backend, checkout, or admin functionality.
+**How:** Applied the extracted palette purely across storefront CSS tokens, components, and `(storefront)` pages while leaving all Laravel APIs, React Query hooks, CartContext, direct-buy COD flow, and `.admin-theme` completely untouched. Verified with `tsc --noEmit` (0 errors) and `npm.cmd run build` (58/58 static routes compiled cleanly).
+**Impact:** The entire Stylish Case BD storefront now presents a cohesive, premium Deep Forest Pine & Warm Alabaster shopping experience on desktop and mobile while maintaining 100% backward compatibility with existing admin settings, products, orders, and COD checkout.
+
+---
+
 ### [2026-12-03] — Add Live Deployment Handoff (`direction.md`) & Fix Duplicate `is_blocked` Column in Production SQL Dump
 
 **What:**

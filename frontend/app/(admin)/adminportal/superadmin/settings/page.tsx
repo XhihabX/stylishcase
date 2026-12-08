@@ -34,6 +34,8 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminClient } from "@/lib/api/client";
 import { getImageUrl } from "@/lib/utils";
+import HomepageSectionsManager, { DEFAULT_HOMEPAGE_STATE, HomepageConfigState } from "@/components/admin/HomepageSectionsManager";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 const TABS = [
   { id: "general", label: "Store Info", icon: Settings2 },
@@ -54,8 +56,9 @@ function SettingsFormContent() {
   const { data: allSettings, isLoading } = useAllSettings();
   const updateSettings = useUpdateSettingsGroup();
   const { hasPermission } = useAuth();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   
-  const [tab, setTab] = useState<"general" | "homepage" | "marketing" | "seo" | "auth" | "couriers" | "sizeguide" | "pages" | "storefront_texts">("general");
+  const [tab, setTab] = useState<"general" | "homepage" | "marketing" | "seo" | "auth" | "couriers" | "pages" | "storefront_texts">("general");
 
   // Horizontal tabs scroll ref
   const tabsContainerRef = useRef<HTMLDivElement>(null);
@@ -94,7 +97,7 @@ function SettingsFormContent() {
       setLogoUrl(newUrl);
       qc.invalidateQueries({ queryKey: ["settings"] });
       qc.invalidateQueries({ queryKey: ["storefront_config"] });
-      alert("Website logo updated successfully!");
+      toast.success("Website logo updated successfully!");
     } catch (err: any) {
       setLogoError(err.response?.data?.message || err.message || "Failed to upload logo.");
     } finally {
@@ -103,7 +106,7 @@ function SettingsFormContent() {
   };
 
   useEffect(() => {
-    if (queryTab && ["general", "marketing", "seo", "auth", "couriers", "sizeguide", "pages", "storefront_texts"].includes(queryTab)) {
+    if (queryTab && ["general", "homepage", "marketing", "seo", "auth", "couriers", "pages", "storefront_texts"].includes(queryTab)) {
       setTab(queryTab as any);
     }
   }, [queryTab]);
@@ -157,19 +160,22 @@ function SettingsFormContent() {
   });
   
   const [general, setGeneral] = useState({
-    store_name: "Stylish Case",
-    support_phone: "+880 1700-000000",
-    support_email: "support@stylishcase.shop",
+    store_name: "Stylish Case BD",
+    support_phone: "",
+    support_email: "",
     currency_symbol: "৳",
     store_address: "Dhaka, Bangladesh",
-    announcement_bar_text: "Free Delivery All Over Bangladesh · Cash on Delivery · 24/7 Support",
+    announcement_bar_text: "Nationwide Cash on Delivery · Doorstep Inspection · Premium Mobile Accessories",
+    inside_dhaka_fee: "70",
+    outside_dhaka_fee: "130",
+    free_shipping_threshold: "3000",
   });
 
   const [social, setSocial] = useState({
-    facebook_url: "https://www.facebook.com/stylishcasebd",
-    facebook_page_name: "Stylish Case",
-    facebook_followers_text: "150K followers • 1 following",
-    whatsapp_number: "+8801700000000",
+    facebook_url: "",
+    facebook_page_name: "Stylish Case BD",
+    facebook_followers_text: "",
+    whatsapp_number: "",
     instagram_url: "",
     youtube_url: "",
     tiktok_url: "",
@@ -179,9 +185,9 @@ function SettingsFormContent() {
     thank_you_title: "Thank You For Your Order!",
     thank_you_subtitle: "We have received your order and are preparing it for shipment.",
     thank_you_notice: "Estimated Delivery: 24 to 72 Hours via Steadfast Courier",
-    thank_you_support_text: "Need urgent assistance? Call our customer service hotline or message us on WhatsApp.",
-    thank_you_fb_group_label: "Join Our Official Facebook Group",
-    thank_you_fb_group_url: "https://www.facebook.com/groups/stylishcase",
+    thank_you_support_text: "Need urgent assistance? Contact our customer care team.",
+    thank_you_fb_group_label: "",
+    thank_you_fb_group_url: "",
     terms_content: "",
     privacy_content: "",
     shipping_return_policy: "",
@@ -216,39 +222,7 @@ function SettingsFormContent() {
     google_client_secret: "",
   });
 
-  const [sizeGuideRows, setSizeGuideRows] = useState<Array<{ size: string; chest: string; length: string; shoulder: string }>>([
-    { size: "S", chest: "38", length: "27", shoulder: "16.5" },
-    { size: "M", chest: "40", length: "28", shoulder: "17.5" },
-    { size: "L", chest: "42", length: "29", shoulder: "18.5" },
-    { size: "XL", chest: "44", length: "30", shoulder: "19.5" },
-  ]);
-  const [sizeGuideNotes, setSizeGuideNotes] = useState<string>("All measurements are listed in inches.");
-
-  const [promoBanner1, setPromoBanner1] = useState({
-    title: "STYLISH CASE BD",
-    subtitle: "YOUR STYLE, OUR CASE.",
-    body: "PREMIUM MOBILE COVERS AND ACCESSORIES ENGINEERED FOR DROP PROTECTION, PRECISION FIT, AND A LUXURY IN-HAND FEEL.",
-    tagline: "YOUR STYLE. OUR CASE. BUILT TO PROTECT.",
-    left_image: "",
-    right_image: "",
-    left_button_text: "Explore Cases",
-    left_button_url: "/products",
-    right_button_text: "ORDER NOW",
-    right_button_url: "/products",
-  });
-
-  const [promoBanner2, setPromoBanner2] = useState({
-    title: "MOBILE ACCESSORIES",
-    subtitle: "ENGINEERED FOR EVERYDAY TECH",
-    body: "UPGRADE YOUR DAILY SETUP WITH MAGSAFE CASES, 9H CAMERA LENS PROTECTORS, TEMPERED GLASS, AND FAST CHARGERS.",
-    tagline: "PRECISION FIT. CERTIFIED PROTECTION.",
-    left_image: "",
-    right_image: "",
-    left_button_text: "Shop Accessories",
-    left_button_url: "/products",
-    right_button_text: "BUY NOW",
-    right_button_url: "/products",
-  });
+  const [homepageConfig, setHomepageConfig] = useState<HomepageConfigState>(DEFAULT_HOMEPAGE_STATE);
 
   const [homepageReviews, setHomepageReviews] = useState<Array<{
     id: number;
@@ -263,7 +237,7 @@ function SettingsFormContent() {
       id: 1,
       name: "Tanvir Ahmed",
       location: "Dhaka",
-      avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+      avatar_url: "",
       rating: 5,
       comment: "The phone case quality is absolutely world-class! The grip feels premium and fitting is 100% snug on my iPhone 16 Pro Max.",
       verified: true
@@ -272,7 +246,7 @@ function SettingsFormContent() {
       id: 2,
       name: "Mahmudul Hasan",
       location: "Chittagong",
-      avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+      avatar_url: "",
       rating: 5,
       comment: "Received delivery within 24 hours in Chittagong via Steadfast! Packaging and finish quality exceeded expectations.",
       verified: true
@@ -281,7 +255,7 @@ function SettingsFormContent() {
       id: 3,
       name: "Sabbir Hossain",
       location: "Sylhet",
-      avatar_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+      avatar_url: "",
       rating: 5,
       comment: "Bought 2 MagSafe cases and a camera lens protector. The magnetic hold and luxury look are unmatched. Will order again!",
       verified: true
@@ -290,7 +264,7 @@ function SettingsFormContent() {
       id: 4,
       name: "Ariful Islam",
       location: "Rajshahi",
-      avatar_url: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80",
+      avatar_url: "",
       rating: 5,
       comment: "Very polite customer support and hassle-free COD checkout. Product looks even better in hand than photos.",
       verified: true
@@ -351,18 +325,21 @@ function SettingsFormContent() {
       }
 
       setGeneral({
-        store_name: allSettings.general?.store_name || "Stylish Case",
-        support_phone: allSettings.general?.support_phone || "+880 1700-000000",
-        support_email: allSettings.general?.support_email || "support@stylishcase.shop",
+        store_name: allSettings.general?.store_name || "Stylish Case BD",
+        support_phone: allSettings.general?.support_phone || "",
+        support_email: allSettings.general?.support_email || "",
         currency_symbol: allSettings.general?.currency_symbol || "৳",
         store_address: allSettings.general?.store_address || "Dhaka, Bangladesh",
-        announcement_bar_text: allSettings.general?.announcement_bar_text || "Free Delivery All Over Bangladesh · Cash on Delivery · 24/7 Support",
+        announcement_bar_text: allSettings.general?.announcement_bar_text || "Nationwide Cash on Delivery · Doorstep Inspection · Premium Mobile Accessories",
+        inside_dhaka_fee: String(allSettings.general?.inside_dhaka_fee ?? "70"),
+        outside_dhaka_fee: String(allSettings.general?.outside_dhaka_fee ?? "130"),
+        free_shipping_threshold: String(allSettings.general?.free_shipping_threshold ?? "3000"),
       });
       setSocial({
-        facebook_url: allSettings.general?.facebook_url || "https://www.facebook.com/stylishcasebd",
-        facebook_page_name: allSettings.general?.facebook_page_name || "Stylish Case",
-        facebook_followers_text: allSettings.general?.facebook_followers_text || "150K followers • 1 following",
-        whatsapp_number: allSettings.general?.whatsapp_number || "+8801700000000",
+        facebook_url: allSettings.general?.facebook_url || "",
+        facebook_page_name: allSettings.general?.facebook_page_name || "Stylish Case BD",
+        facebook_followers_text: allSettings.general?.facebook_followers_text || "",
+        whatsapp_number: allSettings.general?.whatsapp_number || "",
         instagram_url: allSettings.general?.instagram_url || "",
         youtube_url: allSettings.general?.youtube_url || "",
         tiktok_url: allSettings.general?.tiktok_url || "",
@@ -371,9 +348,9 @@ function SettingsFormContent() {
         thank_you_title: allSettings.general?.thank_you_title || "Thank You For Your Order!",
         thank_you_subtitle: allSettings.general?.thank_you_subtitle || "We have received your order and are preparing it for shipment.",
         thank_you_notice: allSettings.general?.thank_you_notice || "Estimated Delivery: 24 to 72 Hours via Steadfast Courier",
-        thank_you_support_text: allSettings.general?.thank_you_support_text || "Need urgent assistance? Call our customer service hotline or message us on WhatsApp.",
-        thank_you_fb_group_label: allSettings.general?.thank_you_fb_group_label || "Join Our Official Facebook Group",
-        thank_you_fb_group_url: allSettings.general?.thank_you_fb_group_url || "https://www.facebook.com/groups/stylishcase",
+        thank_you_support_text: allSettings.general?.thank_you_support_text || "Need urgent assistance? Contact our customer care team.",
+        thank_you_fb_group_label: allSettings.general?.thank_you_fb_group_label || "",
+        thank_you_fb_group_url: allSettings.general?.thank_you_fb_group_url || "",
         terms_content: allSettings.general?.terms_content || "",
         privacy_content: allSettings.general?.privacy_content || "",
         shipping_return_policy: allSettings.general?.shipping_return_policy || "",
@@ -402,33 +379,54 @@ function SettingsFormContent() {
         stuck_shipment_days: allSettings.couriers?.stuck_shipment_days || "3",
       });
 
-      if (allSettings.promo_banner_1) {
-        setPromoBanner1({
-          title: allSettings.promo_banner_1.title || "STYLISH CASE BD",
-          subtitle: allSettings.promo_banner_1.subtitle || "YOUR STYLE, OUR CASE.",
-          body: allSettings.promo_banner_1.body || "PREMIUM MOBILE COVERS AND ACCESSORIES ENGINEERED FOR DROP PROTECTION, PRECISION FIT, AND A LUXURY IN-HAND FEEL.",
-          tagline: allSettings.promo_banner_1.tagline || "YOUR STYLE. OUR CASE. BUILT TO PROTECT.",
-          left_image: allSettings.promo_banner_1.left_image || "",
-          right_image: allSettings.promo_banner_1.right_image || "",
-          left_button_text: allSettings.promo_banner_1.left_button_text || "Explore Cases",
-          left_button_url: allSettings.promo_banner_1.left_button_url || "/products",
-          right_button_text: allSettings.promo_banner_1.right_button_text || "ORDER NOW",
-          right_button_url: allSettings.promo_banner_1.right_button_url || "/products",
-        });
-      }
+      if (allSettings.homepage) {
+        const hp = allSettings.homepage;
+        const parseJson = <T,>(raw: any, fallback: T): T => {
+          if (Array.isArray(raw)) return raw as T;
+          if (typeof raw === "string" && raw.trim()) {
+            try {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed as T;
+            } catch {}
+          }
+          return fallback;
+        };
+        const toBool = (v: any, def: boolean) =>
+          v === undefined || v === null || v === "" ? def : !["false", "0", "no"].includes(String(v).toLowerCase());
 
-      if (allSettings.promo_banner_2) {
-        setPromoBanner2({
-          title: allSettings.promo_banner_2.title || "MOBILE ACCESSORIES",
-          subtitle: allSettings.promo_banner_2.subtitle || "ENGINEERED FOR EVERYDAY TECH",
-          body: allSettings.promo_banner_2.body || "UPGRADE YOUR DAILY SETUP WITH MAGSAFE CASES, 9H CAMERA LENS PROTECTORS, TEMPERED GLASS, AND FAST CHARGERS.",
-          tagline: allSettings.promo_banner_2.tagline || "PRECISION FIT. CERTIFIED PROTECTION.",
-          left_image: allSettings.promo_banner_2.left_image || "",
-          right_image: allSettings.promo_banner_2.right_image || "",
-          left_button_text: allSettings.promo_banner_2.left_button_text || "Shop Accessories",
-          left_button_url: allSettings.promo_banner_2.left_button_url || "/products",
-          right_button_text: allSettings.promo_banner_2.right_button_text || "BUY NOW",
-          right_button_url: allSettings.promo_banner_2.right_button_url || "/products",
+        const heroSlides = parseJson(hp.hero_slides, DEFAULT_HOMEPAGE_STATE.hero_slides);
+        const promoCards = parseJson(hp.promo_cards, DEFAULT_HOMEPAGE_STATE.promo_cards);
+        const trustItems = parseJson(hp.trust_bar_items, DEFAULT_HOMEPAGE_STATE.trust_bar_items);
+
+        setHomepageConfig({
+          show_hero: toBool(hp.show_hero, true),
+          hero_slides: heroSlides.length > 0 ? heroSlides : DEFAULT_HOMEPAGE_STATE.hero_slides,
+          hero_badges: parseJson(hp.hero_badges, DEFAULT_HOMEPAGE_STATE.hero_badges),
+          show_categories: toBool(hp.show_categories, true),
+          categories_limit: Number(hp.categories_limit) || DEFAULT_HOMEPAGE_STATE.categories_limit,
+          show_top_picks: toBool(hp.show_top_picks, true),
+          top_picks_title: hp.top_picks_title || DEFAULT_HOMEPAGE_STATE.top_picks_title,
+          top_picks_cta_text: hp.top_picks_cta_text || DEFAULT_HOMEPAGE_STATE.top_picks_cta_text,
+          top_picks_cta_url: hp.top_picks_cta_url || DEFAULT_HOMEPAGE_STATE.top_picks_cta_url,
+          top_picks_sort: (["featured", "newest", "deals"].includes(String(hp.top_picks_sort ?? "")) ? hp.top_picks_sort : "featured") as any,
+          top_picks_limit: Number(hp.top_picks_limit) || DEFAULT_HOMEPAGE_STATE.top_picks_limit,
+          show_promo_cards: toBool(hp.show_promo_cards, true),
+          promo_cards: promoCards.length > 0 ? promoCards : DEFAULT_HOMEPAGE_STATE.promo_cards,
+          show_category_shelves: toBool(hp.show_category_shelves, true),
+          category_shelves_limit: hp.category_shelves_limit !== undefined ? Number(hp.category_shelves_limit) : DEFAULT_HOMEPAGE_STATE.category_shelves_limit,
+          category_shelves_per_row: Number(hp.category_shelves_per_row) || DEFAULT_HOMEPAGE_STATE.category_shelves_per_row,
+          show_reviews: toBool(hp.show_reviews, true),
+          reviews_title: hp.reviews_title || DEFAULT_HOMEPAGE_STATE.reviews_title,
+          reviews_subtitle: hp.reviews_subtitle || DEFAULT_HOMEPAGE_STATE.reviews_subtitle,
+          show_model_finder: toBool(hp.show_model_finder, true),
+          model_finder_eyebrow: hp.model_finder_eyebrow || DEFAULT_HOMEPAGE_STATE.model_finder_eyebrow,
+          model_finder_title: hp.model_finder_title || DEFAULT_HOMEPAGE_STATE.model_finder_title,
+          model_finder_subtitle: hp.model_finder_subtitle || DEFAULT_HOMEPAGE_STATE.model_finder_subtitle,
+          model_finder_placeholder: hp.model_finder_placeholder || DEFAULT_HOMEPAGE_STATE.model_finder_placeholder,
+          model_finder_button_text: hp.model_finder_button_text || DEFAULT_HOMEPAGE_STATE.model_finder_button_text,
+          model_finder_chips: parseJson(hp.model_finder_chips, []),
+          show_trust_bar: toBool(hp.show_trust_bar, true),
+          trust_bar_items: trustItems.length > 0 ? trustItems : DEFAULT_HOMEPAGE_STATE.trust_bar_items,
         });
       }
 
@@ -445,27 +443,14 @@ function SettingsFormContent() {
         }
       }
 
-      if (allSettings.general?.default_size_guide) {
-        try {
-          const parsed = JSON.parse(allSettings.general.default_size_guide);
-          if (parsed.rows && Array.isArray(parsed.rows)) {
-            setSizeGuideRows(parsed.rows);
-          }
-          if (parsed.notes !== undefined) {
-            setSizeGuideNotes(parsed.notes);
-          }
-        } catch (e) {
-          console.error("Error parsing default_size_guide setting:", e);
-        }
-      }
     }
   }, [allSettings]);
 
   const handleSave = async () => {
     try {
       let payload: Record<string, { value: string; is_encrypted: boolean }> = {};
-      let targetGroup = (tab === "sizeguide" || tab === "storefront_texts") ? "general" : tab;
-      
+      let targetGroup = tab === "storefront_texts" ? "general" : tab;
+
       if (tab === "general") {
         Object.entries(general).forEach(([k, v]) => payload[k] = { value: String(v ?? ""), is_encrypted: false });
         Object.entries(social).forEach(([k, v]) => payload[k] = { value: String(v ?? ""), is_encrypted: false });
@@ -473,16 +458,40 @@ function SettingsFormContent() {
           payload["site_logo"] = { value: logoUrl, is_encrypted: false };
         }
       } else if (tab === "homepage") {
-        let p1Payload: Record<string, { value: string; is_encrypted: boolean }> = {};
-        Object.entries(promoBanner1).forEach(([k, v]) => p1Payload[k] = { value: String(v ?? ""), is_encrypted: false });
-        await updateSettings.mutateAsync({ group: "promo_banner_1", payload: { settings: p1Payload } });
+        const hpPayload: Record<string, { value: string; is_encrypted: boolean }> = {
+          show_hero: { value: String(homepageConfig.show_hero), is_encrypted: false },
+          hero_slides: { value: JSON.stringify(homepageConfig.hero_slides), is_encrypted: false },
+          hero_badges: { value: JSON.stringify(homepageConfig.hero_badges), is_encrypted: false },
+          show_categories: { value: String(homepageConfig.show_categories), is_encrypted: false },
+          categories_limit: { value: String(homepageConfig.categories_limit), is_encrypted: false },
+          show_top_picks: { value: String(homepageConfig.show_top_picks), is_encrypted: false },
+          top_picks_title: { value: homepageConfig.top_picks_title, is_encrypted: false },
+          top_picks_cta_text: { value: homepageConfig.top_picks_cta_text, is_encrypted: false },
+          top_picks_cta_url: { value: homepageConfig.top_picks_cta_url, is_encrypted: false },
+          top_picks_sort: { value: homepageConfig.top_picks_sort, is_encrypted: false },
+          top_picks_limit: { value: String(homepageConfig.top_picks_limit), is_encrypted: false },
+          show_promo_cards: { value: String(homepageConfig.show_promo_cards), is_encrypted: false },
+          promo_cards: { value: JSON.stringify(homepageConfig.promo_cards), is_encrypted: false },
+          show_category_shelves: { value: String(homepageConfig.show_category_shelves), is_encrypted: false },
+          category_shelves_limit: { value: String(homepageConfig.category_shelves_limit), is_encrypted: false },
+          category_shelves_per_row: { value: String(homepageConfig.category_shelves_per_row), is_encrypted: false },
+          show_reviews: { value: String(homepageConfig.show_reviews), is_encrypted: false },
+          reviews_title: { value: homepageConfig.reviews_title, is_encrypted: false },
+          reviews_subtitle: { value: homepageConfig.reviews_subtitle, is_encrypted: false },
+          show_model_finder: { value: String(homepageConfig.show_model_finder), is_encrypted: false },
+          model_finder_eyebrow: { value: homepageConfig.model_finder_eyebrow, is_encrypted: false },
+          model_finder_title: { value: homepageConfig.model_finder_title, is_encrypted: false },
+          model_finder_subtitle: { value: homepageConfig.model_finder_subtitle, is_encrypted: false },
+          model_finder_placeholder: { value: homepageConfig.model_finder_placeholder, is_encrypted: false },
+          model_finder_button_text: { value: homepageConfig.model_finder_button_text, is_encrypted: false },
+          model_finder_chips: { value: JSON.stringify(homepageConfig.model_finder_chips), is_encrypted: false },
+          show_trust_bar: { value: String(homepageConfig.show_trust_bar), is_encrypted: false },
+          trust_bar_items: { value: JSON.stringify(homepageConfig.trust_bar_items), is_encrypted: false },
+        };
+        await updateSettings.mutateAsync({ group: "homepage", payload: { settings: hpPayload } });
 
-        let p2Payload: Record<string, { value: string; is_encrypted: boolean }> = {};
-        Object.entries(promoBanner2).forEach(([k, v]) => p2Payload[k] = { value: String(v ?? ""), is_encrypted: false });
-        await updateSettings.mutateAsync({ group: "promo_banner_2", payload: { settings: p2Payload } });
-
-        let revPayload: Record<string, { value: string; is_encrypted: boolean }> = {
-          homepage_reviews: { value: JSON.stringify(homepageReviews), is_encrypted: false }
+        const revPayload: Record<string, { value: string; is_encrypted: boolean }> = {
+          homepage_reviews: { value: JSON.stringify(homepageReviews), is_encrypted: false },
         };
         await updateSettings.mutateAsync({ group: "general", payload: { settings: revPayload } });
       } else if (tab === "storefront_texts") {
@@ -492,26 +501,26 @@ function SettingsFormContent() {
       } else if (tab === "seo") {
         Object.entries(seo).forEach(([k, v]) => payload[k] = { value: String(v ?? ""), is_encrypted: false });
       } else if (tab === "auth") {
-        // Managed via backend .env variables
+        setSavedTab(tab);
+        setTimeout(() => setSavedTab(null), 2500);
+        return;
       } else if (tab === "couriers") {
         payload["auto_deliver_orders"] = { value: String(couriers.auto_deliver_orders ?? "true"), is_encrypted: false };
         payload["stuck_shipment_days"] = { value: String(couriers.stuck_shipment_days ?? "3"), is_encrypted: false };
-      } else if (tab === "sizeguide") {
-        const guideObj = { rows: sizeGuideRows, notes: sizeGuideNotes };
-        payload["default_size_guide"] = { value: JSON.stringify(guideObj), is_encrypted: false };
       }
 
-      if (tab !== "homepage") {
+      if (tab !== "homepage" && Object.keys(payload).length > 0) {
         await updateSettings.mutateAsync({ group: targetGroup, payload: { settings: payload } });
       }
       qc.invalidateQueries({ queryKey: ["storefront_config"] });
       qc.invalidateQueries({ queryKey: ["settings"] });
       setSavedTab(tab);
+      toast.success("Settings saved successfully!");
       setTimeout(() => setSavedTab(null), 2500);
     } catch (e: any) {
       console.error(e);
       const msg = e?.response?.data?.message || e?.message || "Failed to save settings.";
-      alert("Save Error: " + msg);
+      toast.error("Save Error: " + msg);
     }
   };
 
@@ -742,6 +751,48 @@ function SettingsFormContent() {
                   <textarea className={`${fc} h-20 resize-none`} placeholder="Dhaka, Bangladesh" value={general.store_address} onChange={e => setGeneral({...general, store_address: e.target.value})} />
                 </div>
 
+                {/* Delivery & Free Shipping Rates (Single Source of Truth) */}
+                <div className="pt-4 border-t border-border/50 space-y-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">Delivery &amp; Free Shipping Rates (BDT)</h3>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Synced automatically across Cart Drawer, Checkout, Order Edit Modal, and server-side checkout pricing.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-muted-foreground">Inside Dhaka Fee (৳)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        className={fc}
+                        value={general.inside_dhaka_fee}
+                        onChange={e => setGeneral({ ...general, inside_dhaka_fee: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-muted-foreground">Outside Dhaka Fee (৳)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        className={fc}
+                        value={general.outside_dhaka_fee}
+                        onChange={e => setGeneral({ ...general, outside_dhaka_fee: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-muted-foreground">Free Delivery Threshold (৳, 0 = Off)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        className={fc}
+                        value={general.free_shipping_threshold}
+                        onChange={e => setGeneral({ ...general, free_shipping_threshold: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 {/* Social & Mobile Footer Section */}
                 <div className="pt-4 border-t border-border/50 space-y-4">
                   <div>
@@ -861,580 +912,13 @@ function SettingsFormContent() {
           )}
 
           {tab === "homepage" && (
-            <div className="space-y-8 animate-fade-in w-full min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
-                    <Share2 className="h-5 w-5 text-indigo-400" />
-                    Homepage Hero Banner Slider
-                  </h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Customize the promotional hero slides shown at the top of your Stylish Case BD homepage.
-                  </p>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 self-start sm:self-auto">
-                  Live Sync
-                </span>
-              </div>
-
-              {/* ── 1. HERO SLIDER BANNER 1 ── */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-card border border-indigo-500/30 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                    Hero Slider — Slide 1 (Primary Campaign)
-                  </h3>
-                  <span className="text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded font-mono font-semibold">
-                    Homepage Top Slider
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Header Title</label>
-                    <input
-                      className={fc}
-                      placeholder="STYLISH CASE"
-                      value={promoBanner1.title}
-                      onChange={(e) => setPromoBanner1({ ...promoBanner1, title: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Subtitle</label>
-                    <input
-                      className={fc}
-                      placeholder="WHERE COMFORT MEETS CONFIDENCE."
-                      value={promoBanner1.subtitle}
-                      onChange={(e) => setPromoBanner1({ ...promoBanner1, subtitle: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="col-span-1 sm:col-span-2 space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Body Paragraph</label>
-                    <textarea
-                      className={`${fc} h-20 resize-none`}
-                      placeholder="WE BELIEVE GREAT CLOTHING IS MORE THAN JUST STYLE..."
-                      value={promoBanner1.body}
-                      onChange={(e) => setPromoBanner1({ ...promoBanner1, body: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="col-span-1 sm:col-span-2 space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Footer Tagline</label>
-                    <input
-                      className={fc}
-                      placeholder="YOUR STYLE. YOUR CONFIDENCE. OUR COMMITMENT."
-                      value={promoBanner1.tagline}
-                      onChange={(e) => setPromoBanner1({ ...promoBanner1, tagline: e.target.value })}
-                    />
-                  </div>
-
-                  {/* Left Column Settings */}
-                  <div className="space-y-3 p-4 rounded-xl bg-white/5 border border-white/10">
-                    <h4 className="text-xs font-bold text-slate-300 uppercase flex items-center justify-between">
-                      <span>Left Column Banner Image</span>
-                      <span className="text-[10px] text-indigo-400 font-mono">800×1200px (2:3 Portrait) · Max 5MB</span>
-                    </h4>
-                    
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        {promoBanner1.left_image ? (
-                          <div className="h-16 w-16 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0 relative">
-                            <img src={getImageUrl(promoBanner1.left_image)} alt="Left Banner" className="w-full h-full object-cover" />
-                          </div>
-                        ) : null}
-                        <div className="flex-1 space-y-1">
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            id="p1-left-img"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              setUploadingImageKey("p1_left");
-                              try {
-                                const formData = new FormData();
-                                formData.append("image", file);
-                                const { adminClient } = await import("@/lib/api/adminClient");
-                                const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner1((prev) => ({ ...prev, left_image: res.data.image_url }));
-                              } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
-                              finally { setUploadingImageKey(null); }
-                            }}
-                          />
-                          <label
-                            htmlFor="p1-left-img"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all cursor-pointer"
-                          >
-                            {uploadingImageKey === "p1_left" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
-                            <span>Upload Image</span>
-                          </label>
-                          <p className="text-[10px] text-slate-400">Spec: 800×1200 px (Portrait 2:3 ratio), Max 5MB, JPG/PNG/WEBP.</p>
-                        </div>
-                      </div>
-                      <input
-                        className={fc}
-                        placeholder="Image URL or uploaded path..."
-                        value={promoBanner1.left_image}
-                        onChange={(e) => setPromoBanner1({ ...promoBanner1, left_image: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Text</label>
-                        <input
-                          className={fc}
-                          value={promoBanner1.left_button_text}
-                          onChange={(e) => setPromoBanner1({ ...promoBanner1, left_button_text: e.target.value })}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Link URL</label>
-                        <input
-                          className={fc}
-                          value={promoBanner1.left_button_url}
-                          onChange={(e) => setPromoBanner1({ ...promoBanner1, left_button_url: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Column Settings */}
-                  <div className="space-y-3 p-4 rounded-xl bg-white/5 border border-white/10">
-                    <h4 className="text-xs font-bold text-slate-300 uppercase flex items-center justify-between">
-                      <span>Right Column Banner Image</span>
-                      <span className="text-[10px] text-indigo-400 font-mono">800×1200px (2:3 Portrait) · Max 5MB</span>
-                    </h4>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        {promoBanner1.right_image ? (
-                          <div className="h-16 w-16 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0 relative">
-                            <img src={getImageUrl(promoBanner1.right_image)} alt="Right Banner" className="w-full h-full object-cover" />
-                          </div>
-                        ) : null}
-                        <div className="flex-1 space-y-1">
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            id="p1-right-img"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              setUploadingImageKey("p1_right");
-                              try {
-                                const formData = new FormData();
-                                formData.append("image", file);
-                                const { adminClient } = await import("@/lib/api/adminClient");
-                                const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner1((prev) => ({ ...prev, right_image: res.data.image_url }));
-                              } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
-                              finally { setUploadingImageKey(null); }
-                            }}
-                          />
-                          <label
-                            htmlFor="p1-right-img"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all cursor-pointer"
-                          >
-                            {uploadingImageKey === "p1_right" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
-                            <span>Upload Image</span>
-                          </label>
-                          <p className="text-[10px] text-slate-400">Spec: 800×1200 px (Portrait 2:3 ratio), Max 5MB, JPG/PNG/WEBP.</p>
-                        </div>
-                      </div>
-                      <input
-                        className={fc}
-                        placeholder="Image URL or uploaded path..."
-                        value={promoBanner1.right_image}
-                        onChange={(e) => setPromoBanner1({ ...promoBanner1, right_image: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Text</label>
-                        <input
-                          className={fc}
-                          value={promoBanner1.right_button_text}
-                          onChange={(e) => setPromoBanner1({ ...promoBanner1, right_button_text: e.target.value })}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Link URL</label>
-                        <input
-                          className={fc}
-                          value={promoBanner1.right_button_url}
-                          onChange={(e) => setPromoBanner1({ ...promoBanner1, right_button_url: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── 2. LOWER PROMO SHOWCASE (BANNER 2: Accessories Showcase) ── */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-black/40 border border-purple-500/30 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-                    Section 2: Lower Promo Banner (Mobile Accessories)
-                  </h3>
-                  <span className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded font-mono font-semibold">
-                    Homepage Lower Section
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Header Title</label>
-                    <input
-                      className={fc}
-                      placeholder="EXCLUSIVE ACCESSORIES"
-                      value={promoBanner2.title}
-                      onChange={(e) => setPromoBanner2({ ...promoBanner2, title: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Subtitle</label>
-                    <input
-                      className={fc}
-                      placeholder="CRAFTED WITH PRECISION"
-                      value={promoBanner2.subtitle}
-                      onChange={(e) => setPromoBanner2({ ...promoBanner2, subtitle: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="col-span-1 sm:col-span-2 space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Body Paragraph</label>
-                    <textarea
-                      className={`${fc} h-20 resize-none`}
-                      placeholder="ELEVATE YOUR EVERYDAY ESSENTIALS..."
-                      value={promoBanner2.body}
-                      onChange={(e) => setPromoBanner2({ ...promoBanner2, body: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="col-span-1 sm:col-span-2 space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Center Footer Tagline</label>
-                    <input
-                      className={fc}
-                      placeholder="GENUINE LEATHER. TIMELESS ELEGANCE."
-                      value={promoBanner2.tagline}
-                      onChange={(e) => setPromoBanner2({ ...promoBanner2, tagline: e.target.value })}
-                    />
-                  </div>
-
-                  {/* Left Column Settings */}
-                  <div className="space-y-3 p-4 rounded-xl bg-white/5 border border-white/10">
-                    <h4 className="text-xs font-bold text-slate-300 uppercase flex items-center justify-between">
-                      <span>Left Column Banner Image</span>
-                      <span className="text-[10px] text-purple-400 font-mono">800×1200px (2:3 Portrait) · Max 5MB</span>
-                    </h4>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        {promoBanner2.left_image ? (
-                          <div className="h-16 w-16 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0 relative">
-                            <img src={getImageUrl(promoBanner2.left_image)} alt="Left Banner" className="w-full h-full object-cover" />
-                          </div>
-                        ) : null}
-                        <div className="flex-1 space-y-1">
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            id="p2-left-img"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              setUploadingImageKey("p2_left");
-                              try {
-                                const formData = new FormData();
-                                formData.append("image", file);
-                                const { adminClient } = await import("@/lib/api/adminClient");
-                                const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner2((prev) => ({ ...prev, left_image: res.data.image_url }));
-                              } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
-                              finally { setUploadingImageKey(null); }
-                            }}
-                          />
-                          <label
-                            htmlFor="p2-left-img"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all cursor-pointer"
-                          >
-                            {uploadingImageKey === "p2_left" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
-                            <span>Upload Image</span>
-                          </label>
-                          <p className="text-[10px] text-slate-400">Spec: 800×1200 px (Portrait 2:3 ratio), Max 5MB, JPG/PNG/WEBP.</p>
-                        </div>
-                      </div>
-                      <input
-                        className={fc}
-                        placeholder="Image URL or uploaded path..."
-                        value={promoBanner2.left_image}
-                        onChange={(e) => setPromoBanner2({ ...promoBanner2, left_image: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Text</label>
-                        <input
-                          className={fc}
-                          value={promoBanner2.left_button_text}
-                          onChange={(e) => setPromoBanner2({ ...promoBanner2, left_button_text: e.target.value })}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Link URL</label>
-                        <input
-                          className={fc}
-                          value={promoBanner2.left_button_url}
-                          onChange={(e) => setPromoBanner2({ ...promoBanner2, left_button_url: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Column Settings */}
-                  <div className="space-y-3 p-4 rounded-xl bg-white/5 border border-white/10">
-                    <h4 className="text-xs font-bold text-slate-300 uppercase flex items-center justify-between">
-                      <span>Right Column Banner Image</span>
-                      <span className="text-[10px] text-purple-400 font-mono">800×1200px (2:3 Portrait) · Max 5MB</span>
-                    </h4>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        {promoBanner2.right_image ? (
-                          <div className="h-16 w-16 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0 relative">
-                            <img src={getImageUrl(promoBanner2.right_image)} alt="Right Banner" className="w-full h-full object-cover" />
-                          </div>
-                        ) : null}
-                        <div className="flex-1 space-y-1">
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            id="p2-right-img"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              setUploadingImageKey("p2_right");
-                              try {
-                                const formData = new FormData();
-                                formData.append("image", file);
-                                const { adminClient } = await import("@/lib/api/adminClient");
-                                const res = await adminClient.post("/settings/upload-image", formData);
-                                if (res.data?.image_url) setPromoBanner2((prev) => ({ ...prev, right_image: res.data.image_url }));
-                              } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
-                              finally { setUploadingImageKey(null); }
-                            }}
-                          />
-                          <label
-                            htmlFor="p2-right-img"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all cursor-pointer"
-                          >
-                            {uploadingImageKey === "p2_right" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
-                            <span>Upload Image</span>
-                          </label>
-                          <p className="text-[10px] text-slate-400">Spec: 800×1200 px (Portrait 2:3 ratio), Max 5MB, JPG/PNG/WEBP.</p>
-                        </div>
-                      </div>
-                      <input
-                        className={fc}
-                        placeholder="Image URL or uploaded path..."
-                        value={promoBanner2.right_image}
-                        onChange={(e) => setPromoBanner2({ ...promoBanner2, right_image: e.target.value })}
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Text</label>
-                        <input
-                          className={fc}
-                          value={promoBanner2.right_button_text}
-                          onChange={(e) => setPromoBanner2({ ...promoBanner2, right_button_text: e.target.value })}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400">Button Link URL</label>
-                        <input
-                          className={fc}
-                          value={promoBanner2.right_button_url}
-                          onChange={(e) => setPromoBanner2({ ...promoBanner2, right_button_url: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── 3. CIRCULAR AVATAR CUSTOMER REVIEWS MANAGER (Above Footer) ── */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-black/40 border border-amber-500/30 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                      Section 3: Circular Customer Reviews Manager (Above Footer)
-                    </h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Manage circular photo reviews displayed above your website footer.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHomepageReviews([
-                        ...homepageReviews,
-                        {
-                          id: Date.now(),
-                          name: "New Customer",
-                          location: "Dhaka",
-                          avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-                          rating: 5,
-                          comment: "Great quality product and fast delivery!",
-                          verified: true,
-                        },
-                      ]);
-                    }}
-                    className="admin-btn-primary text-xs py-1.5 px-3"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add Customer Review
-                  </button>
-                </div>
-
-                <div className="space-y-4 pt-2">
-                  {homepageReviews.map((rev, index) => (
-                    <div
-                      key={rev.id || index}
-                      className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3 relative group"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHomepageReviews(homepageReviews.filter((_, i) => i !== index));
-                        }}
-                        className="absolute top-3 right-3 text-slate-500 hover:text-red-400 p-1 transition-colors"
-                        title="Delete Review"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-400">Customer Name</label>
-                          <input
-                            className={fc}
-                            value={rev.name}
-                            onChange={(e) => {
-                              const updated = [...homepageReviews];
-                              updated[index].name = e.target.value;
-                              setHomepageReviews(updated);
-                            }}
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-400">City / Location</label>
-                          <input
-                            className={fc}
-                            value={rev.location}
-                            onChange={(e) => {
-                              const updated = [...homepageReviews];
-                              updated[index].location = e.target.value;
-                              setHomepageReviews(updated);
-                            }}
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-400">Star Rating (1 - 5)</label>
-                          <select
-                            className={fc}
-                            value={rev.rating}
-                            onChange={(e) => {
-                              const updated = [...homepageReviews];
-                              updated[index].rating = Number(e.target.value);
-                              setHomepageReviews(updated);
-                            }}
-                          >
-                            <option value={5}>★★★★★ (5 Stars)</option>
-                            <option value={4}>★★★★☆ (4 Stars)</option>
-                            <option value={3}>★★★☆☆ (3 Stars)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[10px] font-bold text-slate-400">Circular Avatar Photo URL</label>
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              id={`upload-rev-${index}`}
-                              onChange={async (e) => {
-                                const file = e.target.files?.[0];
-                                if (!file) return;
-                                setUploadingImageKey(`rev_${index}`);
-                                try {
-                                  const formData = new FormData();
-                                  formData.append("image", file);
-                                  const { adminClient } = await import("@/lib/api/adminClient");
-                                  const res = await adminClient.post("/settings/upload-image", formData);
-                                  if (res.data?.image_url) {
-                                    const updated = [...homepageReviews];
-                                    updated[index].avatar_url = res.data.image_url;
-                                    setHomepageReviews(updated);
-                                  }
-                                } catch (err: any) { alert("Upload failed: " + (err.response?.data?.message || err.message)); }
-                                finally { setUploadingImageKey(null); }
-                              }}
-                            />
-                            <label
-                              htmlFor={`upload-rev-${index}`}
-                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition-all cursor-pointer"
-                            >
-                              {uploadingImageKey === `rev_${index}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <UploadCloud className="h-3 w-3" />}
-                              <span>Upload</span>
-                            </label>
-                          </div>
-                        </div>
-                        <input
-                          className={fc}
-                          placeholder="https://images.unsplash.com/... or relative storage path"
-                          value={rev.avatar_url}
-                          onChange={(e) => {
-                            const updated = [...homepageReviews];
-                            updated[index].avatar_url = e.target.value;
-                            setHomepageReviews(updated);
-                          }}
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-400">Review Feedback Text</label>
-                        <textarea
-                          className={`${fc} h-16 resize-none`}
-                          value={rev.comment}
-                          onChange={(e) => {
-                            const updated = [...homepageReviews];
-                            updated[index].comment = e.target.value;
-                            setHomepageReviews(updated);
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <HomepageSectionsManager
+              homepage={homepageConfig}
+              setHomepage={setHomepageConfig}
+              reviews={homepageReviews}
+              setReviews={setHomepageReviews}
+              fc={fc}
+            />
           )}
 
           {tab === "storefront_texts" && (
@@ -1736,7 +1220,7 @@ function SettingsFormContent() {
                 <div className="p-3 rounded-lg bg-accent/30 border border-border/60 space-y-1">
                   <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">Google OAuth Redirect URI:</span>
                   <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all">
-                    https://stylishcase.shop/api/v1/auth/google/callback
+                    {typeof window !== "undefined" ? `${window.location.origin}/api/v1/auth/google/callback` : "/api/v1/auth/google/callback"}
                   </div>
                 </div>
               </div>
@@ -1848,7 +1332,7 @@ function SettingsFormContent() {
                   <div className="p-3 rounded-lg bg-accent/30 border border-border/60 space-y-1">
                     <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">Steadfast Webhook URL (For Merchant Portal):</span>
                     <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all">
-                    https://stylishcase.shop/api/v1/webhooks/courier/steadfast
+                    {typeof window !== "undefined" ? `${window.location.origin}/api/v1/webhooks/courier/steadfast` : "/api/v1/webhooks/courier/steadfast"}
                   </div>
                   </div>
 
@@ -1895,114 +1379,6 @@ function SettingsFormContent() {
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Pathao Courier credentials (<code className="text-rose-400">PATHAO_CLIENT_ID</code> & <code className="text-rose-400">PATHAO_CLIENT_SECRET</code>) are configured strictly in the backend environment file (<code className="text-foreground">backend/.env</code>).
                   </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {tab === "sizeguide" && (
-            <div className="space-y-6 animate-fade-in w-full min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
-                <div>
-                  <h2 className="text-base sm:text-lg font-semibold text-foreground">Default Storefront Size Guide Chart</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">This default size chart will be displayed on storefront product details pages unless custom product size guides are set.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSizeGuideRows([...sizeGuideRows, { size: "", chest: "", length: "", shoulder: "" }])}
-                  className="px-3 py-1.5 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 self-start sm:self-auto"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add Size Row
-                </button>
-              </div>
-
-              <div className="space-y-4 w-full min-w-0">
-                <div className="overflow-x-auto rounded-xl border border-border/60 bg-slate-900/40 p-3">
-                  <table className="w-full min-w-[480px] text-xs text-left">
-                    <thead>
-                      <tr className="border-b border-border/60 text-muted-foreground font-bold uppercase tracking-wider">
-                        <th className="p-2 min-w-[80px]">Size</th>
-                        <th className="p-2 min-w-[100px]">Chest (in)</th>
-                        <th className="p-2 min-w-[100px]">Length (in)</th>
-                        <th className="p-2 min-w-[100px]">Shoulder (in)</th>
-                        <th className="p-2 w-12 text-center">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/40">
-                      {sizeGuideRows.map((row, idx) => (
-                        <tr key={idx} className="hover:bg-slate-800/30">
-                          <td className="p-2">
-                            <input
-                              className={`${fc} !py-1 !px-2 font-bold uppercase`}
-                              placeholder="e.g. S"
-                              value={row.size}
-                              onChange={e => {
-                                const newRows = [...sizeGuideRows];
-                                newRows[idx].size = e.target.value;
-                                setSizeGuideRows(newRows);
-                              }}
-                            />
-                          </td>
-                          <td className="p-2">
-                            <input
-                              className={`${fc} !py-1 !px-2`}
-                              placeholder="38"
-                              value={row.chest}
-                              onChange={e => {
-                                const newRows = [...sizeGuideRows];
-                                newRows[idx].chest = e.target.value;
-                                setSizeGuideRows(newRows);
-                              }}
-                            />
-                          </td>
-                          <td className="p-2">
-                            <input
-                              className={`${fc} !py-1 !px-2`}
-                              placeholder="27"
-                              value={row.length}
-                              onChange={e => {
-                                const newRows = [...sizeGuideRows];
-                                newRows[idx].length = e.target.value;
-                                setSizeGuideRows(newRows);
-                              }}
-                            />
-                          </td>
-                          <td className="p-2">
-                            <input
-                              className={`${fc} !py-1 !px-2`}
-                              placeholder="16.5"
-                              value={row.shoulder}
-                              onChange={e => {
-                                const newRows = [...sizeGuideRows];
-                                newRows[idx].shoulder = e.target.value;
-                                setSizeGuideRows(newRows);
-                              }}
-                            />
-                          </td>
-                          <td className="p-2 text-center">
-                            <button
-                              type="button"
-                              onClick={() => setSizeGuideRows(sizeGuideRows.filter((_, i) => i !== idx))}
-                              className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded transition-colors"
-                              title="Delete Row"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="space-y-1.5 w-full min-w-0">
-                  <label className="text-xs font-medium text-muted-foreground">Size Guide Measurement Note / Instructions</label>
-                  <textarea
-                    className={`${fc} h-20 resize-y`}
-                    placeholder="e.g. All measurements are listed in inches. Fits true to size."
-                    value={sizeGuideNotes}
-                    onChange={e => setSizeGuideNotes(e.target.value)}
-                  />
                 </div>
               </div>
             </div>
@@ -2061,8 +1437,17 @@ function SettingsFormContent() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  if (confirm(`Delete page "${page.title}"?`)) deletePageMutation.mutate(page.id);
+                                onClick={async () => {
+                                  const ok = await confirmAction({
+                                    title: "Delete Page",
+                                    message: `Delete page "${page.title}"? This action cannot be undone.`,
+                                    confirmText: "Delete",
+                                    destructive: true,
+                                  });
+                                  if (ok) {
+                                    deletePageMutation.mutate(page.id);
+                                    toast.success(`Page "${page.title}" deleted.`);
+                                  }
                                 }}
                                 className="p-1.5 text-muted-foreground hover:text-rose-400 hover:bg-rose-400/10 rounded transition-colors"
                                 title="Delete Page"

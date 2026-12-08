@@ -57,14 +57,14 @@ const config: Config = {
 
         /* ── Literal brand palette (use in storefront) ───── */
         brand: {
-          bg:      "#DEDCFF",
-          surface: "#F5F4FF",
-          text:    "#050315",
-          muted:   "#57547A",
-          border:  "#C7C2F5",
-          accent:  "#FF6F59",
-          "btn-bg":   "#050315",
-          "btn-text": "#DEDCFF",
+          bg:      "#F8F7F4",
+          surface: "#FFFFFF",
+          text:    "#12231E",
+          muted:   "#5A6B65",
+          border:  "#E7E5DF",
+          accent:  "#D9534F",
+          "btn-bg":   "#0E3A2F",
+          "btn-text": "#FFFFFF",
         },
       },
       borderRadius: {

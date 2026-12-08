@@ -17,6 +17,9 @@ Options -Indexes
     RewriteCond %{HTTP:X-Forwarded-Proto} !https
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+    # 0c) Permanent SEO redirect for singular /product typo to /products/
+    RewriteRule ^product/?$ /products/ [R=301,L]
+
     # 1) If the requested path is an existing file or directory, serve it directly.
     #    (Note: /api/* and /storage/* are handled by their respective subfolder bridges)
     RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -37,6 +40,13 @@ Options -Indexes
     RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html !-f
     RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html !-f
     RewriteRule ^ /products/item/index.html [L]
+
+    # 4b) Dynamic Admin Order Detail fallback for orders #2+ created after static export build:
+    #     Serves /adminportal/superadmin/orders/1/index.html so client JS hydrates any numeric order ID.
+    RewriteCond %{REQUEST_URI} ^/adminportal/superadmin/orders/[0-9]+/?$
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html !-f
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html !-f
+    RewriteRule ^ /adminportal/superadmin/orders/1/index.html [L]
 
     # 5) Prevent SPA fallback for Next.js data/asset requests (.txt, .json, _next)
     RewriteCond %{REQUEST_URI} \.(txt|json)$ [OR]

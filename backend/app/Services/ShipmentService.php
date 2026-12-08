@@ -178,11 +178,23 @@ class ShipmentService
             $autoDeliver = $this->settings->get('couriers', 'auto_deliver_orders', 'true') !== 'false';
             if ($order) {
                 if ($newStatus === 'delivered') {
-                    // Post COD Receivable ledger entry
+                    // Post COD Receivable ledger entry (Debit 1070 Courier Receivable, Credit 4010 Revenue)
                     app(\App\Services\CourierFinanceService::class)->postCodDeliveryLedgerEntry($order);
 
                     if ($order->status !== 'delivered' && $autoDeliver) {
                         $this->orderService->updateStatus($order, 'delivered', null, "Courier status sync: Delivered ({$shipment->tracking_number})");
+                    }
+
+                    // Mark COD order payment_status as paid (skip duplicate Revenue entry since 1070 Receivable posted it)
+                    if ($order->payment_status !== 'paid') {
+                        $this->orderService->markAsPaid(
+                            order: $order,
+                            method: 'cod',
+                            transactionId: $shipment->tracking_number ?: ('COD-' . $order->order_number),
+                            userId: null,
+                            failIfAlreadyPaid: false,
+                            skipCashRevenueEntry: true
+                        );
                     }
                 } elseif (in_array($newStatus, ['returned', 'failed']) && $order->status !== 'returned') {
                     $this->orderService->updateStatus($order, 'returned', null, "Courier status sync: Returned/Failed ({$shipment->tracking_number})");
@@ -227,8 +239,21 @@ class ShipmentService
 
                     $order = $shipment->order;
                     if ($order) {
-                        if ($newStatus === 'delivered' && $order->status !== 'delivered') {
-                            $this->orderService->updateStatus($order, 'delivered', null, "Courier status sync: Delivered ({$shipment->tracking_number})");
+                        if ($newStatus === 'delivered') {
+                            app(\App\Services\CourierFinanceService::class)->postCodDeliveryLedgerEntry($order);
+                            if ($order->status !== 'delivered') {
+                                $this->orderService->updateStatus($order, 'delivered', null, "Courier status sync: Delivered ({$shipment->tracking_number})");
+                            }
+                            if ($order->payment_status !== 'paid') {
+                                $this->orderService->markAsPaid(
+                                    order: $order,
+                                    method: 'cod',
+                                    transactionId: $shipment->tracking_number ?: ('COD-' . $order->order_number),
+                                    userId: null,
+                                    failIfAlreadyPaid: false,
+                                    skipCashRevenueEntry: true
+                                );
+                            }
                         } elseif (in_array($newStatus, ['returned', 'failed']) && $order->status !== 'returned') {
                             $this->orderService->updateStatus($order, 'returned', null, "Courier status sync: Returned/Failed ({$shipment->tracking_number})");
                         }
@@ -249,8 +274,21 @@ class ShipmentService
 
                     $order = $shipment->order;
                     if ($order) {
-                        if ($newStatus === 'delivered' && $order->status !== 'delivered') {
-                            $this->orderService->updateStatus($order, 'delivered', null, "Courier status sync: Delivered ({$shipment->tracking_number})");
+                        if ($newStatus === 'delivered') {
+                            app(\App\Services\CourierFinanceService::class)->postCodDeliveryLedgerEntry($order);
+                            if ($order->status !== 'delivered') {
+                                $this->orderService->updateStatus($order, 'delivered', null, "Courier status sync: Delivered ({$shipment->tracking_number})");
+                            }
+                            if ($order->payment_status !== 'paid') {
+                                $this->orderService->markAsPaid(
+                                    order: $order,
+                                    method: 'cod',
+                                    transactionId: $shipment->tracking_number ?: ('COD-' . $order->order_number),
+                                    userId: null,
+                                    failIfAlreadyPaid: false,
+                                    skipCashRevenueEntry: true
+                                );
+                            }
                         } elseif (in_array($newStatus, ['returned', 'failed']) && $order->status !== 'returned') {
                             $this->orderService->updateStatus($order, 'returned', null, "Courier status sync: Returned/Failed ({$shipment->tracking_number})");
                         }

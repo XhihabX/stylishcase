@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { useCustomers, useToggleBlockCustomer } from "@/lib/hooks/useCustomers";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import { Search, Loader2, Users, ChevronRight, Ban, CheckCircle2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
 export default function CustomersPage() {
+  const { toast } = useAdminFeedback();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [activeTab, setActiveTab] = useState<"all" | "pos" | "ecommerce">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "ecommerce">("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
@@ -37,11 +39,12 @@ export default function CustomersPage() {
       });
       setShowBlockModal(null);
       setBlockReason("");
+      toast.success(nextBlockedState ? "Customer blocked." : "Customer unblocked.");
       if (selectedCustomer?.id === customer.id) {
         setSelectedCustomer({ ...selectedCustomer, is_blocked: nextBlockedState });
       }
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || "Failed to update customer block status.");
+      toast.error(err.response?.data?.message || err.message || "Failed to update customer block status.");
     }
   };
 
@@ -79,18 +82,6 @@ export default function CustomersPage() {
           </button>
           <button
             type="button"
-            onClick={() => { setActiveTab("pos"); setPage(1); }}
-            className={`px-4 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition-all ${
-              activeTab === "pos"
-                ? "bg-emerald-600 text-white shadow-md"
-                : "text-emerald-400/80 hover:text-emerald-300"
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            POS Customers
-          </button>
-          <button
-            type="button"
             onClick={() => { setActiveTab("ecommerce"); setPage(1); }}
             className={`px-4 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition-all ${
               activeTab === "ecommerce"
@@ -99,7 +90,7 @@ export default function CustomersPage() {
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-sky-400" />
-            E-Commerce Customers
+            Online Customers
           </button>
         </div>
 
@@ -227,15 +218,9 @@ export default function CustomersPage() {
                       {customer.phone && <div className="text-xs font-mono">{customer.phone}</div>}
                     </td>
                     <td className="px-4 py-3 text-center">
-                      {customer.orders?.some((o: any) => o.channel === "pos") ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> POS Customer
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold bg-sky-500/20 text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                          <span className="w-1.5 h-1.5 rounded-full bg-sky-400" /> E-Commerce
-                        </span>
-                      )}
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold bg-sky-500/20 text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400" /> Online Store
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-center">
                       {customer.is_blocked ? (
@@ -427,8 +412,8 @@ export default function CustomersPage() {
                           </div>
                           <div className="text-right">
                             <p className="text-xs font-bold text-emerald-400">{formatCurrency(order.grand_total)}</p>
-                            <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-sm mt-1 inline-block ${order.channel === 'pos' ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/20 text-sky-400'}`}>
-                              {order.channel === 'pos' ? 'POS' : 'Web'}
+                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-sm mt-1 inline-block bg-sky-500/20 text-sky-400">
+                              Web
                             </span>
                           </div>
                         </li>

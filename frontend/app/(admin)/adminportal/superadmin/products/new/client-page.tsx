@@ -63,7 +63,7 @@ export default function NewProductClientPage() {
     initial_stock: 0,
     tax_class: "",
     status: "active",
-    is_pos_active: true,
+    is_pos_active: false,
     is_ecom_active: true,
     description: "",
     size_guide: "",
@@ -309,6 +309,8 @@ export default function NewProductClientPage() {
     if (form.cost_price) formData.append("cost_price", String(form.cost_price));
     if (form.tax_class) formData.append("tax_class", form.tax_class);
     formData.append("status", form.status);
+    formData.append("is_ecom_active", form.is_ecom_active ? "1" : "0");
+    formData.append("is_pos_active", "0");
     if (form.description) formData.append("description", form.description);
     if (form.size_guide) formData.append("size_guide", form.size_guide);
     if (form.meta_title) formData.append("meta_title", form.meta_title);
@@ -539,7 +541,7 @@ export default function NewProductClientPage() {
                     </span>
 
                     {/* Controls Overlay */}
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-2">
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-2">
                       {index > 0 && (
                         <button
                           type="button"
@@ -972,35 +974,25 @@ export default function NewProductClientPage() {
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Channel & Availability Status</label>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Storefront Visibility</label>
               <select
                 value={
-                  form.status === "inactive" || form.status === "draft" || form.status === "archived" || (!form.is_pos_active && !form.is_ecom_active)
+                  form.status === "inactive" || form.status === "draft" || form.status === "archived" || !form.is_ecom_active
                     ? "inactive"
-                    : form.is_pos_active && form.is_ecom_active
-                    ? "both"
-                    : form.is_ecom_active
-                    ? "ecom_only"
-                    : "pos_only"
+                    : "active"
                 }
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === "both") {
-                    setForm({ ...form, status: "active", is_pos_active: true, is_ecom_active: true });
-                  } else if (val === "ecom_only") {
+                  if (val === "active") {
                     setForm({ ...form, status: "active", is_pos_active: false, is_ecom_active: true });
-                  } else if (val === "pos_only") {
-                    setForm({ ...form, status: "active", is_pos_active: true, is_ecom_active: false });
-                  } else if (val === "inactive") {
+                  } else {
                     setForm({ ...form, status: "inactive", is_pos_active: false, is_ecom_active: false });
                   }
                 }}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2 text-sm text-foreground focus:outline-none focus:border-cyan-500 font-bold"
               >
-                <option value="both">● Both Active (POS + Web)</option>
-                <option value="ecom_only">● E-Commerce Only</option>
-                <option value="pos_only">● POS Terminal Only</option>
-                <option value="inactive">○ Disabled / Inactive</option>
+                <option value="active">● Active on Storefront</option>
+                <option value="inactive">○ Hidden / Inactive</option>
               </select>
             </div>
 
@@ -1048,7 +1040,7 @@ export default function NewProductClientPage() {
               <label className="block text-xs font-semibold text-muted-foreground mb-1">SKU Prefix</label>
               <input
                 type="text"
-                placeholder="e.g. PANJ-2026"
+                placeholder="e.g. CASE-IP16"
                 value={form.sku_prefix}
                 onChange={(e) => setForm({ ...form, sku_prefix: e.target.value })}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2 text-sm text-foreground font-mono focus:outline-none focus:border-cyan-500"

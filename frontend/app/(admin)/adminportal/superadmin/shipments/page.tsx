@@ -21,8 +21,10 @@ import {
 } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { formatCurrency } from "@/lib/utils";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 export default function AdminShipmentsPage() {
+  const { toast } = useAdminFeedback();
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [search, setSearch] = useState<string>("");
   const [issuesOnly, setIssuesOnly] = useState<boolean>(false);
@@ -91,11 +93,11 @@ export default function AdminShipmentsPage() {
       const res = await apiClient.post("/shipments/bulk-book-steadfast", {
         order_ids: orderIds,
       });
-      alert(res.data.message || "Bulk Steadfast booking completed!");
+      toast.success(res.data.message || "Bulk Steadfast booking completed!");
       setSelectedIds([]);
       refetch();
     } catch (e: any) {
-      alert(e.response?.data?.message || "Failed to bulk book shipments.");
+      toast.error(e.response?.data?.message || "Failed to bulk book shipments.");
     } finally {
       setIsBulkBooking(false);
     }
@@ -113,11 +115,11 @@ export default function AdminShipmentsPage() {
       const res = await apiClient.post("/shipments/bulk-refresh-status", {
         order_ids: orderIds,
       });
-      alert(res.data.message || "Bulk status refresh completed!");
+      toast.success(res.data.message || "Bulk status refresh completed!");
       setSelectedIds([]);
       refetch();
     } catch (e: any) {
-      alert(e.response?.data?.message || "Failed to bulk refresh statuses.");
+      toast.error(e.response?.data?.message || "Failed to bulk refresh statuses.");
     } finally {
       setIsBulkRefreshing(false);
     }
@@ -127,10 +129,10 @@ export default function AdminShipmentsPage() {
     setRefreshingId(shipmentId);
     try {
       await apiClient.post(`/shipments/${shipmentId}/refresh`);
-      alert("Shipment status refreshed successfully!");
+      toast.success("Shipment status refreshed successfully!");
       refetch();
     } catch (e: any) {
-      alert(e.response?.data?.message || "Failed to refresh status.");
+      toast.error(e.response?.data?.message || "Failed to refresh status.");
     } finally {
       setRefreshingId(null);
     }
@@ -450,6 +452,33 @@ export default function AdminShipmentsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls */}
+        {meta && Number(meta.last_page || 1) > 1 && (
+          <div className="flex items-center justify-between px-5 py-3.5 border-t border-white/[0.08]">
+            <p className="text-xs text-muted-foreground">
+              Page {meta.current_page || page} of {meta.last_page} ({meta.total || shipments.length} shipments)
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent disabled:opacity-40 cursor-pointer"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= Number(meta.last_page || 1)}
+                onClick={() => setPage((p) => Math.min(Number(meta.last_page || 1), p + 1))}
+                className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent disabled:opacity-40 cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── PRINT SHIPPING LABEL STICKER MODAL ── */}
@@ -465,7 +494,7 @@ export default function AdminShipmentsPage() {
             </div>
 
             {/* Sticker Format */}
-            <div className="border-2 border-dashed border-slate-300 p-4 rounded-xl space-y-3 bg-slate-50">
+            <div id="printable-area" className="border-2 border-dashed border-slate-300 p-4 rounded-xl space-y-3 bg-slate-50">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-[10px] uppercase font-bold text-slate-500">Consignment Code</p>

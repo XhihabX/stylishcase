@@ -15,9 +15,9 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/v1/storefront/register', [
             'name'                  => 'John Doe',
             'email'                 => 'john@example.com',
-            'password'              => 'password123',
-            'password_confirmation' => 'password123',
-            'phone'                 => '1234567890',
+            'password'              => 'Password@123',
+            'password_confirmation' => 'Password@123',
+            'phone'                 => '01712345678',
         ]);
 
         $response->assertStatus(201)

@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { useAllSettings } from "@/lib/hooks/useSettings";
+import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 
 export function trackFbEvent(eventName: string, params?: Record<string, any>) {
   if (typeof window !== "undefined" && (window as any).fbq) {
@@ -13,12 +13,12 @@ export function trackFbEvent(eventName: string, params?: Record<string, any>) {
 
 export default function FacebookPixel() {
   const pathname = usePathname();
-  const { data: allSettings } = useAllSettings();
+  const { data: sfConfig } = useStorefrontConfig();
 
-  const pixelId = allSettings?.marketing?.facebook_pixel_id 
-    || allSettings?.integrations?.facebook_pixel_id 
-    || process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID 
-    || "";
+  const pixelId =
+    sfConfig?.marketing?.facebook_pixel_id ||
+    process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID ||
+    "";
 
   useEffect(() => {
     if (!pixelId) return;
@@ -45,6 +45,7 @@ export default function FacebookPixel() {
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
             fbq('init', '${pixelId}');
+            fbq('track', 'PageView');
           `,
         }}
       />

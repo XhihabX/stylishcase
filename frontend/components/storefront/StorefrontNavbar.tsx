@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/lib/context/CartContext";
 import { useCustomerAuth } from "@/lib/hooks/useCustomerAuth";
 import { useStorefrontCategories, useStorefrontConfig } from "@/lib/hooks/useStorefront";
@@ -17,10 +18,13 @@ import {
   Store,
   Info,
   PhoneCall,
+  Truck,
+  RotateCcw,
+  ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { formatCurrency, getImageUrl } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 
 const DEFAULT_SHORTCUT_CATEGORIES = [
   { name: "iPhone Case", href: "/products?search=iPhone" },
@@ -33,6 +37,7 @@ const DEFAULT_SHORTCUT_CATEGORIES = [
 
 export default function StorefrontNavbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const { items, setIsCartOpen } = useCart();
   const { user: customer } = useCustomerAuth();
   const { data: categories } = useStorefrontCategories();
@@ -66,7 +71,6 @@ export default function StorefrontNavbar() {
     };
   }, []);
 
-  // Lock page scroll while mobile left sidebar is open
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = "hidden";
@@ -78,9 +82,11 @@ export default function StorefrontNavbar() {
     };
   }, [mobileMenuOpen]);
 
-  const siteName = config?.general?.store_name || config?.general?.site_name || "Stylish Case BD";
-  const rawLogo = config?.general?.site_logo;
+  const general = config?.general || (config as any)?.data?.general || {};
+  const siteName = general.store_name || general.site_name || "Stylish Case BD";
+  const rawLogo = general.site_logo;
   const siteLogo = rawLogo ? getImageUrl(rawLogo) : null;
+  const customAnnouncement = (general.announcement_bar_text || "").trim();
 
   const cartCount = mounted ? items.reduce((acc, item) => acc + item.quantity, 0) : 0;
   const cartSubtotal = mounted
@@ -111,206 +117,417 @@ export default function StorefrontNavbar() {
 
   const navLinks = [
     { label: "Home", href: "/" },
-    { label: "Shop All", href: "/products" },
+    { label: "Shop", href: "/products" },
+    { label: "Deals", href: "/products?sort=deals" },
+    { label: "New Arrivals", href: "/products?sort=newest" },
     ...(parentCategories.length > 0
-      ? parentCategories.slice(0, 6).map((c: any) => ({
+      ? parentCategories.slice(0, 3).map((c: any) => ({
           label: c.name,
           href: `/products?category_id=${c.id}`,
         }))
-      : DEFAULT_SHORTCUT_CATEGORIES.map((c) => ({
-          label: c.name,
-          href: c.href,
-        }))),
-    { label: "About", href: "/about" },
+      : [
+          { label: "iPhone Cases", href: "/products?search=iPhone" },
+          { label: "Samsung Cases", href: "/products?search=Samsung" },
+        ]),
+    { label: "Track Order", href: "/track-order" },
     { label: "Contact", href: "/contact" },
   ];
 
+  const BrandLogo = ({ compact = false }: { compact?: boolean }) =>
+    siteLogo ? (
+      <img
+        src={siteLogo}
+        alt={siteName}
+        className={compact ? "h-8 w-auto object-contain" : "h-10 w-auto object-contain"}
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).style.display = "none";
+        }}
+      />
+    ) : (
+      <div className="flex items-center gap-2.5">
+        <div
+          className={`${
+            compact ? "w-8 h-8 rounded-lg" : "w-10 h-10 rounded-xl"
+          } bg-[#E6F1ED] border border-[#0E3A2F]/15 flex items-center justify-center shrink-0`}
+        >
+          <Smartphone className={`${compact ? "w-4 h-4" : "w-5 h-5"} text-[#0E3A2F] stroke-[2]`} />
+        </div>
+        <div className="flex flex-col leading-none text-left">
+          <span
+            className={`font-serif font-bold tracking-[0.04em] text-[#0E3A2F] ${
+              compact ? "text-[16px]" : "text-[20px]"
+            } whitespace-nowrap`}
+          >
+            STYLISH CASE
+          </span>
+          <span className="text-[9px] text-[#5A6B65] tracking-[0.24em] uppercase mt-1 font-semibold">
+            BD · PROTECT BETTER
+          </span>
+        </div>
+      </div>
+    );
+
   return (
     <>
-      <header className="sticky top-0 z-50 bg-[#000000] text-white shadow-sm">
-        {/* ── Main Solid Black Bar (Exact Mobile Reference + bdapplee.com Desktop Layout) ── */}
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative flex items-center justify-between h-14 sm:h-16 lg:h-[72px] gap-4">
+      <header className="sticky top-0 z-50 bg-white shadow-[0_1px_10px_rgba(14,58,47,0.06)]">
+        {/* ── TIER 1: Deep Forest Pine Top Utility Bar (Reference Match) ── */}
+        <div className="bg-[#0E3A2F] text-white text-[11px] font-medium">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-8 sm:h-9 flex items-center justify-center gap-4 sm:gap-8 overflow-hidden">
+            {customAnnouncement && !customAnnouncement.includes("Free Delivery All Over") ? (
+              <span className="truncate tracking-wide">{customAnnouncement}</span>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Truck className="w-3.5 h-3.5 text-[#D6E2C5] shrink-0" />
+                  <span>Nationwide Cash on Delivery</span>
+                </span>
+                <span className="hidden sm:inline text-white/25">|</span>
+                <span className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <RotateCcw className="w-3.5 h-3.5 text-[#D6E2C5] shrink-0" />
+                  <span>7-Day Easy Model Exchange</span>
+                </span>
+                <span className="hidden md:inline text-white/25">|</span>
+                <span className="hidden md:inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#D6E2C5] shrink-0" />
+                  <span>Doorstep Inspection Ready</span>
+                </span>
+              </>
+            )}
+          </div>
+        </div>
 
-            {/* Left: Hamburger Menu (Mobile -> Opens Left Sidebar) / Brand Wordmark (Desktop) */}
-            <div className="flex items-center gap-3 z-10 shrink-0">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="text-white hover:text-[#e66437] transition-colors lg:hidden p-1.5 -ml-1.5 cursor-pointer"
-                aria-label="Open Navigation Sidebar"
-                aria-expanded={mobileMenuOpen}
+        {/* ── TIER 2: Main Crisp White Header (Logo + Pill Search + Account/Wishlist/Cart) ── */}
+        <div className="bg-white border-b border-[#ECEAE4]">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="relative flex items-center justify-between h-14 sm:h-[70px] gap-4">
+              {/* Left: Mobile Hamburger / Desktop Logo */}
+              <div className="flex items-center gap-3 z-10 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="lg:hidden p-2 -ml-2 text-[#0E3A2F] hover:bg-[#F3F2EE] rounded-full transition-colors"
+                  aria-label="Open Navigation Menu"
+                >
+                  <Menu className="h-5 w-5 stroke-[2]" />
+                </button>
+
+                <Link href="/" className="hidden lg:flex items-center">
+                  <BrandLogo />
+                </Link>
+              </div>
+
+              {/* Mobile Centered Brand Logo */}
+              <Link
+                href="/"
+                className="lg:hidden absolute left-1/2 -translate-x-1/2 flex items-center"
               >
-                <Menu className="h-6 w-6 stroke-[2]" />
-              </button>
-
-              {/* Desktop Logo */}
-              <Link href="/" className="hidden lg:flex items-center gap-2.5">
-                {siteLogo ? (
-                  <img
-                    src={siteLogo}
-                    alt={siteName}
-                    className="h-10 w-auto object-contain"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                ) : (
-                  <div className="flex flex-col leading-none">
-                    <span className="font-extrabold text-[22px] tracking-[0.06em] uppercase text-white flex items-center gap-1.5">
-                      <span>STYLISH CASE</span>
-                      <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#e66437] text-white text-[11px] font-black tracking-wider">
-                        BD
-                      </span>
-                    </span>
-                    <span className="text-[10px] text-[#3a9d5d] tracking-[0.22em] mt-1 font-medium">
-                      Wholesale and retail
-                    </span>
-                  </div>
-                )}
+                <BrandLogo compact />
               </Link>
-            </div>
 
-            {/* Mobile/Tablet Centered Brand Logo (Exact Reference Symmetry) */}
-            <Link
-              href="/"
-              className="lg:hidden absolute left-1/2 -translate-x-1/2 flex flex-col items-center justify-center text-center leading-none"
-            >
-              {siteLogo ? (
-                <img
-                  src={siteLogo}
-                  alt={siteName}
-                  className="h-8 sm:h-9 w-auto object-contain"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              ) : (
-                <>
-                  <span className="font-extrabold text-[18px] sm:text-xl tracking-[0.06em] uppercase text-white flex items-center gap-1 whitespace-nowrap">
-                    <span>STYLISH CASE</span>
-                    <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#e66437] text-white text-[10px] font-black leading-none">
-                      BD
-                    </span>
-                  </span>
-                  <span className="text-[9px] text-[#3a9d5d] tracking-[0.22em] mt-0.5 font-medium">
-                    Wholesale and retail
-                  </span>
-                </>
-              )}
-            </Link>
-
-            {/* Desktop Centered Search Bar (bdapplee.com Style with Burnt-Orange Button) */}
-            <form onSubmit={handleSearch} className="hidden lg:flex flex-1 max-w-xl mx-6">
-              <div className="flex w-full rounded-md overflow-hidden border border-neutral-700 focus-within:border-[#e66437] bg-white transition-colors">
+              {/* Center: Wide Pill Search Bar (Desktop) */}
+              <form
+                onSubmit={handleSearch}
+                className="hidden lg:flex flex-1 max-w-xl mx-6 items-center bg-[#F3F2EE] rounded-full p-1 pl-5 border border-[#E7E5DF] focus-within:border-[#0E3A2F]/40 focus-within:bg-white transition-all"
+              >
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for phone cases, models, chargers..."
-                  className="flex-1 bg-white text-neutral-900 placeholder-neutral-500 text-sm px-4 py-2.5 focus:outline-none"
+                  placeholder="Search phone cases, iPhone 16, MagSafe, chargers..."
+                  className="flex-1 bg-transparent text-sm text-[#12231E] placeholder-[#7B8B85] focus:outline-none py-1.5"
                 />
                 <button
                   type="submit"
+                  className="h-9 px-5 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
                   aria-label="Search Products"
-                  className="px-5 bg-[#e66437] hover:bg-[#cf5428] text-white font-semibold text-sm flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                 >
                   <Search className="h-4 w-4" />
-                  <span>Search</span>
+                </button>
+              </form>
+
+              {/* Right: Account, Wishlist, Cart (Stacked Label Style on Desktop) */}
+              <div className="flex items-center gap-2 sm:gap-5 z-10 shrink-0">
+                <Link
+                  href={customer ? "/account" : "/login"}
+                  className="hidden lg:flex flex-col items-center justify-center gap-0.5 text-[#12231E] hover:text-[#0E3A2F] transition-colors group"
+                >
+                  <User className="h-5 w-5 stroke-[1.75] group-hover:scale-105 transition-transform" />
+                  <span className="text-[11px] font-medium text-[#5A6B65] group-hover:text-[#0E3A2F]">
+                    {customer ? "Account" : "Account"}
+                  </span>
+                </Link>
+
+                <Link
+                  href="/wishlist"
+                  className="hidden lg:flex flex-col items-center justify-center gap-0.5 text-[#12231E] hover:text-[#0E3A2F] transition-colors group"
+                >
+                  <Heart className="h-5 w-5 stroke-[1.75] group-hover:scale-105 transition-transform" />
+                  <span className="text-[11px] font-medium text-[#5A6B65] group-hover:text-[#0E3A2F]">
+                    Wishlist
+                  </span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setIsCartOpen(true)}
+                  className="flex items-center gap-2.5 text-[#12231E] hover:text-[#0E3A2F] transition-colors group cursor-pointer"
+                  aria-label="Open Shopping Cart"
+                >
+                  <div className="flex flex-col items-center justify-center gap-0.5">
+                    <div className="relative">
+                      <ShoppingBag className="h-5 w-5 sm:h-[22px] sm:w-[22px] stroke-[1.75] group-hover:scale-105 transition-transform" />
+                      <span className="absolute -top-1.5 -right-2 flex h-[18px] min-w-[18px] px-1 items-center justify-center rounded-full bg-[#0E3A2F] text-white text-[10px] font-bold leading-none shadow-sm">
+                        {cartCount}
+                      </span>
+                    </div>
+                    <span className="hidden lg:block text-[11px] font-medium text-[#5A6B65] group-hover:text-[#0E3A2F]">
+                      Cart
+                    </span>
+                  </div>
+                  {cartSubtotal > 0 && (
+                    <span className="hidden xl:inline-block text-xs font-bold text-[#0E3A2F] bg-[#E6F1ED] px-2.5 py-1 rounded-full">
+                      {formatCurrency(cartSubtotal)}
+                    </span>
+                  )}
                 </button>
               </div>
-            </form>
-
-            {/* Right: Desktop Account/Wishlist + Shopping Bag with Burnt-Orange Badge */}
-            <div className="flex items-center gap-3 sm:gap-5 z-10 shrink-0">
-              <Link
-                href={customer ? "/account" : "/login"}
-                className="hidden lg:flex items-center gap-2 text-neutral-200 hover:text-[#e66437] transition-colors"
-                aria-label="Account"
-              >
-                <User className="h-5 w-5" />
-                <div className="hidden xl:flex flex-col leading-tight text-left">
-                  <span className="text-[10px] text-neutral-400">Account</span>
-                  <span className="text-xs font-semibold text-white">
-                    {customer ? customer.name?.split(" ")[0] || "Profile" : "Login / Join"}
-                  </span>
-                </div>
-              </Link>
-
-              <Link
-                href="/wishlist"
-                className="hidden lg:flex items-center gap-1.5 text-neutral-200 hover:text-[#e66437] transition-colors p-1"
-                aria-label="Wishlist"
-              >
-                <Heart className="h-5 w-5" />
-              </Link>
-
-              {/* Shopping Bag Button with Burnt-Orange Counter Badge & Desktop Subtotal */}
-              <button
-                type="button"
-                onClick={() => setIsCartOpen(true)}
-                className="text-white hover:text-[#e66437] transition-colors relative flex items-center gap-2.5 p-1 cursor-pointer"
-                aria-label="Open Shopping Bag"
-              >
-                <span className="relative inline-flex">
-                  <ShoppingBag className="h-6 w-6 stroke-[1.75]" />
-                  <span className="absolute -bottom-1 -right-1.5 flex h-[18px] min-w-[18px] px-1 items-center justify-center rounded-full bg-[#e66437] text-white text-[10px] font-bold leading-none shadow-sm">
-                    {cartCount}
-                  </span>
-                </span>
-                <span className="hidden lg:flex flex-col leading-tight text-left">
-                  <span className="text-[10px] text-neutral-400">My Cart</span>
-                  <span className="text-xs font-bold text-white font-mono">
-                    {formatCurrency(cartSubtotal)}
-                  </span>
-                </span>
-              </button>
             </div>
           </div>
         </div>
 
-        {/* ── Desktop Secondary Bar: "All Categories" Dropdown + Quick Category Links ── */}
-        <div className="hidden lg:block bg-[#141414] border-t border-neutral-800/90 border-b border-neutral-800">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center h-11 gap-6">
-            {/* All Categories Dropdown */}
-            <div className="relative" ref={dropdownRef}>
+        {/* ── TIER 3: Desktop Secondary White Navigation Strip ("All Categories" Pill + Links) ── */}
+        <div className="hidden lg:block bg-white border-b border-[#E7E5DF]">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center gap-6">
+            {/* Deep Forest Pine "All Categories" Pill Button & Dropdown */}
+            <div ref={dropdownRef} className="relative">
               <button
                 type="button"
                 onClick={() => setCatDropdownOpen((v) => !v)}
-                className="flex items-center justify-between gap-3 px-4 h-11 bg-[#e66437] hover:bg-[#cf5428] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer min-w-[210px]"
+                className="h-9 px-5 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer shadow-sm"
               >
-                <span className="flex items-center gap-2">
-                  <Menu className="h-4 w-4" />
-                  <span>All Categories</span>
-                </span>
-                <ChevronDown className={`h-4 w-4 transition-transform ${catDropdownOpen ? "rotate-180" : ""}`} />
+                <Menu className="h-3.5 w-3.5" />
+                <span>All Categories</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${catDropdownOpen ? "rotate-180" : ""}`}
+                />
               </button>
 
               {catDropdownOpen && (
-                <div className="absolute left-0 top-full w-64 bg-white text-neutral-900 rounded-b-lg shadow-2xl border border-neutral-200 py-1.5 z-50">
-                  {parentCategories.length > 0 ? (
-                    parentCategories.map((cat: any) => {
-                      const children = Array.isArray(cat.children) ? cat.children : [];
-                      return (
+                <div className="absolute left-0 top-full mt-2 w-64 bg-white rounded-2xl border border-[#E7E5DF] shadow-[0_12px_32px_rgba(14,58,47,0.12)] py-2 z-50">
+                  <Link
+                    href="/products"
+                    onClick={() => setCatDropdownOpen(false)}
+                    className="flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-[#0E3A2F] hover:bg-[#F8F7F4] transition-colors"
+                  >
+                    <span>All Mobile Accessories</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <div className="border-t border-[#F0EEE8] my-1" />
+                  {parentCategories.length > 0
+                    ? parentCategories.map((cat: any) => (
                         <div key={cat.id} className="group/cat relative">
                           <Link
                             href={`/products?category_id=${cat.id}`}
                             onClick={() => setCatDropdownOpen(false)}
-                            className="flex items-center justify-between px-4 py-2.5 text-sm font-serif text-neutral-800 hover:bg-orange-50 hover:text-[#d4602c] transition-colors"
+                            className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-[#12231E] hover:bg-[#E6F1ED]/60 hover:text-[#0E3A2F] transition-colors"
                           >
                             <span>{cat.name}</span>
-                            {children.length > 0 && <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />}
+                            {cat.children && cat.children.length > 0 && (
+                              <ChevronRight className="h-3.5 w-3.5 text-[#5A6B65]" />
+                            )}
                           </Link>
-                          {children.length > 0 && (
-                            <div className="hidden group-hover/cat:block absolute left-full top-0 w-56 bg-white border border-neutral-200 rounded-r-lg shadow-xl py-1.5">
-                              {children.map((sub: any) => (
+                          {cat.children && cat.children.length > 0 && (
+                            <div className="hidden group-hover/cat:block absolute left-full top-0 ml-1 w-56 bg-white rounded-2xl border border-[#E7E5DF] shadow-xl py-2 z-50">
+                              {cat.children.map((child: any) => (
                                 <Link
-                                  key={sub.id}
-                                  href={`/products?category_id=${sub.id}`}
+                                  key={child.id}
+                                  href={`/products?category_id=${child.id}`}
                                   onClick={() => setCatDropdownOpen(false)}
-                                  className="block px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-orange-50 hover:text-[#d4602c] transition-colors"
+                                  className="block px-4 py-2 text-xs font-medium text-[#12231E] hover:bg-[#E6F1ED]/60 hover:text-[#0E3A2F] transition-colors"
                                 >
-                                  {sub.name}
+                                  {child.name}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    : DEFAULT_SHORTCUT_CATEGORIES.map((c) => (
+                        <Link
+                          key={c.name}
+                          href={c.href}
+                          onClick={() => setCatDropdownOpen(false)}
+                          className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-[#12231E] hover:bg-[#E6F1ED]/60 hover:text-[#0E3A2F] transition-colors"
+                        >
+                          <span>{c.name}</span>
+                          <ChevronRight className="h-3.5 w-3.5 text-[#5A6B65]" />
+                        </Link>
+                      ))}
+                </div>
+              )}
+            </div>
+
+            {/* Clean Horizontal Navigation Links */}
+            <nav className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
+              {navLinks.map((link) => {
+                const isActive =
+                  link.href === "/"
+                    ? pathname === "/"
+                    : pathname === link.href || (link.href !== "/" && pathname?.startsWith(link.href.split("?")[0]) && !link.href.includes("?"));
+                return (
+                  <Link
+                    key={link.label}
+                    href={link.href}
+                    className={`relative py-3 text-[13px] font-medium whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "text-[#0E3A2F] font-semibold"
+                        : "text-[#3B4E47] hover:text-[#0E3A2F]"
+                    }`}
+                  >
+                    {link.label}
+                    {isActive && (
+                      <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0E3A2F] rounded-full" />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      {/* ── MOBILE FULL-HEIGHT LEFT SLIDE-OVER SIDEBAR DRAWER ── */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-[80] flex">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-[#0E3A2F]/45 backdrop-blur-[2px] transition-opacity"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+
+          {/* Sidebar Panel */}
+          <aside className="relative w-[84%] max-w-[320px] bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-250">
+            {/* Deep Forest Pine Sidebar Header */}
+            <div className="bg-[#0E3A2F] text-white px-5 py-4 flex items-center justify-between shrink-0">
+              <div className="flex flex-col leading-none">
+                <span className="font-serif font-bold text-base tracking-wide">STYLISH CASE BD</span>
+                <span className="text-[10px] text-[#D6E2C5] tracking-[0.2em] uppercase mt-1">
+                  Mobile Accessories
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close Menu"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Mobile Search Inside Sidebar */}
+            <div className="p-4 bg-[#F8F7F4] border-b border-[#E7E5DF]">
+              <form onSubmit={handleSearch} className="relative flex items-center">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search your phone model..."
+                  className="w-full bg-white text-sm text-[#12231E] placeholder-[#7B8B85] rounded-full pl-4 pr-11 py-2.5 border border-[#E7E5DF] focus:outline-none focus:border-[#0E3A2F]"
+                />
+                <button
+                  type="submit"
+                  className="absolute right-1.5 w-8 h-8 rounded-full bg-[#0E3A2F] text-white flex items-center justify-center"
+                  aria-label="Search"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            </div>
+
+            {/* Scrollable Links & Expandable Categories */}
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+              {/* Quick Navigation */}
+              <div className="space-y-1">
+                <p className="px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5A6B65] mb-1.5">
+                  Menu
+                </p>
+                <Link
+                  href="/"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#12231E] hover:bg-[#E6F1ED]/60 hover:text-[#0E3A2F] transition-colors"
+                >
+                  <Home className="h-4 w-4 text-[#0E3A2F]" />
+                  <span>Home</span>
+                </Link>
+                <Link
+                  href="/products"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#12231E] hover:bg-[#E6F1ED]/60 hover:text-[#0E3A2F] transition-colors"
+                >
+                  <Store className="h-4 w-4 text-[#0E3A2F]" />
+                  <span>Shop All Accessories</span>
+                </Link>
+                <Link
+                  href={customer ? "/account" : "/login"}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#12231E] hover:bg-[#E6F1ED]/60 hover:text-[#0E3A2F] transition-colors"
+                >
+                  <User className="h-4 w-4 text-[#0E3A2F]" />
+                  <span>{customer ? "My Account & Orders" : "Sign In / Track Order"}</span>
+                </Link>
+                <Link
+                  href="/wishlist"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#12231E] hover:bg-[#E6F1ED]/60 hover:text-[#0E3A2F] transition-colors"
+                >
+                  <Heart className="h-4 w-4 text-[#0E3A2F]" />
+                  <span>Wishlist</span>
+                </Link>
+              </div>
+
+              {/* Categories Accordion */}
+              <div className="space-y-1">
+                <p className="px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5A6B65] mb-1.5">
+                  Categories
+                </p>
+                {parentCategories.length > 0
+                  ? parentCategories.map((cat: any) => {
+                      const hasChildren = cat.children && cat.children.length > 0;
+                      const isExpanded = expandedMobileCatId === cat.id;
+                      return (
+                        <div key={cat.id} className="rounded-xl overflow-hidden">
+                          <div className="flex items-center justify-between px-3 py-2.5 hover:bg-[#F8F7F4] rounded-xl">
+                            <Link
+                              href={`/products?category_id=${cat.id}`}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="flex-1 text-sm font-medium text-[#12231E] hover:text-[#0E3A2F]"
+                            >
+                              {cat.name}
+                            </Link>
+                            {hasChildren && (
+                              <button
+                                type="button"
+                                onClick={() => setExpandedMobileCatId(isExpanded ? null : cat.id)}
+                                className="p-1 text-[#5A6B65] hover:text-[#0E3A2F]"
+                                aria-label="Toggle Subcategories"
+                              >
+                                <ChevronDown
+                                  className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                                />
+                              </button>
+                            )}
+                          </div>
+                          {hasChildren && isExpanded && (
+                            <div className="pl-6 pr-3 pb-2 space-y-1 bg-[#F8F7F4]/60">
+                              {cat.children.map((child: any) => (
+                                <Link
+                                  key={child.id}
+                                  href={`/products?category_id=${child.id}`}
+                                  onClick={() => setMobileMenuOpen(false)}
+                                  className="block py-1.5 text-xs font-medium text-[#5A6B65] hover:text-[#0E3A2F]"
+                                >
+                                  {child.name}
                                 </Link>
                               ))}
                             </div>
@@ -318,245 +535,42 @@ export default function StorefrontNavbar() {
                         </div>
                       );
                     })
-                  ) : (
-                    DEFAULT_SHORTCUT_CATEGORIES.map((item) => (
+                  : DEFAULT_SHORTCUT_CATEGORIES.map((c) => (
                       <Link
-                        key={item.name}
-                        href={item.href}
-                        onClick={() => setCatDropdownOpen(false)}
-                        className="flex items-center justify-between px-4 py-2.5 text-sm font-serif text-neutral-800 hover:bg-orange-50 hover:text-[#d4602c] transition-colors"
+                        key={c.name}
+                        href={c.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-[#12231E] hover:bg-[#F8F7F4] hover:text-[#0E3A2F]"
                       >
-                        <span>{item.name}</span>
-                        <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
+                        <span>{c.name}</span>
+                        <ChevronRight className="h-4 w-4 text-[#5A6B65]" />
                       </Link>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
+                    ))}
+              </div>
 
-            {/* Horizontal Category Links */}
-            <nav className="flex items-center gap-6 overflow-x-auto no-scrollbar">
-              {navLinks.map((l) => (
+              {/* Help Links */}
+              <div className="space-y-1 border-t border-[#E7E5DF] pt-4">
                 <Link
-                  key={l.label}
-                  href={l.href}
-                  className="text-xs font-semibold tracking-wide text-neutral-200 hover:text-[#e66437] transition-colors whitespace-nowrap"
+                  href="/about"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-[#5A6B65] hover:text-[#0E3A2F]"
                 >
-                  {l.label}
+                  <Info className="h-4 w-4" />
+                  <span>About Us</span>
                 </Link>
-              ))}
-            </nav>
-          </div>
+                <Link
+                  href="/contact"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-[#5A6B65] hover:text-[#0E3A2F]"
+                >
+                  <PhoneCall className="h-4 w-4" />
+                  <span>Customer Care</span>
+                </Link>
+              </div>
+            </div>
+          </aside>
         </div>
-      </header>
-
-      {/* ── Mobile / Tablet Left Slide-Over Sidebar Drawer (bdapplee.com White Drawer + Black Header) ── */}
-      <div
-        className={`fixed inset-0 z-[70] lg:hidden transition-opacity duration-300 ${
-          mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-        aria-hidden={!mobileMenuOpen}
-      >
-        {/* Dimmed Backdrop */}
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-
-        {/* Left Sidebar Panel */}
-        <aside
-          className={`fixed inset-y-0 left-0 w-[82vw] max-w-[320px] bg-white text-neutral-900 shadow-2xl flex flex-col transform transition-transform duration-300 ease-out ${
-            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          {/* Solid Black Brand Header */}
-          <div className="flex items-center justify-between px-4 h-14 bg-[#000000] text-white shrink-0 border-b border-neutral-800">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex flex-col leading-none"
-            >
-              <span className="font-extrabold text-[16px] tracking-[0.06em] uppercase text-white flex items-center gap-1">
-                <span>STYLISH CASE</span>
-                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#e66437] text-white text-[9px] font-black leading-none">
-                  BD
-                </span>
-              </span>
-              <span className="text-[8.5px] text-[#3a9d5d] tracking-[0.2em] mt-0.5 font-medium">
-                Wholesale and retail
-              </span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
-              aria-label="Close Sidebar"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Phone Model Search Bar */}
-          <div className="p-3.5 border-b border-neutral-200 bg-neutral-50 shrink-0">
-            <form onSubmit={handleSearch} className="flex rounded-md overflow-hidden border border-neutral-300 bg-white focus-within:border-[#e66437]">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search phone model or case..."
-                className="flex-1 bg-white text-neutral-900 placeholder-neutral-400 text-xs px-3 py-2.5 focus:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="px-3.5 bg-[#e66437] hover:bg-[#cf5428] text-white flex items-center justify-center cursor-pointer transition-colors"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            </form>
-          </div>
-
-          {/* Scrollable Sidebar Body */}
-          <div className="flex-1 overflow-y-auto divide-y divide-neutral-100">
-            {/* Categories Accordion Section */}
-            <div className="py-2">
-              <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[#d4602c]">
-                Categories
-              </div>
-              {parentCategories.length > 0 ? (
-                parentCategories.map((cat: any) => {
-                  const children = Array.isArray(cat.children) ? cat.children : [];
-                  const isExpanded = expandedMobileCatId === cat.id;
-                  return (
-                    <div key={cat.id} className="border-b border-neutral-100 last:border-b-0">
-                      <div className="flex items-center justify-between">
-                        <Link
-                          href={`/products?category_id=${cat.id}`}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="flex-1 px-4 py-3 text-[13.5px] font-serif text-neutral-900 hover:text-[#d4602c] transition-colors"
-                        >
-                          {cat.name}
-                        </Link>
-                        {children.length > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => setExpandedMobileCatId(isExpanded ? null : cat.id)}
-                            className="px-3.5 py-3 text-neutral-500 hover:text-[#d4602c] cursor-pointer"
-                            aria-label={`Expand ${cat.name}`}
-                          >
-                            <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180 text-[#d4602c]" : ""}`} />
-                          </button>
-                        ) : (
-                          <Link
-                            href={`/products?category_id=${cat.id}`}
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="px-3.5 py-3 text-neutral-300"
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </Link>
-                        )}
-                      </div>
-                      {children.length > 0 && isExpanded && (
-                        <div className="bg-neutral-50 pl-6 pr-4 py-1.5 space-y-1 border-t border-neutral-100">
-                          {children.map((sub: any) => (
-                            <Link
-                              key={sub.id}
-                              href={`/products?category_id=${sub.id}`}
-                              onClick={() => setMobileMenuOpen(false)}
-                              className="block py-2 text-xs font-medium text-neutral-700 hover:text-[#d4602c] transition-colors"
-                            >
-                              {sub.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              ) : (
-                DEFAULT_SHORTCUT_CATEGORIES.map((item) => (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between px-4 py-3 text-[13.5px] font-serif text-neutral-900 hover:bg-orange-50 hover:text-[#d4602c] transition-colors border-b border-neutral-100 last:border-b-0"
-                  >
-                    <span>{item.name}</span>
-                    <ChevronRight className="h-4 w-4 text-neutral-300" />
-                  </Link>
-                ))
-              )}
-            </div>
-
-            {/* Quick Storefront Navigation Links */}
-            <div className="py-2">
-              <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                Menu
-              </div>
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 hover:text-[#d4602c]"
-              >
-                <Home className="h-4 w-4 text-neutral-500" /> Home
-              </Link>
-              <Link
-                href="/products"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 hover:text-[#d4602c]"
-              >
-                <Store className="h-4 w-4 text-neutral-500" /> Shop All Accessories
-              </Link>
-              <Link
-                href={customer ? "/account" : "/login"}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 hover:text-[#d4602c]"
-              >
-                <User className="h-4 w-4 text-neutral-500" /> {customer ? "My Account & Orders" : "Login / Register"}
-              </Link>
-              <Link
-                href="/wishlist"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 hover:text-[#d4602c]"
-              >
-                <Heart className="h-4 w-4 text-neutral-500" /> Wishlist
-              </Link>
-              <Link
-                href="/about"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 hover:text-[#d4602c]"
-              >
-                <Info className="h-4 w-4 text-neutral-500" /> About Us
-              </Link>
-              <Link
-                href="/contact"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 hover:text-[#d4602c]"
-              >
-                <PhoneCall className="h-4 w-4 text-neutral-500" /> Contact Support
-              </Link>
-            </div>
-          </div>
-
-          {/* Sidebar Bottom Bar */}
-          <div className="p-3.5 border-t border-neutral-200 bg-neutral-50 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setIsCartOpen(true);
-              }}
-              className="w-full py-2.5 px-4 rounded-md bg-[#1f5c35] hover:bg-[#174728] text-white text-xs font-serif font-semibold flex items-center justify-between cursor-pointer transition-colors"
-            >
-              <span className="flex items-center gap-2">
-                <ShoppingBag className="h-4 w-4" /> View Shopping Bag ({cartCount})
-              </span>
-              <span className="font-mono font-bold">{formatCurrency(cartSubtotal)}</span>
-            </button>
-          </div>
-        </aside>
-      </div>
+      )}
     </>
   );
 }

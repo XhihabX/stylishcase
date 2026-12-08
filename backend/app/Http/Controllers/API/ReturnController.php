@@ -58,8 +58,7 @@ class ReturnController extends Controller
 
         if (!$isStaff) {
             $ownsByCustomer = $customer && $order->customer_id === $customer->id;
-            $ownsByEmail = !empty($order->guest_email) && strcasecmp($order->guest_email, $user->email) === 0;
-            if (!$ownsByCustomer && !$ownsByEmail) {
+            if (!$ownsByCustomer) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Forbidden. You can only request a return for your own orders.',

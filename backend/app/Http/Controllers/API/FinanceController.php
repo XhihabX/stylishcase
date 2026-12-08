@@ -447,7 +447,7 @@ class FinanceController extends Controller
             'paid_at'     => 'required|date',
         ]);
 
-        $data['user_id'] = $request->user()->id;
+        $data['recorded_by'] = $request->user()->id;
         $payment = SupplierPayment::create($data);
 
         // Post ledger entry: Debit AP (2010), Credit Cash/Bank (1010/1020)
@@ -505,14 +505,21 @@ class FinanceController extends Controller
         $pendingReceivables = (float) (clone $ordersQuery)->whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
 
         // Payroll & Worker Daily Advances/Earnings
-        $payrollPaidQuery = \App\Models\WorkerSalaryRecord::where('status', 'paid');
-        $payrollPendingQuery = \App\Models\WorkerSalaryRecord::where('status', 'pending');
-        if ($startDate && $endDate) {
-            $payrollPaidQuery->whereBetween('disbursed_at', [$startDate, $endDate]);
-            $payrollPendingQuery->whereBetween('created_at', [$startDate, $endDate]);
+        $payrollPaid = 0.0;
+        $payrollPending = 0.0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('worker_salary_records')) {
+            $salaryDateCol = \Illuminate\Support\Facades\Schema::hasColumn('worker_salary_records', 'paid_at')
+                ? 'paid_at'
+                : 'created_at';
+            $payrollPaidQuery = \App\Models\WorkerSalaryRecord::where('status', 'paid');
+            $payrollPendingQuery = \App\Models\WorkerSalaryRecord::where('status', 'pending');
+            if ($startDate && $endDate) {
+                $payrollPaidQuery->whereBetween($salaryDateCol, [$startDate, $endDate]);
+                $payrollPendingQuery->whereBetween('created_at', [$startDate, $endDate]);
+            }
+            $payrollPaid = (float) $payrollPaidQuery->sum('net_salary');
+            $payrollPending = (float) $payrollPendingQuery->sum('net_salary');
         }
-        $payrollPaid = (float) $payrollPaidQuery->sum('net_salary');
-        $payrollPending = (float) $payrollPendingQuery->sum('net_salary');
 
         if (\Illuminate\Support\Facades\Schema::hasTable('worker_daily_logs')) {
             $dailyLogQuery = \Illuminate\Support\Facades\DB::table('worker_daily_logs');

@@ -21,8 +21,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 export default function ProductDetailPage() {
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const params = useParams();
   const searchParams = useSearchParams();
   const rawId = params?.id || searchParams?.get("id");
@@ -178,17 +180,24 @@ export default function ProductDetailPage() {
           isPrimary: (product?.images?.length || 0) === 0,
         });
       } catch (err: any) {
-        alert(err?.response?.data?.message || "Failed to upload image.");
+        toast.error(err?.response?.data?.message || "Failed to upload image.");
       }
     }
   };
 
   const handleDeleteImage = async (imageId: number) => {
-    if (confirm("Delete this product image?")) {
+    const ok = await confirmAction({
+      title: "Delete Image",
+      message: "Delete this product image?",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (ok) {
       try {
         await deleteImage.mutateAsync({ productId, imageId });
+        toast.success("Product image deleted.");
       } catch (err: any) {
-        alert("Failed to delete image.");
+        toast.error("Failed to delete image.");
       }
     }
   };
@@ -348,7 +357,7 @@ export default function ProductDetailPage() {
 
     try {
       await updateProduct.mutateAsync({ id: productId, payload });
-      alert("Product updated successfully!");
+      toast.success("Product updated successfully!");
     } catch (err: any) {
       setError(formatApiErrorMessage(err));
     }
@@ -911,35 +920,25 @@ export default function ProductDetailPage() {
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Channel & Availability Status</label>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Storefront Visibility</label>
               <select
                 value={
-                  form.status === "inactive" || form.status === "draft" || form.status === "archived" || (!form.is_pos_active && !form.is_ecom_active)
+                  form.status === "inactive" || form.status === "draft" || form.status === "archived" || !form.is_ecom_active
                     ? "inactive"
-                    : form.is_pos_active && form.is_ecom_active
-                    ? "both"
-                    : form.is_ecom_active
-                    ? "ecom_only"
-                    : "pos_only"
+                    : "active"
                 }
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === "both") {
-                    setForm({ ...form, status: "active", is_pos_active: true, is_ecom_active: true });
-                  } else if (val === "ecom_only") {
+                  if (val === "active") {
                     setForm({ ...form, status: "active", is_pos_active: false, is_ecom_active: true });
-                  } else if (val === "pos_only") {
-                    setForm({ ...form, status: "active", is_pos_active: true, is_ecom_active: false });
-                  } else if (val === "inactive") {
+                  } else {
                     setForm({ ...form, status: "inactive", is_pos_active: false, is_ecom_active: false });
                   }
                 }}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl px-4 py-2 text-sm text-foreground focus:outline-none focus:border-cyan-500 font-bold"
               >
-                <option value="both">● Both Active (POS + Web)</option>
-                <option value="ecom_only">● E-Commerce Only</option>
-                <option value="pos_only">● POS Terminal Only</option>
-                <option value="inactive">○ Disabled / Inactive</option>
+                <option value="active">● Active on Storefront</option>
+                <option value="inactive">○ Hidden / Inactive</option>
               </select>
             </div>
 

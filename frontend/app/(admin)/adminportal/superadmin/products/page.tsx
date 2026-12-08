@@ -12,6 +12,7 @@ import {
 } from "@/lib/hooks/useProducts";
 import { productsApi } from "@/lib/api/products";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import type { Product } from "@/lib/api/products";
 import { formatCurrency, getImageUrl } from "@/lib/utils";
 import Link from "next/link";
@@ -41,6 +42,7 @@ export default function ProductsPage() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   const { hasPermission } = useAuth();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const { data: categories } = useProductCategories();
   const importProducts = useImportProducts();
   const bulkUpdateStatus = useBulkUpdateProductStatus();
@@ -82,23 +84,30 @@ export default function ProductsPage() {
     try {
       await bulkUpdateStatus.mutateAsync({ product_ids: selectedIds, status: targetStatus });
       setSelectedIds([]);
+      toast.success(`Updated ${selectedIds.length} product(s) to ${targetStatus}.`);
     } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to update product statuses");
+      toast.error(err.response?.data?.message || "Failed to update product statuses");
     }
   };
 
   const handleBulkDelete = async () => {
     if (selectedIds.length === 0) return;
     const count = selectedIds.length;
-    if (confirm(`Move ${count} selected product(s) to the Recycle Bin?`)) {
+    const ok = await confirmAction({
+      title: "Move to Recycle Bin",
+      message: `Move ${count} selected product(s) to the Recycle Bin?`,
+      confirmText: "Move to Recycle Bin",
+      destructive: true,
+    });
+    if (ok) {
       try {
         for (const id of selectedIds) {
           await deleteProduct.mutateAsync(id);
         }
         setSelectedIds([]);
-        alert(`${count} product(s) moved to Recycle Bin!`);
+        toast.success(`${count} product(s) moved to Recycle Bin!`);
       } catch (err: any) {
-        alert(err.response?.data?.message || err.message || "Failed to delete selected products");
+        toast.error(err.response?.data?.message || err.message || "Failed to delete selected products");
       }
     }
   };
@@ -123,7 +132,7 @@ export default function ProductsPage() {
         setImportMsg("");
       }, 2000);
     } catch (err: any) {
-      alert(err.response?.data?.message || "Import failed");
+      toast.error(err.response?.data?.message || "Import failed");
     }
   };
 
@@ -146,15 +155,29 @@ export default function ProductsPage() {
 
         {/* Action Buttons Bar */}
         <div className="flex items-center gap-2.5 flex-wrap">
-          <a
-            href={productsApi.getExportUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="admin-btn-secondary"
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const { adminClient } = await import("@/lib/api/adminClient");
+                const res = await adminClient.get("/products/export", { responseType: "blob" });
+                const blobUrl = URL.createObjectURL(new Blob([res.data], { type: "text/csv;charset=utf-8;" }));
+                const link = document.createElement("a");
+                link.href = blobUrl;
+                link.download = `stylishcase-products-${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(blobUrl);
+              } catch (e) {
+                console.error("CSV export failed:", e);
+              }
+            }}
+            className="admin-btn-secondary cursor-pointer"
             title="Download CSV Catalog"
           >
             <Download className="h-4 w-4 text-emerald-400" /> Export CSV
-          </a>
+          </button>
 
           {hasPermission("products.manage") && (
             <button
@@ -441,7 +464,7 @@ export default function ProductsPage() {
                           </Link>
                           <button
                             type="button"
-                            onClick={() => alert(`Full Product Title: ${p.name}\nSKU: ${p.sku_prefix || "—"}\nBrand: ${p.brand || "—"}\nCategory: ${p.category?.name || "Uncategorized"}`)}
+                            onClick={() => toast.info(`${p.name} · SKU: ${p.sku_prefix || "—"} · Brand: ${p.brand || "—"} · Category: ${p.category?.name || "Uncategorized"}`)}
                             className="p-1 text-muted-foreground hover:text-primary transition-colors shrink-0"
                             title="View Full Product Information"
                           >
@@ -511,42 +534,26 @@ export default function ProductsPage() {
                         {hasPermission("products.manage") ? (
                           <select
                             value={
-                              p.status === "inactive" || p.status === "draft" || p.status === "archived" || (!p.is_pos_active && !p.is_ecom_active)
+                              p.status === "inactive" || p.status === "draft" || p.status === "archived" || !p.is_ecom_active
                                 ? "inactive"
-                                : p.is_pos_active && p.is_ecom_active
-                                ? "both"
-                                : p.is_ecom_active
-                                ? "ecom_only"
-                                : "pos_only"
+                                : "active"
                             }
                             onChange={(e) => {
                               const val = e.target.value;
-                              if (val === "both") {
-                                updateProduct.mutate({ id: p.id, payload: { status: "active", is_pos_active: true, is_ecom_active: true } as any });
-                              } else if (val === "ecom_only") {
+                              if (val === "active") {
                                 updateProduct.mutate({ id: p.id, payload: { status: "active", is_pos_active: false, is_ecom_active: true } as any });
-                              } else if (val === "pos_only") {
-                                updateProduct.mutate({ id: p.id, payload: { status: "active", is_pos_active: true, is_ecom_active: false } as any });
-                              } else if (val === "inactive") {
+                              } else {
                                 updateProduct.mutate({ id: p.id, payload: { status: "inactive", is_pos_active: false, is_ecom_active: false } as any });
                               }
                             }}
                             className="text-[11px] font-bold rounded-lg border border-border bg-input px-2 py-1 focus:ring-1 focus:ring-primary outline-none"
                           >
-                            <option value="both">● Both Active (POS + Web)</option>
-                            <option value="ecom_only">● E-Commerce Only</option>
-                            <option value="pos_only">● POS Terminal Only</option>
-                            <option value="inactive">○ Disabled / Inactive</option>
+                            <option value="active">● Active on Storefront</option>
+                            <option value="inactive">○ Hidden / Inactive</option>
                           </select>
                         ) : (
                           <span className="text-[11px] font-bold">
-                            {p.is_pos_active && p.is_ecom_active
-                              ? "Both Active"
-                              : p.is_ecom_active
-                              ? "E-Com Only"
-                              : p.is_pos_active
-                              ? "POS Only"
-                              : "Disabled"}
+                            {p.is_ecom_active && p.status === "active" ? "Active" : "Hidden"}
                           </span>
                         )}
                       </td>
@@ -555,7 +562,7 @@ export default function ProductsPage() {
                       <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
                         <Link
                           href={`/adminportal/superadmin/products/edit?id=${p.id}`}
-                          className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all"
+                          className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-all"
                           title="Edit Product Details & Variants"
                         >
                           <Pencil className="h-3.5 w-3.5" /> Edit
@@ -563,9 +570,15 @@ export default function ProductsPage() {
                         {hasPermission("products.manage") && (
                           <>
                             <button
-                              onClick={() => {
-                                if (confirm("Duplicate this product?")) {
+                              onClick={async () => {
+                                const ok = await confirmAction({
+                                  title: "Duplicate Product",
+                                  message: `Duplicate "${p.name}"?`,
+                                  confirmText: "Duplicate",
+                                });
+                                if (ok) {
                                   duplicateProduct.mutate(p.id);
+                                  toast.success(`Duplicating "${p.name}"...`);
                                 }
                               }}
                               className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 font-bold text-xs inline-flex items-center gap-1.5 transition-all"
@@ -576,12 +589,18 @@ export default function ProductsPage() {
                             </button>
                             <button
                               onClick={async () => {
-                                if (confirm(`Move "${p.name}" to Recycle Bin?`)) {
+                                const ok = await confirmAction({
+                                  title: "Move to Recycle Bin",
+                                  message: `Move "${p.name}" to Recycle Bin?`,
+                                  confirmText: "Move to Recycle Bin",
+                                  destructive: true,
+                                });
+                                if (ok) {
                                   try {
                                     await deleteProduct.mutateAsync(p.id);
-                                    alert(`"${p.name}" moved to Recycle Bin!`);
+                                    toast.success(`"${p.name}" moved to Recycle Bin!`);
                                   } catch (err: any) {
-                                    alert(err.response?.data?.message || err.message || "Failed to delete product");
+                                    toast.error(err.response?.data?.message || err.message || "Failed to delete product");
                                   }
                                 }
                               }}

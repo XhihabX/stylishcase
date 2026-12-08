@@ -37,6 +37,7 @@ import {
   Bell,
 } from "lucide-react";
 import type { Order } from "@/lib/api/orders";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 const STATUS_CONFIG: Record<string, { label: string; style: string }> = {
   pending:    { label: "Pending",     style: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
@@ -63,9 +64,11 @@ const TAB_OPTIONS = [
 ];
 
 export default function AdminOrdersPage() {
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [channelFilter] = useState<string>("online");
   const [search, setSearch] = useState<string>("");
+  const [page, setPage] = useState<number>(1);
 
   // Table Scroll Slider Control Reference
   const tableScrollRef = useRef<HTMLDivElement>(null);
@@ -87,11 +90,11 @@ export default function AdminOrdersPage() {
     try {
       const { apiClient } = await import("@/lib/api/client");
       const res = await apiClient.post("/shipments/bulk-book-steadfast", { order_ids: selectedOrderIds });
-      alert(res.data.message || "Bulk booking completed!");
+      toast.success(res.data.message || "Bulk booking completed!");
       setSelectedOrderIds([]);
       refetch();
     } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to bulk book with Steadfast.");
+      toast.error(err.response?.data?.message || "Failed to bulk book with Steadfast.");
     } finally {
       setIsBulkLoading(false);
     }
@@ -103,11 +106,11 @@ export default function AdminOrdersPage() {
     try {
       const { apiClient } = await import("@/lib/api/client");
       const res = await apiClient.post("/shipments/bulk-refresh-status", { order_ids: selectedOrderIds });
-      alert(res.data.message || "Status refresh completed!");
+      toast.success(res.data.message || "Status refresh completed!");
       setSelectedOrderIds([]);
       refetch();
     } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to refresh shipment statuses.");
+      toast.error(err.response?.data?.message || "Failed to refresh shipment statuses.");
     } finally {
       setIsBulkLoading(false);
     }
@@ -136,11 +139,11 @@ export default function AdminOrdersPage() {
     try {
       const { adminClient } = await import("@/lib/api/adminClient");
       await adminClient.post(`/orders/${orderId}/shipment`, { courier: 'steadfast' });
-      alert("Order successfully sent to Steadfast Courier! Consignment created and status updated to Shipped.");
+      toast.success("Order sent to Steadfast Courier! Consignment created and status updated to Shipped.");
       refetch();
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || "Failed to create Steadfast shipment.";
-      alert("Steadfast Booking Error: " + msg);
+      toast.error("Steadfast Booking Error: " + msg);
     } finally {
       setBookingOrderId(null);
     }
@@ -169,6 +172,7 @@ export default function AdminOrdersPage() {
       status: statusFilter || undefined,
       channel: channelFilter || undefined,
       search: search || undefined,
+      page,
     },
     { refetchInterval: 10000 }
   );
@@ -245,10 +249,10 @@ export default function AdminOrdersPage() {
         id: selectedNoteOrder.id,
         admin_notes: adminNoteInput,
       });
-      alert("Admin note saved successfully!");
+      toast.success("Admin note saved successfully!");
       setSelectedNoteOrder(null);
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || "Failed to save admin note");
+      toast.error(err.response?.data?.message || err.message || "Failed to save admin note");
     }
   };
 
@@ -258,9 +262,9 @@ export default function AdminOrdersPage() {
         id: orderId,
         payload: { status: newStatus, note: `Status updated via Admin Table to ${newStatus}` },
       });
-      alert(`Order status updated to ${newStatus}`);
+      toast.success(`Order status updated to ${newStatus}`);
     } catch (e: any) {
-      alert(e.response?.data?.message || e.message || "Failed to update status");
+      toast.error(e.response?.data?.message || e.message || "Failed to update status");
     }
   };
 
@@ -774,7 +778,18 @@ export default function AdminOrdersPage() {
                           Manage <ChevronRight className="h-3 w-3" />
                         </Link>
                         <button
-                          onClick={() => { if (confirm(`Delete order ${order.order_number}?`)) deleteOrder.mutate(order.id); }}
+                          onClick={async () => {
+                            const ok = await confirmAction({
+                              title: "Delete Order",
+                              message: `Delete order ${order.order_number}? Stock will be restored if already deducted.`,
+                              confirmText: "Delete Order",
+                              destructive: true,
+                            });
+                            if (ok) {
+                              deleteOrder.mutate(order.id);
+                              toast.success(`Order ${order.order_number} deleted.`);
+                            }
+                          }}
                           className="inline-flex items-center p-1.5 rounded-xl text-xs text-red-400/80 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all"
                           title="Delete Order"
                         >
@@ -788,6 +803,33 @@ export default function AdminOrdersPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls */}
+        {meta && Number(meta.last_page || 1) > 1 && (
+          <div className="flex items-center justify-between px-5 py-3.5 border-t border-white/[0.08]">
+            <p className="text-xs text-muted-foreground">
+              Page {meta.current_page || page} of {meta.last_page} ({meta.total || orders.length} orders)
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent disabled:opacity-40 cursor-pointer"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= Number(meta.last_page || 1)}
+                onClick={() => setPage((p) => Math.min(Number(meta.last_page || 1), p + 1))}
+                className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent disabled:opacity-40 cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Interactive Admin Note Modal */}

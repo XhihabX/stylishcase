@@ -15,7 +15,6 @@ use App\Http\Controllers\API\CustomerController;
 use App\Http\Controllers\API\FinanceController;
 use App\Http\Controllers\API\PermissionController;
 use App\Http\Controllers\API\ProductCategoryController;
-use App\Http\Controllers\API\PosController;
 use App\Http\Controllers\API\ProductController;
 use App\Http\Controllers\API\RecycleBinController;
 use App\Http\Controllers\API\ReportController;
@@ -190,10 +189,13 @@ Route::prefix('storefront')->group(function () {
 
     Route::post('/checkout', [CheckoutController::class, 'process'])->middleware('throttle:6,1');
     Route::post('/validate-coupon', [CouponController::class, 'validateCode']);
+    Route::post('/track-order', [StorefrontController::class, 'trackOrder'])->middleware('throttle:12,1');
 
     // Customer Auth
     Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('throttle:6,1');
     Route::post('/login', [CustomerAuthController::class, 'login'])->middleware('throttle:6,1');
+    Route::post('/forgot-password', [CustomerAuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+    Route::post('/reset-password', [CustomerAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 });
 
 // Public CMS Pages (Footer, Legal & Custom Info Pages)
@@ -225,172 +227,55 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/storefront/wishlist', [WishlistController::class, 'toggle']);
 
     // ─── Dashboard ──────────────────────────────────────────────────────────
-    Route::middleware('can:dashboard.view')->group(function () {
+    Route::middleware('permission:dashboard.view')->group(function () {
         Route::get('/dashboard/summary',       [DashboardController::class, 'summary']);
         Route::get('/dashboard/activity-feed', [DashboardController::class, 'activityFeed']);
     });
 
     // ─── Locations ──────────────────────────────────────────────────────────
-    Route::middleware('can:locations.manage')->group(function () {
+    Route::middleware('permission:locations.manage')->group(function () {
         Route::apiResource('locations', LocationController::class);
         Route::get('/locations-list', [LocationController::class, 'list']);
     });
 
     // ─── Users ──────────────────────────────────────────────────────────────
-    Route::middleware('can:users.manage')->group(function () {
+    Route::middleware('permission:users.manage')->group(function () {
         Route::apiResource('users', UserController::class);
         Route::put('/users/{user}/status', [UserController::class, 'updateStatus']);
     });
 
     // ─── Roles & Permissions ────────────────────────────────────────────────
-    Route::middleware('can:roles.manage')->group(function () {
+    Route::middleware('permission:roles.manage')->group(function () {
         Route::apiResource('roles', RoleController::class);
         Route::get('/permissions', [PermissionController::class, 'index']);
     });
     
     // System Audit Activity Logs & Notifications
-    Route::middleware('can:activity_log.view')->group(function () {
+    Route::middleware('permission:activity_log.view')->group(function () {
         Route::get('/activity-log', [UserController::class, 'activityLog']);
         Route::get('/activity-logs', [ActivityLogController::class, 'index']);
     });
-    Route::middleware('can:dashboard.view')->group(function () {
+    Route::middleware('permission:dashboard.view')->group(function () {
         Route::get('/notifications', [NotificationController::class, 'index']);
     });
 
     // ═══════════════════════════════════════════════════════════════════════
-    // PHASE 1 — RAW MATERIALS
+    // SUPPLIERS (Legacy garment-factory materials/workers/production routes unmounted;
+    // underlying DB tables remain intact for migration safety)
     // ═══════════════════════════════════════════════════════════════════════
-
-    // Material Categories
-    Route::middleware('can:materials.view')->group(function () {
-        Route::get('/material-categories',            [MaterialCategoryController::class, 'index']);
-    });
-    Route::middleware('can:materials.create')->group(function () {
-        Route::post('/material-categories',           [MaterialCategoryController::class, 'store']);
-    });
-    Route::middleware('can:materials.edit')->group(function () {
-        Route::put('/material-categories/{category}', [MaterialCategoryController::class, 'update']);
-    });
-    Route::middleware('can:materials.delete')->group(function () {
-        Route::delete('/material-categories/{category}', [MaterialCategoryController::class, 'destroy']);
-    });
-
-    // Materials
-    Route::middleware('can:materials.view')->group(function () {
-        Route::get('/materials',                          [MaterialController::class, 'index']);
-        Route::get('/materials/{material}',               [MaterialController::class, 'show']);
-        Route::get('/materials/{material}/movements',     [MaterialController::class, 'movements']);
-        Route::get('/materials/{material}/stock',         [MaterialController::class, 'stock']);
-    });
-    Route::middleware('can:materials.create')->group(function () {
-        Route::post('/materials',                         [MaterialController::class, 'store']);
-    });
-    Route::middleware('can:materials.edit')->group(function () {
-        Route::put('/materials/{material}',               [MaterialController::class, 'update']);
-    });
-    Route::middleware('can:materials.delete')->group(function () {
-        Route::delete('/materials/{material}',            [MaterialController::class, 'destroy']);
-    });
-    Route::middleware('can:materials.adjust_stock')->group(function () {
-        Route::post('/materials/{material}/adjust-stock', [MaterialController::class, 'adjustStock']);
-    });
-
-    // Suppliers
-    Route::middleware('can:materials.view')->group(function () {
+    Route::middleware('permission:materials.view|finance.expenses.manage|products.view')->group(function () {
         Route::get('/suppliers',              [SupplierController::class, 'index']);
         Route::get('/suppliers/{supplier}',   [SupplierController::class, 'show']);
         Route::get('/suppliers-list',         [SupplierController::class, 'list']);
     });
-    Route::middleware('can:materials.create')->group(function () {
+    Route::middleware('permission:materials.create|finance.expenses.manage|products.manage')->group(function () {
         Route::post('/suppliers',             [SupplierController::class, 'store']);
     });
-    Route::middleware('can:materials.edit')->group(function () {
+    Route::middleware('permission:materials.edit|finance.expenses.manage|products.manage')->group(function () {
         Route::put('/suppliers/{supplier}',   [SupplierController::class, 'update']);
     });
-    Route::middleware('can:materials.delete')->group(function () {
+    Route::middleware('permission:materials.delete|finance.expenses.manage|products.manage')->group(function () {
         Route::delete('/suppliers/{supplier}',[SupplierController::class, 'destroy']);
-    });
-
-    // Purchase Orders
-    Route::middleware('can:materials.purchase_orders.manage')->group(function () {
-        Route::get('/material-purchase-orders',             [MaterialPurchaseOrderController::class, 'index']);
-        Route::post('/material-purchase-orders',            [MaterialPurchaseOrderController::class, 'store']);
-        Route::get('/material-purchase-orders/{po}',        [MaterialPurchaseOrderController::class, 'show']);
-        Route::post('/material-purchase-orders/{po}/approve', [MaterialPurchaseOrderController::class, 'approve']);
-        Route::post('/material-purchase-orders/{po}/receive', [MaterialPurchaseOrderController::class, 'receive']);
-        Route::post('/material-purchase-orders/{po}/cancel',  [MaterialPurchaseOrderController::class, 'cancel']);
-    });
-
-    // Wastage
-    Route::middleware('can:materials.adjust_stock')->group(function () {
-        Route::get('/material-wastage',  [MaterialWastageController::class, 'index']);
-        Route::post('/material-wastage', [MaterialWastageController::class, 'store']);
-    });
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // PHASE 2 — WORKERS & PRODUCTION
-    // ═══════════════════════════════════════════════════════════════════════
-
-    Route::middleware('can:workers.view')->group(function () {
-        Route::get('/worker-categories',  [WorkerController::class, 'categories']);
-        
-        // Worker Daily Logs
-        Route::get('/worker-daily-logs', [WorkerDailyLogController::class, 'index']);
-        Route::post('/worker-daily-logs', [WorkerDailyLogController::class, 'store']);
-        Route::get('/workers',                             [WorkerController::class, 'index']);
-        Route::get('/workers-list',                        [WorkerController::class, 'list']);
-        Route::get('/workers/{worker}',                    [WorkerController::class, 'show']);
-        Route::get('/workers/{worker}/monthly-ledger',     [WorkerController::class, 'monthlyLedger']);
-        Route::post('/workers/{worker}/monthly-ledger',    [WorkerController::class, 'updateMonthlyLedger']);
-        Route::post('/workers/{worker}/daily-log',         [WorkerController::class, 'storeDailyLog']);
-        Route::get('/workers/{worker}/attendance',         [WorkerController::class, 'attendance']);
-        Route::get('/workers/{worker}/salary-records',     [WorkerController::class, 'salaryRecords']);
-    });
-    Route::middleware('can:workers.create')->group(function () {
-        Route::post('/worker-categories', [WorkerController::class, 'storeCategory']);
-        Route::post('/workers',                            [WorkerController::class, 'store']);
-    });
-    Route::middleware('can:workers.edit')->group(function () {
-        Route::put('/workers/{worker}',                    [WorkerController::class, 'update']);
-        Route::delete('/workers/{worker}',                 [WorkerController::class, 'destroy']);
-    });
-
-    // Attendance
-    Route::middleware('can:workers.attendance.manage')->group(function () {
-        Route::get('/attendance',         [WorkerAttendanceController::class, 'index']);
-        Route::post('/attendance/bulk',   [WorkerAttendanceController::class, 'bulkMark']);
-        Route::get('/attendance/summary', [WorkerAttendanceController::class, 'summary']);
-    });
-
-    // Salary
-    Route::middleware('can:workers.payroll.manage')->group(function () {
-        Route::get('/salary-records',              [WorkerSalaryController::class, 'index']);
-        Route::post('/salary-records/generate',    [WorkerSalaryController::class, 'generate']);
-        Route::put('/salary-records/{record}/pay', [WorkerSalaryController::class, 'markPaid']);
-        Route::delete('/salary-records/{record}',  [WorkerSalaryController::class, 'destroy']);
-    });
-
-    // Work Orders
-    Route::middleware('can:production.work_orders.manage')->group(function () {
-        Route::get('/work-orders',                              [WorkOrderController::class, 'index']);
-        Route::post('/work-orders',                             [WorkOrderController::class, 'store']);
-        Route::get('/work-orders/{wo}',                         [WorkOrderController::class, 'show']);
-        Route::post('/work-orders/{wo}/start',                  [WorkOrderController::class, 'start']);
-        Route::post('/work-orders/{wo}/pause',                  [WorkOrderController::class, 'pause']);
-        Route::post('/work-orders/{wo}/resume',                 [WorkOrderController::class, 'resume']);
-        Route::post('/work-orders/{wo}/complete',               [WorkOrderController::class, 'complete']);
-        Route::post('/work-orders/{wo}/cancel',                 [WorkOrderController::class, 'cancel']);
-        Route::post('/work-orders/{wo}/assign-worker',          [WorkOrderController::class, 'assignWorker']);
-        Route::post('/work-orders/{wo}/unassign-worker',        [WorkOrderController::class, 'unassignWorker']);
-        Route::delete('/work-orders/{wo}',                      [WorkOrderController::class, 'destroy']);
-    });
-
-    // Daily Production Entries
-    Route::middleware('can:production.daily_entry.manage')->group(function () {
-        Route::get('/daily-production',                           [\App\Http\Controllers\API\DailyProductionController::class, 'index']);
-        Route::post('/daily-production',                          [\App\Http\Controllers\API\DailyProductionController::class, 'store']);
-        Route::get('/daily-production/product-history/{product}', [\App\Http\Controllers\API\DailyProductionController::class, 'productHistory']);
-        Route::get('/daily-production/{entry}',                   [\App\Http\Controllers\API\DailyProductionController::class, 'show']);
     });
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -398,22 +283,22 @@ Route::middleware('auth:sanctum')->group(function () {
     // ═══════════════════════════════════════════════════════════════════════
 
     // Product Categories
-    Route::middleware('can:products.view')->group(function () {
+    Route::middleware('permission:products.view')->group(function () {
         Route::get('/product-categories',                       [ProductCategoryController::class, 'index']);
     });
-    Route::middleware('can:products.manage')->group(function () {
+    Route::middleware('permission:products.manage')->group(function () {
         Route::post('/product-categories',                      [ProductCategoryController::class, 'store']);
         Route::put('/product-categories/{productCategory}',     [ProductCategoryController::class, 'update']);
         Route::delete('/product-categories/{productCategory}',  [ProductCategoryController::class, 'destroy']);
     });
 
     // Products
-    Route::middleware('can:products.view')->group(function () {
+    Route::middleware('permission:products.view')->group(function () {
         Route::get('/products/export',        [ProductController::class, 'export']);
         Route::get('/products',               [ProductController::class, 'index']);
         Route::get('/products/{product}',     [ProductController::class, 'show']);
     });
-    Route::middleware('can:products.manage')->group(function () {
+    Route::middleware('permission:products.manage')->group(function () {
         Route::post('/products/import',       [ProductController::class, 'import']);
         Route::post('/products/bulk-status',  [ProductController::class, 'bulkUpdateStatus']);
         Route::post('/products',              [ProductController::class, 'store']);
@@ -439,30 +324,31 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Product Stock & Inventory
-    Route::middleware('can:products.view')->group(function () {
+    Route::middleware('permission:products.view')->group(function () {
         Route::get('/product-stock',            [ProductStockController::class, 'index']);
         Route::get('/product-stock/movements',  [ProductStockController::class, 'movements']);
     });
-    Route::middleware('can:products.stock.adjust')->group(function () {
+    Route::middleware('permission:products.stock.adjust')->group(function () {
         Route::post('/product-stock/adjust',      [ProductStockController::class, 'adjust']);
         Route::post('/product-stock/bulk-adjust', [ProductStockController::class, 'bulkAdjust']);
     });
-    Route::middleware('can:products.stock.transfer')->group(function () {
+    Route::middleware('permission:products.stock.transfer')->group(function () {
         Route::post('/product-stock/transfer',  [ProductStockController::class, 'transfer']);
     });
 
     // ═══════════════════════════════════════════════════════════════════════
     // PHASE 4 — ORDER MANAGEMENT & SHIPMENTS (Guarded by Spatie Permissions)
     // ═══════════════════════════════════════════════════════════════════════
-    Route::middleware('can:orders.view')->group(function () {
+    Route::middleware('permission:orders.view')->group(function () {
         Route::get('/orders', [AdminOrderController::class, 'index']);
         Route::match(['get', 'post'], '/orders/courier-check', [AdminOrderController::class, 'checkCourierHistory']);
         Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
     });
 
-    Route::middleware('can:orders.manage')->group(function () {
+    Route::middleware('permission:orders.manage')->group(function () {
         Route::match(['post', 'put', 'patch'], '/orders/{order}/update',      [AdminOrderController::class, 'update']);
         Route::match(['post', 'put', 'patch'], '/orders/{order}/status',      [AdminOrderController::class, 'updateStatus']);
+        Route::match(['post', 'put', 'patch'], '/orders/{order}/pay',         [AdminOrderController::class, 'markPaid']);
         Route::match(['post', 'put', 'patch'], '/orders/{order}/admin-notes', [AdminOrderController::class, 'updateAdminNotes']);
         Route::get('/orders/{order}/courier-label',                           [\App\Http\Controllers\API\ShipmentAdminController::class, 'getCourierLabel']);
         Route::delete('/orders/{order}',                                      [AdminOrderController::class, 'destroy']);
@@ -470,14 +356,14 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Shipments Dashboard & Bulk Operations
-    Route::middleware('can:shipments.view')->group(function () {
+    Route::middleware('permission:shipments.view')->group(function () {
         Route::get('/shipments',                                              [\App\Http\Controllers\API\ShipmentAdminController::class, 'index']);
         Route::get('/shipments/failed-bookings',                              [\App\Http\Controllers\API\FailedBookingController::class, 'index']);
         Route::get('/shipments/finance/balance',                              [\App\Http\Controllers\API\CourierFinanceController::class, 'balance']);
         Route::get('/shipments/finance/remittances',                           [\App\Http\Controllers\API\CourierFinanceController::class, 'remittances']);
     });
 
-    Route::middleware('can:shipments.manage')->group(function () {
+    Route::middleware('permission:shipments.manage')->group(function () {
         Route::post('/shipments/bulk-book-steadfast',                         [\App\Http\Controllers\API\ShipmentAdminController::class, 'bulkBookSteadfast']);
         Route::post('/shipments/bulk-refresh-status',                         [\App\Http\Controllers\API\ShipmentAdminController::class, 'bulkRefreshStatus']);
         Route::post('/shipments/{shipment}/refresh',                          [\App\Http\Controllers\API\ShipmentAdminController::class, 'refreshSingleStatus']);
@@ -486,61 +372,41 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/shipments/finance/sync-remittances',                    [\App\Http\Controllers\API\CourierFinanceController::class, 'syncRemittances']);
     });
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // PHASE 7 — POS (Point of Sale)
-    // ═══════════════════════════════════════════════════════════════════════
-    Route::middleware('can:pos.sell')->group(function () {
-        Route::get('/pos/session',                    [PosController::class, 'currentSession']);
-        Route::get('/pos/variants/search',            [PosController::class, 'searchVariants']);
-        Route::post('/pos/checkout',                  [PosController::class, 'checkout']);
-    });
-    Route::middleware('can:pos.register.manage')->group(function () {
-        Route::post('/pos/session/open',              [PosController::class, 'openSession']);
-        Route::post('/pos/session/{session}/close',   [PosController::class, 'closeSession']);
-    });
-    Route::middleware('can:pos.returns.manage')->group(function () {
-        Route::post('/pos/returns',                   [PosController::class, 'processReturn']);
-    });
-
     // ─── Order Returns ──────────────────────────────────────────────────────────
     Route::post('/storefront/returns/request', [ReturnController::class, 'store']);
-    Route::middleware('can:orders.view')->group(function () {
+    Route::middleware('permission:orders.view')->group(function () {
         Route::get('/returns',                  [ReturnController::class, 'index']);
         Route::get('/returns/{return}',         [ReturnController::class, 'show']);
     });
-    Route::middleware('can:returns.approve|orders.refund|orders.manage')->group(function () {
+    Route::middleware('permission:returns.approve|orders.refund|orders.manage')->group(function () {
         Route::post('/returns',                  [ReturnController::class, 'store']);
         Route::post('/returns/{return}/approve', [ReturnController::class, 'approve']);
         Route::post('/returns/{return}/receive', [ReturnController::class, 'receive']);
     });
-    Route::middleware('can:returns.refund|orders.refund|orders.manage')->group(function () {
+    Route::middleware('permission:returns.refund|orders.refund|orders.manage')->group(function () {
         Route::post('/returns/{return}/refund',  [ReturnController::class, 'refund']);
     });
 
     // ═══════════════════════════════════════════════════════════════════════
     // PHASE 9 — Hardening & Polish
     // ═══════════════════════════════════════════════════════════════════════
-    Route::middleware('can:activity_log.view')->group(function () {
-        Route::get('/activity-logs', [ActivityLogController::class, 'index']);
-    });
-
-    Route::middleware('can:ecommerce.reviews.moderate')->group(function () {
+    Route::middleware('permission:ecommerce.reviews.moderate')->group(function () {
         Route::get('/reviews',                   [ReviewController::class, 'index']);
         Route::put('/reviews/{review}/status',   [ReviewController::class, 'updateStatus']);
     });
 
-    Route::middleware('can:customers.view')->group(function () {
+    Route::middleware('permission:customers.view')->group(function () {
         Route::get('/customers', [CustomerController::class, 'index']);
         Route::get('/customers/{customer}', [CustomerController::class, 'show']);
     });
-    Route::middleware('can:customers.manage')->group(function () {
+    Route::middleware('permission:customers.manage')->group(function () {
         Route::post('/customers', [CustomerController::class, 'store']);
         Route::put('/customers/{customer}', [CustomerController::class, 'update']);
         Route::patch('/customers/{customer}/toggle-block', [CustomerController::class, 'toggleBlock']);
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy']);
     });
 
-    Route::middleware('can:finance.expenses.manage')->group(function () {
+    Route::middleware('permission:finance.expenses.manage')->group(function () {
         Route::get('/finance/summary',                      [FinanceController::class, 'getSummary']);
         Route::get('/finance/daily-ledger',                 [FinanceController::class, 'getDailyLedger']);
         Route::get('/finance/expense-categories',           [FinanceController::class, 'getExpenseCategories']);
@@ -552,12 +418,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/finance/expenses/{expense}',           [FinanceController::class, 'updateExpense']);
         Route::delete('/finance/expenses/{expense}',        [FinanceController::class, 'destroyExpense']);
     });
-    Route::middleware('can:finance.supplier_payments.manage')->group(function () {
+    Route::middleware('permission:finance.supplier_payments.manage')->group(function () {
         Route::get('/finance/supplier-payments',   [FinanceController::class, 'getSupplierPayments']);
         Route::post('/finance/supplier-payments',  [FinanceController::class, 'storeSupplierPayment']);
     });
 
-    Route::middleware('can:reports.view')->group(function () {
+    Route::middleware('permission:reports.view')->group(function () {
         Route::get('/reports/sales',                 [ReportController::class, 'sales']);
         Route::get('/reports/expenses',              [ReportController::class, 'expenses']);
         Route::get('/reports/inventory-valuation',   [ReportController::class, 'inventoryValuation']);
@@ -574,7 +440,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ═══════════════════════════════════════════════════════════════════════
     // PHASE 5 — MARKETING, SEO & SETTINGS
     // ═══════════════════════════════════════════════════════════════════════
-    Route::middleware('can:settings.general.manage|settings.manage')->group(function () {
+    Route::middleware('permission:settings.general.manage|settings.manage')->group(function () {
         Route::get('/settings',              [SettingsController::class, 'index']);
         Route::post('/settings/upload-logo', [SettingsController::class, 'uploadLogo']);
         Route::post('/settings/upload-image', [SettingsController::class, 'uploadImage']);
@@ -588,7 +454,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/admin/pages/{id}',   [\App\Http\Controllers\API\PageController::class, 'destroy']);
     });
 
-    Route::middleware('can:ecommerce.coupons.manage')->group(function () {
+    Route::middleware('permission:ecommerce.coupons.manage|coupons.manage|ecommerce.manage')->group(function () {
         Route::get('/coupons',              [CouponController::class, 'index']);
         Route::post('/coupons',             [CouponController::class, 'store']);
         Route::put('/coupons/{coupon}',     [CouponController::class, 'update']);

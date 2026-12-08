@@ -13,6 +13,7 @@ import {
 } from "@/lib/hooks/useUsers";
 import { useRoles } from "@/lib/hooks/useRoles";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatDate, formatApiErrorMessage } from "@/lib/utils";
 import type { User } from "@/types";
 import {
@@ -391,12 +392,14 @@ function EditUserDialog({
 
 export default function UsersRolesPage() {
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState<number | null>(null);
   const { user: currentUser } = useAuth();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
 
-  const { data, isLoading } = useUsers({ search: search || undefined });
+  const { data, isLoading } = useUsers({ search: search || undefined, page });
   const toggleStatus = useToggleUserStatus();
   const deleteUser = useDeleteUser();
 
@@ -407,8 +410,15 @@ export default function UsersRolesPage() {
   };
 
   const handleDelete = async (u: User) => {
-    if (!confirm(`Delete ${u.name}? This cannot be undone.`)) return;
+    const ok = await confirmAction({
+      title: "Deactivate Staff User",
+      message: `Delete ${u.name}? All active sessions for this user will be revoked.`,
+      confirmText: "Delete User",
+      destructive: true,
+    });
+    if (!ok) return;
     await deleteUser.mutateAsync(u.id);
+    toast.success(`${u.name} has been removed.`);
     setMenuOpen(null);
   };
 
@@ -625,8 +635,26 @@ export default function UsersRolesPage() {
         {data?.meta && data.meta.last_page > 1 && (
           <div className="flex items-center justify-between px-5 py-3.5 border-t border-border">
             <p className="text-xs text-muted-foreground">
-              Showing {data.data.length} of {data.meta.total} users
+              Page {data.meta.current_page || page} of {data.meta.last_page} ({data.meta.total} users)
             </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent disabled:opacity-40 cursor-pointer"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= data.meta.last_page}
+                onClick={() => setPage((p) => Math.min(data.meta.last_page, p + 1))}
+                className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent disabled:opacity-40 cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
       </div>

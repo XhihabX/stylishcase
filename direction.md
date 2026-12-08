@@ -1,6 +1,6 @@
 # Stylish Case BD — Deployment Direction & Multi-Device Handoff
 
-*Last Updated: 2026-12-03*  
+*Last Updated: 2026-12-07*  
 *Purpose: Resume deployment, DNS/SSL launch, or future development from any device without losing context.*  
 *Security Note: This repository is public. All real passwords, `.env` secrets, API keys, and tokens are intentionally omitted — manage them only inside `/home/stylishc/stylishcase/.env` and cPanel.*
 
@@ -10,17 +10,18 @@
 
 | Item | Current Value / Status |
 | :--- | :--- |
-| **Brand / Project** | Stylish Case BD (UICS — Mobile Accessories E-commerce, POS & Operations) |
+| **Brand / Project** | Stylish Case BD (Mobile Accessories E-commerce & Operations — Organic Luxury Redesign) |
 | **Repository** | `https://github.com/XhihabX/stylishcase.git` (`main` branch) |
 | **Live Domain** | `https://stylishcasebd.com` (Registrar: **Hostinger**) |
 | **Hosting Provider** | cPanel Shared Hosting on **MirHostBD** |
 | **Server Public IP** | `43.246.200.234` |
 | **cPanel User / Home** | `stylishc` (`/home/stylishc`) |
-| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`) |
-| **Frontend Directory** | `/home/stylishc/public_html` (Next.js 15 static export + `/api` & `/storage` PHP bridges) |
-| **Database** | MySQL (`stylishc_store` — credentials stored securely in `~/stylishcase/.env`) |
-| **App Deployment Status** | **100% Deployed & Verified Locally on Server** (`200 OK` JSON on `/api/v1/health` & `/api/v1/storefront/config`) |
-| **Current Launch Blocker** | **DNS `SERVFAIL` on MirHostBD nameservers** blocking public resolution & cPanel AutoSSL DCV (see Section 3) |
+| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`, 16/16 PHPUnit Feature Tests passing) |
+| **Frontend Directory** | `/home/stylishc/public_html` (Next.js 15 static export — 57 routes + `/api` & `/storage` PHP bridges) |
+| **Database** | MySQL (`stylishc_store` — upgraded 70-table schema with 72 `DECIMAL` columns & 24 `UNIQUE`/index blocks) |
+| **Codebase Status** | **100% Launch-Complete** (POS cleanly removed, 100% Dynamic Homepage Builder, Guest Order Tracking, Customer Forgot/Reset Password, Verified Reviews, Self-Service Returns, Scannable Code128B + QR Steadfast Labels, Zero Native Browser Popups) |
+| **Live Server Sync Needed** | Upload today's fresh `stylishcase_frontend_cpanel.zip` + `stylishcase_backend_cpanel.zip` and re-import upgraded `stylishcase_database.sql` (before adding real products) |
+| **External Blocker** | **DNS `SERVFAIL` on MirHostBD nameservers** blocking public resolution & cPanel AutoSSL DCV (see Section 3) |
 
 ---
 
@@ -39,11 +40,10 @@ Do **not** re-run these unless doing a full wipe/reinstall:
    - `php artisan storage:link`, `config:cache`, `route:cache`, and `view:cache` completed.
    - `php artisan stylishcase:production-check` passed all critical checks (`APP_DEBUG`, `APP_ENV`, `APP_KEY`, `APP_URL`, Database, File Cache, Storage). *(Optional `SENTRY_LARAVEL_DSN` warning can be ignored unless Sentry is added later.)*
 3. **Database (`stylishc_store`):**
-   - Full 70-table clean-catalog schema imported from `stylishcase_database.sql` (including Daily Expenses columns, 8 starter expense categories, Chart of Accounts, 49 permissions, Super Admin account, and Stylish Case BD CMS defaults).
-   - `php artisan migrate --force` confirmed `Nothing to migrate.`
+   - **Important before adding real products:** Drop old tables and re-import the upgraded `stylishcase_database.sql` (70 tables, 72 proper `DECIMAL(12,2)`/`DECIMAL(10,4)` columns, 24 `utf8mb4`-safe `UNIQUE` + performance index blocks, dynamic shipping defaults `৳70 / ৳130 / Free at ৳3,000`, Chart of Accounts, 49 permissions, Super Admin account, and Stylish Case BD CMS defaults).
+   - Run `php artisan migrate --force` to confirm `Nothing to migrate.`
 4. **Frontend (`/home/stylishc/public_html`):**
-   - Pre-built `stylishcase_frontend_cpanel.zip` (58 static Next.js routes, `.htaccess`, `api/index.php`, `storage/index.php`, `robots.txt`, `sitemap.xml`) extracted cleanly.
-   - `robots.txt` and `sitemap.xml` updated to `https://stylishcasebd.com`.
+   - Upload and extract the latest `stylishcase_frontend_cpanel.zip` (57 static Next.js routes including `/track-order`, `/forgot-password`, `/reset-password`, branded `/_not-found`, `.htaccess` with dynamic `/orders/[id]` rewrite, `api/index.php`, `storage/index.php`, `robots.txt`, and `sitemap.xml` pre-baked for `https://stylishcasebd.com`).
    - Temporary clone & installer (`~/stylishcase-repo`, `~/stylishcase/composer.phar`) cleaned up.
 5. **Live Server Verification Passed:**
    - Tested directly against server IP `43.246.200.234` with SNI (`curl -sk --resolve "stylishcasebd.com:443:43.246.200.234"`):
@@ -101,13 +101,13 @@ curl -s https://stylishcasebd.com/api/v1/storefront/config | head -c 300; echo "
      cd ~/stylishcase && php artisan config:cache
      ```
 3. **Configure Storefront Content in Admin Portal:**
-   - **Settings:** Store phone, email, WhatsApp number, address, announcement bar, logo.
-   - **E-Commerce / Banners:** Upload hero banners.
+   - **Settings → Store Info:** Store phone, email, WhatsApp number, address, announcement bar, logo, and dynamic shipping fees (`Inside Dhaka`, `Outside Dhaka`, `Free Shipping Threshold`).
+   - **Settings → Homepage & Banners:** Manage the 100% dynamic homepage sections (Hero banner, editorial promo grid, featured collections, lookbook, promo strips).
    - **Products & Categories:** Add mobile accessory categories (iPhone Case, Lens Protector, Samsung Case, Charger, Glass Protector, Accessories) and products with Phone Model + Color variants.
-4. **Optional Integrations (inside `/home/stylishc/stylishcase/.env`):**
-   - SMTP email (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`)
-   - Steadfast / Pathao / BD Courier API keys
-   - Facebook Pixel / CAPI (`FACEBOOK_PIXEL_ID`, `FACEBOOK_CAPI_TOKEN`)
+4. **Optional Integrations (inside `/home/stylishc/stylishcase/.env` or Admin Settings):**
+   - **SMTP Email** (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`) — required for Customer Forgot/Reset Password emails to deliver in production.
+   - **Steadfast / Pathao / BD Courier API keys** + Webhook bearer token (`STEADFAST_WEBHOOK_TOKEN`) for automated COD settlement sync.
+   - **Facebook Pixel / CAPI** (configured via Admin → Settings → Marketing Analytics; loaded dynamically by `<FacebookPixel />`).
    - After any `.env` edit, always run: `cd ~/stylishcase && php artisan config:cache`
 5. **Optional Scheduled Tasks Cron Job (cPanel → Cron Jobs, every minute `* * * * *`):**
    ```bash
@@ -144,8 +144,8 @@ curl -s https://stylishcasebd.com/api/v1/storefront/config | head -c 300; echo "
    cd ~/public_html
    unzip -o stylishcase_frontend_cpanel.zip
    rm -f stylishcase_frontend_cpanel.zip
-   sed -i 's|https://yourdomain.com|https://stylishcasebd.com|g' robots.txt sitemap.xml
    ```
+   *(No manual `sed` needed anymore — `frontend/.env.production` bakes `https://stylishcasebd.com` into `robots.txt` and `sitemap.xml` automatically during `npm run build`.)*
 
 ### Deploying Backend Updates to cPanel
 1. Push backend commits to GitHub (`origin/main`).

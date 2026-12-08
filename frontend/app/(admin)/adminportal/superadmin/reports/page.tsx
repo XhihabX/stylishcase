@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 const PAYMENT_METHODS = [
   { value: "", label: "All Payment Methods" },
@@ -31,6 +32,7 @@ const PAYMENT_METHODS = [
 ];
 
 export default function ReportsPage() {
+  const { toast } = useAdminFeedback();
   const todayStr = new Date().toISOString().split("T")[0];
   const monthStartStr = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0];
 
@@ -80,7 +82,7 @@ export default function ReportsPage() {
   const exportExpensesCsv = () => {
     const rows = expenseReport?.entries || [];
     if (!rows.length) {
-      alert("No expenses found in the selected date range.");
+      toast.info("No expenses found in the selected date range.");
       return;
     }
     const headers = ["Date", "Category", "Description", "Qty", "Unit Rate", "Total Amount", "Paid", "Due", "Method", "Vendor", "Ref", "Notes", "Recorded By"];
@@ -120,7 +122,7 @@ export default function ReportsPage() {
   const exportProfitCsv = () => {
     const rows = profitData?.items || [];
     if (!rows.length) {
-      alert("No profitability rows found in the selected date range.");
+      toast.info("No profitability rows found in the selected date range.");
       return;
     }
     const headers = ["Product", "SKU", "Model", "Color", "Units Sold", "Revenue", "COGS", "Gross Profit", "Margin %"];

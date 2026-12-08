@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useCoupons, useCreateCoupon, useUpdateCoupon, useDeleteCoupon } from "@/lib/hooks/useCoupons";
 import type { Coupon } from "@/lib/api/coupons";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import { Ticket, Plus, Edit2, Trash2, X, Loader2, Calendar } from "lucide-react";
 
@@ -130,6 +131,7 @@ export default function PromoCodesPage() {
   const { data: coupons, isLoading } = useCoupons();
   const deleteCoupon = useDeleteCoupon();
   const { hasPermission } = useAuth();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -209,7 +211,23 @@ export default function PromoCodesPage() {
                       {hasPermission("settings.manage") && (
                         <div className="flex items-center justify-end gap-2">
                           <button onClick={() => setEditing(coupon)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors"><Edit2 className="h-4 w-4" /></button>
-                          <button onClick={() => { if(confirm("Delete this promo code?")) deleteCoupon.mutate(coupon.id); }} className="p-1.5 text-muted-foreground hover:text-red-400 transition-colors"><Trash2 className="h-4 w-4" /></button>
+                          <button
+                            onClick={async () => {
+                              const ok = await confirmAction({
+                                title: "Delete Promo Code",
+                                message: `Delete promo code "${coupon.code}"?`,
+                                confirmText: "Delete",
+                                destructive: true,
+                              });
+                              if (ok) {
+                                deleteCoupon.mutate(coupon.id);
+                                toast.success(`Promo code "${coupon.code}" deleted.`);
+                              }
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-red-400 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       )}
                     </td>

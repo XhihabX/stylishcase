@@ -241,7 +241,7 @@ function BatchMatrixStockDialog({
           <div className="flex items-center gap-2">
             <Grid className="h-5 w-5 text-primary" />
             <h2 className="text-base font-bold text-foreground">
-              Batch Matrix Stock Entry (Size × Color Grid)
+              Batch Matrix Stock Entry (Model × Color Grid)
             </h2>
           </div>
           <button
@@ -445,12 +445,18 @@ export default function ProductStockPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {hasPermission("products.stock.adjust") && (
+          {hasPermission("products.stock.adjust") && (productsData?.data?.length ?? 0) > 0 && (
             <button
-              onClick={() => setIsMatrixOpen(true)}
-              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 flex items-center gap-2 shadow-lg shadow-primary/20"
+              onClick={() => {
+                const firstProd = productsData?.data?.[0] || null;
+                if (firstProd) {
+                  setSelectedProductForMatrix(firstProd);
+                  setIsMatrixOpen(true);
+                }
+              }}
+              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 flex items-center gap-2 shadow-lg shadow-primary/20 cursor-pointer"
             >
-              <Grid className="h-4 w-4" /> Batch Matrix Input (Size × Color)
+              <Grid className="h-4 w-4" /> Batch Matrix Input (Model × Color)
             </button>
           )}
           <div className="relative max-w-xs">

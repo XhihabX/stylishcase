@@ -36,62 +36,72 @@ export default function TermsPage() {
   }, [effectiveContent]);
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F8F7F4] py-10 lg:py-16 px-4 sm:px-6 lg:px-8 pb-28 md:pb-16">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-[0.2em] uppercase text-[#525252] mb-8">
-          <Link href="/" className="hover:text-[#111111] transition-colors">Home</Link>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-[#111111]">{page?.title || "Terms & Conditions"}</span>
+        <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#5A6B65] mb-7">
+          <Link href="/" className="hover:text-[#0E3A2F] transition-colors">
+            Home
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="text-[#0E3A2F]">{page?.title || "Terms & Conditions"}</span>
         </div>
 
-        <div className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6 sm:p-10 lg:p-12">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="h-10 w-10 rounded-2xl bg-[#111111] flex items-center justify-center">
-              <FileText className="h-5 w-5 text-[#F3F4F6]" />
+        <div className="bg-white rounded-3xl border border-[#EAE8E2] shadow-sm p-6 sm:p-10 lg:p-12">
+          <div className="flex items-center gap-3.5 mb-5">
+            <div className="h-11 w-11 rounded-2xl bg-[#E6F1ED] flex items-center justify-center shrink-0">
+              <FileText className="h-5 w-5 text-[#0E3A2F]" />
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#111111] tracking-tight uppercase font-serif-brand">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#12231E] tracking-tight">
               {page?.title || "Terms & Conditions"}
             </h1>
           </div>
 
-          <p className="text-xs font-bold text-[#525252] uppercase tracking-wider mb-8 border-b border-[#E5E7EB] pb-4">
+          <p className="text-xs font-bold text-[#5A6B65] uppercase tracking-wider mb-8 border-b border-[#EAE8E2] pb-4">
             Official Store Policy
           </p>
 
           {sanitizedHtml ? (
             <div
-              className="space-y-4 text-[#525252] leading-relaxed text-sm sm:text-base"
+              className="space-y-4 text-[#465952] leading-relaxed text-sm sm:text-base"
               dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
             />
           ) : (
-            <div className="space-y-6 text-[#525252] leading-relaxed text-sm sm:text-base">
+            <div className="space-y-5 text-[#465952] leading-relaxed text-sm sm:text-base">
               <p>
-                Welcome to <strong className="text-[#111111]">Stylish Case BD</strong>. By accessing our website and ordering our mobile accessories, you agree to comply with the following Terms &amp; Conditions.
+                Welcome to <strong className="text-[#12231E]">Stylish Case BD</strong>. By accessing our website and ordering our mobile accessories, you agree to comply with the following Terms &amp; Conditions.
               </p>
 
-              <div className="p-5 rounded-2xl bg-[#F8F8F8] border border-[#E5E7EB]">
-                <h2 className="text-base font-extrabold text-[#111111] uppercase tracking-wider mb-2">1. Orders &amp; Pricing</h2>
+              <div className="p-5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]">
+                <h2 className="text-base font-serif font-bold text-[#12231E] mb-2">
+                  1. Orders &amp; Pricing
+                </h2>
                 <p className="text-xs sm:text-sm">
                   All product prices are listed in BDT (Bangladeshi Taka). We reserve the right to update prices or correct listing errors without prior notice. Orders are confirmed via Cash on Delivery (COD).
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F8F8F8] border border-[#E5E7EB]">
-                <h2 className="text-base font-extrabold text-[#111111] uppercase tracking-wider mb-2">2. Shipping &amp; Delivery</h2>
+              <div className="p-5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]">
+                <h2 className="text-base font-serif font-bold text-[#12231E] mb-2">
+                  2. Shipping &amp; Delivery
+                </h2>
                 <p className="text-xs sm:text-sm">
                   Standard delivery inside Dhaka is ৳70 and outside Dhaka is ৳130. Estimated delivery times are 24–48 hours inside Dhaka and 48–72 hours nationwide via our courier partners.
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F8F8F8] border border-[#E5E7EB]">
-                <h2 className="text-base font-extrabold text-[#111111] uppercase tracking-wider mb-2">3. Returns &amp; Model Exchange Policy</h2>
+              <div className="p-5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]">
+                <h2 className="text-base font-serif font-bold text-[#12231E] mb-2">
+                  3. Returns &amp; Model Exchange Policy
+                </h2>
                 <p className="text-xs sm:text-sm">
                   We offer a 7-day return and exchange policy for unused mobile accessories in their original packaging. Please inspect your phone case, protector, or charger in front of the delivery rider. If you receive a damaged item or wrong phone model, contact our support team immediately for a replacement.
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F8F8F8] border border-[#E5E7EB]">
-                <h2 className="text-base font-extrabold text-[#111111] uppercase tracking-wider mb-2">4. Product Imagery &amp; Compatibility</h2>
+              <div className="p-5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]">
+                <h2 className="text-base font-serif font-bold text-[#12231E] mb-2">
+                  4. Product Imagery &amp; Compatibility
+                </h2>
                 <p className="text-xs sm:text-sm">
                   We strive to display accurate colors, finishes, and camera cutout details. Minor tone variations may occur depending on screen calibration. Always verify your exact smartphone model before placing an order.
                 </p>

@@ -1,65 +1,65 @@
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
  * ══════════════════════════════════════════════════════════════
- *  STYLISH CASE BD — Brand Design System
+ *  STYLISH CASE BD — Organic Luxury Design System
  * ══════════════════════════════════════════════════════════════
  *
- *  --brand-background   #FFFFFF  page canvas
- *  --brand-surface      #F8F8F8  cards, tiles, sections
- *  --brand-text         #111111  headings, body, nav links
- *  --brand-muted        #525252  subtitles, captions
- *  --brand-border       #E5E7EB  dividers, card outlines
- *  --brand-accent       #E66437  burnt-orange badges & active pills
+ *  --brand-background   #F8F7F4  warm alabaster page canvas
+ *  --brand-surface      #FFFFFF  crisp elevated white cards
+ *  --brand-stone        #F3F2EE  soft stone frames & inputs
+ *  --brand-text         #12231E  deep pine-charcoal headings & body
+ *  --brand-muted        #5A6B65  muted olive-slate secondary text
+ *  --brand-border       #E7E5DF  warm hairline borders
+ *  --brand-primary      #0E3A2F  deep forest pine primary anchor
+ *  --brand-accent       #D9534F  warm coral-red discounts & sale price
  */
 
 @layer base {
-  /* ── Storefront (Stylish Case BD light palette) ───────────── */
+  /* ── Storefront (Stylish Case BD organic luxury palette) ─── */
   :root {
-    --brand-background: #FFFFFF;
-    --brand-surface:    #F8F8F8;
-    --brand-text:       #111111;
-    --brand-muted:      #525252;
-    --brand-border:     #E5E7EB;
-    --brand-accent:     #E66437;
+    --brand-background: #F8F7F4;
+    --brand-surface:    #FFFFFF;
+    --brand-text:       #12231E;
+    --brand-muted:      #5A6B65;
+    --brand-border:     #E7E5DF;
+    --brand-accent:     #0E3A2F;
 
     /* Explicit variables required by storefront components */
-    --color-background: #FFFFFF;
-    --color-surface:    #F8F8F8;
-    --color-text-primary: #111111;
-    --color-text-secondary: #525252;
-    --color-border:     #E5E7EB;
-    --color-button-bg:  #1F5C35;
+    --color-background: #F8F7F4;
+    --color-surface:    #FFFFFF;
+    --color-text-primary: #12231E;
+    --color-text-secondary: #5A6B65;
+    --color-border:     #E7E5DF;
+    --color-button-bg:  #0E3A2F;
     --color-button-text: #FFFFFF;
-    --color-accent:     #E66437;
+    --color-accent:     #D9534F;
 
     /* Tailwind token mapping — storefront-first */
-    --background:         0 0% 100%;      /* #FFFFFF  */
-    --foreground:         0 0% 7%;        /* #111111  */
+    --background:         45 20% 96%;     /* #F8F7F4  */
+    --foreground:         162 32% 10%;    /* #12231E  */
 
-    --card:               0 0% 97%;       /* #F8F8F8  */
-    --card-foreground:    0 0% 7%;        /* #111111  */
+    --card:               0 0% 100%;      /* #FFFFFF  */
+    --card-foreground:    162 32% 10%;    /* #12231E  */
 
-    --border:             220 13% 91%;    /* #E5E7EB  */
-    --input:              220 13% 91%;    /* #E5E7EB  */
-    --ring:               15 78% 56%;     /* #E66437  */
+    --border:             45 14% 89%;     /* #E7E5DF  */
+    --input:              45 14% 89%;     /* #E7E5DF  */
+    --ring:               165 61% 14%;    /* #0E3A2F  */
 
-    --primary:            0 0% 7%;        /* #111111  */
+    --primary:            165 61% 14%;    /* #0E3A2F  */
     --primary-foreground: 0 0% 100%;      /* #FFFFFF  */
 
-    --secondary:          0 0% 97%;       /* #F8F8F8  */
-    --secondary-foreground: 0 0% 7%;      /* #111111  */
+    --secondary:          45 16% 94%;     /* #F3F2EE  */
+    --secondary-foreground: 162 32% 10%;  /* #12231E  */
 
-    --muted:              0 0% 97%;       /* #F8F8F8  */
-    --muted-foreground:   0 0% 32%;       /* #525252  */
+    --muted:              45 16% 94%;     /* #F3F2EE  */
+    --muted-foreground:   159 9% 39%;     /* #5A6B65  */
 
     /* accent token reserved for UI element hover/bg only */
-    --accent:             0 0% 96%;       /* #F5F5F5  */
-    --accent-foreground:  0 0% 7%;        /* #111111  */
+    --accent:             156 29% 93%;    /* #E6F1ED  */
+    --accent-foreground:  165 61% 14%;    /* #0E3A2F  */
 
     --destructive:        5 100% 67%;     /* keep red for errors */
     --destructive-foreground: 0 0% 100%;
@@ -135,7 +135,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Hind Siliguri', 'Inter', 'Kalpurush', 'SolaimanLipi', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Inter', 'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -359,16 +359,25 @@
     color: #090d16 !important;
   }
 
-  /* Razor-Sharp Light Mode Glass Cards, Panels & Container Overrides */
-  .admin-theme[data-theme="light"] .bg-black\/60,
-  .admin-theme[data-theme="light"] .bg-black\/40,
-  .admin-theme[data-theme="light"] .bg-black\/80,
-  .admin-theme[data-theme="light"] .bg-black\/70,
-  .admin-theme[data-theme="light"] .bg-black\/50,
-  .admin-theme[data-theme="light"] .bg-black\/30,
-  .admin-theme[data-theme="light"] .bg-black\/20,
-  .admin-theme[data-theme="light"] .bg-black\/10,
-  .admin-theme[data-theme="light"] .bg-black\/5,
+  /* Keep modal backdrops translucent dark in Light Mode instead of solid white */
+  .admin-theme[data-theme="light"] .fixed.inset-0[class*="bg-black/"],
+  .admin-theme[data-theme="light"] .modal-backdrop {
+    background-color: rgba(15, 23, 42, 0.55) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Razor-Sharp Light Mode Glass Cards, Panels & Container Overrides (excludes fixed modal backdrops) */
+  .admin-theme[data-theme="light"] .bg-black\/60:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/40:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/80:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/70:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/50:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/30:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/20:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/10:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-black\/5:not(.fixed):not(.modal-backdrop),
+  .admin-theme[data-theme="light"] .bg-neutral-900,
   .admin-theme[data-theme="light"] .bg-slate-900,
   .admin-theme[data-theme="light"] .bg-slate-950,
   .admin-theme[data-theme="light"] .bg-slate-900\/40,
@@ -386,6 +395,7 @@
   .admin-theme[data-theme="light"] .bg-slate-800\/50,
   .admin-theme[data-theme="light"] .bg-slate-800\/60,
   .admin-theme[data-theme="light"] .bg-slate-800\/80,
+  .admin-theme[data-theme="light"] .bg-[#121215],
   .admin-theme[data-theme="light"] .bg-[#1a1b26],
   .admin-theme[data-theme="light"] .bg-[#0f1015],
   .admin-theme[data-theme="light"] .bg-[#05050a],
@@ -397,6 +407,30 @@
     border-color: #cbd5e1 !important;
     box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.05), 0 1px 3px 0 rgba(0, 0, 0, 0.03) !important;
     color: #090d16 !important;
+  }
+
+  /* Readable high-contrast dark-theme pastel text remapping in Light Mode */
+  .admin-theme[data-theme="light"] .text-slate-300,
+  .admin-theme[data-theme="light"] .text-slate-400 {
+    color: #475569 !important;
+  }
+  .admin-theme[data-theme="light"] .text-emerald-300,
+  .admin-theme[data-theme="light"] .text-emerald-400 {
+    color: #047857 !important;
+  }
+  .admin-theme[data-theme="light"] .text-amber-300,
+  .admin-theme[data-theme="light"] .text-amber-400 {
+    color: #b45309 !important;
+  }
+  .admin-theme[data-theme="light"] .text-rose-300,
+  .admin-theme[data-theme="light"] .text-rose-400,
+  .admin-theme[data-theme="light"] .text-red-300,
+  .admin-theme[data-theme="light"] .text-red-400 {
+    color: #be123c !important;
+  }
+  .admin-theme[data-theme="light"] .text-blue-300,
+  .admin-theme[data-theme="light"] .text-blue-400 {
+    color: #1d4ed8 !important;
   }
 
   /* Section Tints & Callouts in Light Mode */
@@ -501,7 +535,7 @@
 
   /* Brand accent — sale/urgency ONLY */
   .badge-sale {
-    background: #FF6F59;
+    background: #D9534F;
     color: #FFFFFF;
   }
 
@@ -607,31 +641,41 @@
   }
 }
 
-/* ── STRICT 80MM THERMAL RECEIPT PRINT ISOLATION ── */
+/* ── CLEAN PRINT ISOLATION (Labels + Admin Reports) ── */
 @media print {
-  /* Hide all page content, background elements, sidebars, and navbars */
-  body * {
+  /* Hide admin chrome, sidebars, navbars, and explicitly non-printable buttons */
+  aside,
+  header,
+  nav,
+  .no-print,
+  [data-no-print="true"] {
+    display: none !important;
+  }
+
+  /* When a dedicated shipping label (#printable-area) is mounted, isolate ONLY that label */
+  body:has(#printable-area) * {
     visibility: hidden !important;
   }
-  
-  /* Make thermal receipt container and its children visible */
-  #thermal-receipt,
-  #thermal-receipt * {
+
+  #printable-area,
+  #printable-area * {
     visibility: visible !important;
   }
-  
-  /* Position thermal receipt at top left for 80mm roll printer */
-  #thermal-receipt {
+
+  #printable-area {
     position: fixed !important;
     left: 0 !important;
     top: 0 !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
     margin: 0 !important;
-    padding: 2mm !important;
-    background: white !important;
-    color: black !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
+  }
+
+  /* Ensure general reports & tables print crisply on white paper */
+  body:not(:has(#printable-area)) {
+    background: #ffffff !important;
+    color: #111827 !important;
   }
 }

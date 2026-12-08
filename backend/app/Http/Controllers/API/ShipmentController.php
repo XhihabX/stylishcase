@@ -41,10 +41,10 @@ class ShipmentController extends Controller
             return response()->json(['success' => false, 'message' => 'Unsupported courier provider.'], 400);
         }
 
-        $expectedSecret = env('STEADFAST_WEBHOOK_SECRET', env('STEADFAST_SECRET_KEY'));
+        $expectedSecret = config('services.steadfast.webhook_secret');
         
         if (empty($expectedSecret)) {
-            \Illuminate\Support\Facades\Log::critical("FATAL: Steadfast webhook secret is missing in .env!");
+            \Illuminate\Support\Facades\Log::critical("FATAL: Steadfast webhook secret is missing in config/services.php or .env!");
             abort(500, 'Server configuration error: Missing webhook secret.');
         }
 

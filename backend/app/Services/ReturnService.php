@@ -142,12 +142,14 @@ class ReturnService
             Expense::create([
                 'expense_category_id' => $category->id,
                 'location_id'         => $return->order->location_id ?? 1,
+                'title'               => "Customer Refund — Order #{$return->order->order_number}",
                 'amount'              => $refundAmount,
-                'expense_date'        => now()->toDateString(),
+                'paid_amount'         => $refundAmount,
+                'date'                => now()->toDateString(),
                 'payment_method'      => $refundMethod,
-                'reference_number'    => "REFUND-RET-{$return->id}",
+                'reference_no'        => "REFUND-RET-{$return->id}",
                 'notes'               => "Refund for Order #{$return->order->order_number} (Return #{$return->id})",
-                'created_by'          => $userId,
+                'recorded_by'         => $userId,
             ]);
 
             $return->update([

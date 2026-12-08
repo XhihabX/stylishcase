@@ -357,7 +357,7 @@ export default function NotificationsPage() {
                   onClick={() => setFilterType(tab.id)}
                   className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 ${
                     filterType === tab.id
-                      ? "bg-primary text-primary-foreground shadow-xs"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "bg-muted text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -566,7 +566,7 @@ export default function NotificationsPage() {
               <div className="p-3 text-xs flex items-center justify-between text-muted-foreground hover:bg-muted/20">
                 <div className="flex items-center gap-2">
                   <Package className="h-3.5 w-3.5 text-amber-500" />
-                  <span className="text-foreground">Apparel Stock Threshold Guard</span>
+                  <span className="text-foreground">Catalog Stock Threshold Guard</span>
                 </div>
                 <code>App\Models\ProductStock</code>
                 <span className="text-emerald-500 font-semibold">Online (200 OK)</span>
@@ -574,9 +574,9 @@ export default function NotificationsPage() {
               <div className="p-3 text-xs flex items-center justify-between text-muted-foreground hover:bg-muted/20">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-                  <span className="text-foreground">Factory Material Reorder Checker</span>
+                  <span className="text-foreground">Order Return Request Monitor</span>
                 </div>
-                <code>App\Models\Material</code>
+                <code>App\Models\OrderReturn</code>
                 <span className="text-emerald-500 font-semibold">Online (200 OK)</span>
               </div>
               <div className="p-3 text-xs flex items-center justify-between text-muted-foreground hover:bg-muted/20">

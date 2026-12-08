@@ -1,12 +1,110 @@
 import React from 'react';
+import QRCode from 'qrcode';
 import { formatCurrency } from "@/lib/utils";
+
+// ISO/IEC 15417 Code 128B encoding table (values 0..106)
+const CODE128_PATTERNS: string[] = [
+  "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+  "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+  "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+  "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+  "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+  "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+  "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+  "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+  "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+  "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+  "114131","311141","411131","211412","211214","211232","2331112"
+];
+
+function Code128BarcodeSvg({ value }: { value: string }) {
+  const clean = (value || "STYLISHCASE").replace(/[^\x20-\x7E]/g, "").slice(0, 32) || "STYLISHCASE";
+  const codes: number[] = [104]; // Start Code B
+  let checksum = 104;
+  for (let i = 0; i < clean.length; i++) {
+    const c = clean.charCodeAt(i) - 32;
+    codes.push(c);
+    checksum += c * (i + 1);
+  }
+  codes.push(checksum % 103);
+  codes.push(106); // Stop
+
+  const bars: Array<{ x: number; w: number }> = [];
+  let cursor = 10; // Quiet zone
+  for (const code of codes) {
+    const pattern = CODE128_PATTERNS[code] || CODE128_PATTERNS[0];
+    for (let i = 0; i < pattern.length; i++) {
+      const w = Number(pattern[i]);
+      if (i % 2 === 0) bars.push({ x: cursor, w });
+      cursor += w;
+    }
+  }
+  const totalWidth = cursor + 10;
+
+  return (
+    <svg
+      viewBox={`0 0 ${totalWidth} 36`}
+      width="100%"
+      height="32"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={`Barcode ${clean}`}
+      style={{ display: "block", background: "#fff" }}
+    >
+      {bars.map((b, i) => (
+        <rect key={i} x={b.x} y={0} width={b.w} height={36} fill="#000" />
+      ))}
+    </svg>
+  );
+}
+
+function ScannableQrSvg({ value }: { value: string }) {
+  const payload = value || "https://stylishcasebd.com";
+  let size = 21;
+  const cells: Array<{ x: number; y: number }> = [];
+  try {
+    const qr = QRCode.create(payload, { errorCorrectionLevel: "M" });
+    size = qr.modules.size;
+    const data = qr.modules.data;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (data[r * size + c]) {
+          cells.push({ x: c, y: r });
+        }
+      }
+    }
+  } catch {
+    // Fallback minimal frame if QR payload invalid
+    size = 21;
+  }
+
+  return (
+    <svg
+      viewBox={`-2 -2 ${size + 4} ${size + 4}`}
+      width="54"
+      height="54"
+      role="img"
+      aria-label={`QR Code ${payload}`}
+      style={{ display: "block", background: "#fff" }}
+    >
+      <rect x={-2} y={-2} width={size + 4} height={size + 4} fill="#fff" />
+      {cells.map((p, idx) => (
+        <rect key={idx} x={p.x} y={p.y} width={1} height={1} fill="#000" />
+      ))}
+    </svg>
+  );
+}
 
 export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: any }) => {
   if (!printableLabelOrder) return null;
 
   const trackingCode = (printableLabelOrder.shipment as any)?.tracking_code || (printableLabelOrder.shipment as any)?.tracking_number || printableLabelOrder.order_number;
   const sfId = (printableLabelOrder.shipment as any)?.consignment_id || trackingCode;
-  const address = (printableLabelOrder.shipping_address as any)?.address_line1 || (printableLabelOrder.shipping_address as any)?.address || "Dhaka, Bangladesh";
+  const address =
+    (printableLabelOrder.shipping_address as any)?.line ||
+    (printableLabelOrder.shipping_address as any)?.address_line1 ||
+    (printableLabelOrder.shipping_address as any)?.address ||
+    "Dhaka, Bangladesh";
   const name = printableLabelOrder.customer?.name || printableLabelOrder.guest_name || "Valued Customer";
   const phone = printableLabelOrder.customer?.phone || printableLabelOrder.guest_phone || (printableLabelOrder.shipping_address as any)?.phone || "N/A";
   
@@ -231,13 +329,13 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
         </div>
 
         <div className="lbl-barcode">
-            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWAAAAAeAQMAAAAo8FYKAAAABlBMVEX///8AAABVwtN+AAAAAXRSTlMAQObYZgAAAAlwSFlzAAAOxAAADsQBlSsOGwAAADVJREFUOI1jOHD+/Jk/f3jOnOE/f+b8ASATzD7zB8QGYZA4iA9SxzCqeFTxqOJRxaOKURUDAApGxTgddZJCAAAAAElFTkSuQmCC" alt="" />
+            <Code128BarcodeSvg value={String(trackingCode)} />
             <div className="lbl-barcode-id">{trackingCode}</div>
         </div>
 
         <div className="lbl-mid">
             <div className="lbl-qr">
-                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD8AAAA/AQMAAABtkYKcAAAABlBMVEX///8AAABVwtN+AAAAAXRSTlMAQObYZgAAAAlwSFlzAAAOxAAADsQBlSsOGwAAAKRJREFUKJF10LERwyAMBVD5XLgjC3DHGnSsRBZwyAJ4JbqswZ0WIB0FhyJfXIGso3hqPpKAqDblqMOMDFYrC0oAdovRUpSR/S0oyOBkgOuLATwPxmuwAVwmwL8GULH4Tpw8I3tY42ZkODyI2xnmSPmR9C5AK9eeiYIArrZ8TBfAW+ilZhBw3vlVtRLAF1uLvcO5YJFB34RBACe3nZ8AnifvG/gZP1PNC8dKxFk0AAAAAElFTkSuQmCC" alt="" />
+                <ScannableQrSvg value={`https://steadfast.com.bd/t/${trackingCode}`} />
             </div>
             <div className="lbl-meta">
                 <div className="lbl-meta-row">

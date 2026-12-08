@@ -53,11 +53,21 @@ class SettingsController extends Controller
         }
     }
 
+    private const ALLOWED_UPLOAD_FOLDERS = [
+        'settings',
+        'banners',
+        'homepage',
+        'logos',
+        'branding',
+        'products',
+        'general',
+    ];
+
     public function uploadLogo(Request $request): JsonResponse
     {
         try {
             $request->validate([
-                'logo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:5120'],
+                'logo' => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,svg', 'max:5120'],
             ]);
 
             $path = $this->storeFileSafely($request->file('logo'), 'settings', 'public');
@@ -83,11 +93,12 @@ class SettingsController extends Controller
     {
         try {
             $request->validate([
-                'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:10240'],
-                'folder' => ['nullable', 'string'],
+                'image'  => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,svg', 'max:10240'],
+                'folder' => ['nullable', 'string', 'max:50'],
             ]);
 
-            $folder = $request->input('folder', 'settings');
+            $requestedFolder = trim((string) $request->input('folder', 'settings'), "/\\ \t\n\r");
+            $folder = in_array($requestedFolder, self::ALLOWED_UPLOAD_FOLDERS, true) ? $requestedFolder : 'settings';
             $path = $this->storeFileSafely($request->file('image'), $folder, 'public');
 
             return response()->json([
@@ -124,8 +135,11 @@ class SettingsController extends Controller
 
     private function storeFileSafely($file, string $folder = 'settings', string $disk = 'public'): string
     {
-        $extension = $file->getClientOriginalExtension() ?: 'jpg';
-        $filename = \Illuminate\Support\Str::random(40) . '.' . strtolower($extension);
+        $folder = in_array($folder, self::ALLOWED_UPLOAD_FOLDERS, true) ? $folder : 'settings';
+        $allowedExt = ['jpeg', 'jpg', 'png', 'gif', 'webp', 'svg'];
+        $rawExt = strtolower((string) ($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg'));
+        $extension = in_array($rawExt, $allowedExt, true) ? $rawExt : 'jpg';
+        $filename = \Illuminate\Support\Str::random(40) . '.' . $extension;
         $relativePath = $folder . '/' . $filename;
 
         $targetDir = storage_path('app/public/' . $folder);
@@ -133,18 +147,27 @@ class SettingsController extends Controller
             @mkdir($targetDir, 0755, true);
         }
 
-        // 1. Primary: Use Laravel's native UploadedFile move method
-        try {
-            $file->move($targetDir, $filename);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("File move fallback triggered for {$relativePath}: " . $e->getMessage());
-            $srcPath = $file->getRealPath();
-            if ($srcPath && file_exists($srcPath)) {
-                @file_put_contents($targetDir . '/' . $filename, file_get_contents($srcPath));
+        $fullPath = $targetDir . '/' . $filename;
+
+        // Sanitize SVG uploads against embedded scripts / event handlers
+        if ($extension === 'svg') {
+            $svgRaw = file_get_contents($file->getRealPath());
+            $svgClean = preg_replace('/<script\b[^>]*>(.*?)<\/script>/is', '', (string) $svgRaw);
+            $svgClean = preg_replace('/\bon[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', (string) $svgClean);
+            $svgClean = preg_replace('/javascript\s*:/i', '', (string) $svgClean);
+            file_put_contents($fullPath, $svgClean);
+        } else {
+            // 1. Primary: Use Laravel's native UploadedFile move method
+            try {
+                $file->move($targetDir, $filename);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("File move fallback triggered for {$relativePath}: " . $e->getMessage());
+                $srcPath = $file->getRealPath();
+                if ($srcPath && file_exists($srcPath)) {
+                    @file_put_contents($fullPath, file_get_contents($srcPath));
+                }
             }
         }
-
-        $fullPath = $targetDir . '/' . $filename;
 
         // 2. Mirror file to public_html/storage and public/storage if directories exist
         $mirrorDirs = [

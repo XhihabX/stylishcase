@@ -50,17 +50,13 @@ class ReportController extends Controller
 
     public function inventoryValuation(): JsonResponse
     {
-        // Simple valuation: total stock * price (ideally cost price, but we use price if cost isn't strictly maintained)
-        // We'll use base_price from product, unless variant has price.
-        // For accurate valuation, you'd typically track moving average cost, but this is a simplified version.
-
-        $variants = ProductVariant::with(['product', 'stockBalances'])->get();
+        $variants = ProductVariant::with(['product', 'stocks'])->get();
         
         $totalStockValue = 0;
         $totalItems = 0;
 
         foreach ($variants as $variant) {
-            $qty = $variant->stockBalances->sum('quantity');
+            $qty = $variant->stocks->sum('quantity');
             $price = $variant->price ?? ($variant->product->base_price ?? 0);
             
             if ($qty > 0) {
@@ -72,13 +68,13 @@ class ReportController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'total_value' => $totalStockValue,
+                'total_value' => round($totalStockValue, 2),
                 'total_items' => $totalItems,
             ]
         ]);
     }
 
-    public function productionCost(Request $request): JsonResponse
+    public function productionCost(Request $request)
     {
         $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->query('end_date', now()->toDateString());
@@ -109,7 +105,7 @@ class ReportController extends Controller
         return response()->json(['success' => true, 'data' => $data]);
     }
 
-    public function wastage(Request $request): JsonResponse
+    public function wastage(Request $request)
     {
         $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->query('end_date', now()->toDateString());
@@ -135,7 +131,7 @@ class ReportController extends Controller
         return response()->json(['success' => true, 'data' => $wastage]);
     }
 
-    public function payroll(Request $request): JsonResponse
+    public function payroll(Request $request)
     {
         $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->query('end_date', now()->toDateString());
@@ -162,7 +158,7 @@ class ReportController extends Controller
         return response()->json(['success' => true, 'data' => $payroll]);
     }
 
-    public function profitability(Request $request): JsonResponse
+    public function profitability(Request $request)
     {
         $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->query('end_date', now()->toDateString());

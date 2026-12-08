@@ -1,33 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useStorefrontProducts, useStorefrontCategories } from "@/lib/hooks/useStorefront";
 import { useState, useEffect, Suspense } from "react";
-import { Search, Loader2, ChevronRight, SlidersHorizontal, Smartphone } from "lucide-react";
+import { Search, Loader2, ChevronRight, SlidersHorizontal, Smartphone, X, ArrowUpDown } from "lucide-react";
 import ProductCard from "@/components/storefront/ProductCard";
+
+const SORT_OPTIONS = [
+  { value: "", label: "Featured" },
+  { value: "newest", label: "New Arrivals" },
+  { value: "deals", label: "Best Deals" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+];
 
 function ProductsPageContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const urlCategory = searchParams.get("category");
   const urlCategoryId = searchParams.get("category_id");
   const urlSearch = searchParams.get("search");
+  const urlSort = searchParams.get("sort");
 
   const [search, setSearch] = useState(urlSearch || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(urlSearch || "");
+  const [sort, setSort] = useState(urlSort || "");
+  const [page, setPage] = useState(1);
   const [categoryId, setCategoryId] = useState<number | undefined>(
     urlCategoryId ? Number(urlCategoryId) : undefined
   );
   const [categoryName, setCategoryName] = useState<string>("All Cases & Accessories");
-  const [categoryDesc, setCategoryDesc] = useState<string>("Discover our complete range of premium smartphone cases, chargers, and mobile accessories.");
-  const [showSearch, setShowSearch] = useState(false);
+  const [categoryDesc, setCategoryDesc] = useState<string>(
+    "Discover our complete range of precision-fit smartphone cases, lens protectors, chargers, and mobile accessories."
+  );
+  const [showSearch, setShowSearch] = useState(Boolean(urlSearch));
 
   const { data: categories } = useStorefrontCategories();
 
   useEffect(() => {
-    if (urlSearch) {
-      setSearch(urlSearch);
-    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setSearch(urlSearch || "");
+    setDebouncedSearch(urlSearch || "");
+    if (urlSearch) setShowSearch(true);
   }, [urlSearch]);
+
+  useEffect(() => {
+    setSort(urlSort || "");
+    setPage(1);
+  }, [urlSort]);
 
   useEffect(() => {
     if (urlCategoryId) {
@@ -42,10 +70,18 @@ function ProductsPageContent() {
         return;
       }
     }
+
     if (urlCategory) {
       if (urlCategory === "new-arrivals") {
+        setCategoryId(undefined);
         setCategoryName("New Arrivals");
-        setCategoryDesc("The latest phone cases and high-tech accessories.");
+        setCategoryDesc("The latest phone cases, MagSafe covers, and mobile accessories.");
+        return;
+      } else if (urlCategory === "deals") {
+        setCategoryId(undefined);
+        setCategoryName("Best Deals");
+        setCategoryDesc("Top discounted smartphone cases and everyday mobile accessories.");
+        return;
       } else if (urlCategory === "iphone-case") {
         setCategoryName("iPhone Cases");
         setCategoryDesc("Precision-fit luxury cases, MagSafe covers, and camera protection for iPhone.");
@@ -62,17 +98,23 @@ function ProductsPageContent() {
         setCategoryName("Glass Protectors");
         setCategoryDesc("Edge-to-edge tempered glass and privacy screen guards.");
       } else {
-        setCategoryName(urlCategory.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()));
+        setCategoryName(urlCategory.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()));
         setCategoryDesc("Explore our certified mobile accessories collection.");
       }
 
       if (categories?.length) {
-        const norm = (s: string) => s.toLowerCase().replace(/[\s&]+/g, "-").replace(/-+/g, "-").replace(/s$/, "");
+        const norm = (s: string) =>
+          s.toLowerCase().replace(/[\s&]+/g, "-").replace(/-+/g, "-").replace(/s$/, "");
         const target = norm(urlCategory);
 
         for (const cat of categories) {
           const slug = cat.name.toLowerCase().replace(/[\s&]+/g, "-").replace(/-+/g, "-");
-          if (slug === urlCategory || norm(slug) === target || slug.startsWith(target) || target.startsWith(norm(slug))) {
+          if (
+            slug === urlCategory ||
+            norm(slug) === target ||
+            slug.startsWith(target) ||
+            target.startsWith(norm(slug))
+          ) {
             setCategoryId(cat.id);
             setCategoryName(cat.name);
             return;
@@ -80,7 +122,12 @@ function ProductsPageContent() {
           if (cat.children) {
             for (const child of cat.children) {
               const childSlug = child.name.toLowerCase().replace(/[\s&]+/g, "-").replace(/-+/g, "-");
-              if (childSlug === urlCategory || norm(childSlug) === target || childSlug.startsWith(target) || target.startsWith(norm(childSlug))) {
+              if (
+                childSlug === urlCategory ||
+                norm(childSlug) === target ||
+                childSlug.startsWith(target) ||
+                target.startsWith(norm(childSlug))
+              ) {
                 setCategoryId(child.id);
                 setCategoryName(child.name);
                 return;
@@ -89,78 +136,135 @@ function ProductsPageContent() {
           }
         }
       }
+    } else if (urlSort === "newest") {
+      setCategoryId(undefined);
+      setCategoryName("New Arrivals");
+      setCategoryDesc("Freshly added smartphone cases, camera shields, and mobile tech.");
+    } else if (urlSort === "deals" || urlSort === "price_asc") {
+      setCategoryId(undefined);
+      setCategoryName(urlSort === "deals" ? "Best Deals" : "Value Picks");
+      setCategoryDesc("Great everyday prices on protective mobile accessories across Bangladesh.");
     } else {
       setCategoryId(undefined);
       setCategoryName("All Cases & Accessories");
-      setCategoryDesc("Discover our complete range of premium smartphone cases, chargers, and mobile accessories.");
+      setCategoryDesc(
+        "Discover our complete range of precision-fit smartphone cases, lens protectors, chargers, and mobile accessories."
+      );
     }
-  }, [urlCategory, urlCategoryId, categories]);
+  }, [urlCategory, urlCategoryId, urlSort, categories]);
+
+  const effectiveSort =
+    sort || (urlCategory === "new-arrivals" ? "newest" : urlCategory === "deals" ? "deals" : "");
 
   const { data, isLoading } = useStorefrontProducts({
-    search: search || undefined,
+    search: debouncedSearch.trim() || undefined,
     category_id: categoryId,
-    category: urlCategory || undefined,
+    category: !categoryId && urlCategory && !["new-arrivals", "deals"].includes(urlCategory) ? urlCategory : undefined,
+    sort: effectiveSort || undefined,
+    page,
+    per_page: 24,
   });
+
   const products = data?.data || [];
+  const lastPage = data?.meta?.last_page || 1;
+
+  const updateUrlParams = (next: { category_id?: number; sort?: string; search?: string }) => {
+    const qp = new URLSearchParams();
+    if (next.category_id) qp.set("category_id", String(next.category_id));
+    if (next.sort) qp.set("sort", next.sort);
+    if (next.search?.trim()) qp.set("search", next.search.trim());
+    const qs = qp.toString();
+    router.replace(qs ? `/products?${qs}` : "/products", { scroll: false });
+  };
+
+  const handleClearAll = () => {
+    setCategoryId(undefined);
+    setSearch("");
+    setDebouncedSearch("");
+    setSort("");
+    setPage(1);
+    router.push("/products");
+  };
 
   return (
-    <div className="bg-white min-h-screen text-neutral-900">
-
-      {/* ── Hero Banner ── */}
-      <div className="w-full bg-black text-white relative overflow-hidden py-10 lg:py-14 border-b border-neutral-800">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col items-center text-center">
-          <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-neutral-400 uppercase mb-2">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <ChevronRight className="h-3 w-3 text-neutral-600" />
-            <span className="text-white">{categoryName}</span>
+    <div className="bg-[#F8F7F4] min-h-screen text-[#12231E] pb-24 md:pb-16">
+      {/* ── Warm Sand Editorial Collection Banner ── */}
+      <div className="w-full bg-gradient-to-r from-[#F1ECE1] via-[#E8E0D1] to-[#E4ECDC] border-b border-[#E4DDD0] py-8 sm:py-11">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#5A6B65] uppercase mb-2">
+            <Link href="/" className="hover:text-[#0E3A2F] transition-colors">
+              Home
+            </Link>
+            <ChevronRight className="h-3 w-3 text-[#7B8B85]" />
+            <span className="text-[#0E3A2F]">{categoryName}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white tracking-tight mb-2">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#12231E] tracking-tight mb-2">
             {categoryName}
           </h1>
-          <p className="text-neutral-400 max-w-xl text-xs sm:text-sm leading-relaxed">
+          <p className="text-[#465952] max-w-xl text-xs sm:text-sm leading-relaxed">
             {categoryDesc}
           </p>
         </div>
       </div>
 
-      {/* ── Filter Bar ── */}
-      <div className="sticky top-14 sm:top-16 z-30 bg-neutral-50 border-b border-neutral-200 shadow-xs">
+      {/* ── Sticky Filter & Sort Bar ── */}
+      <div className="sticky top-[88px] sm:top-[106px] lg:top-[154px] z-30 bg-white/95 backdrop-blur-md border-b border-[#E7E5DF] shadow-sm">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 sm:gap-3 py-2.5 overflow-x-auto [scrollbar-width:none]">
-
+          <div className="flex items-center gap-2 sm:gap-2.5 py-3 overflow-x-auto [scrollbar-width:none]">
             {/* Search toggle */}
             <button
-              onClick={() => setShowSearch(s => !s)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-bold uppercase tracking-wider text-neutral-900 shrink-0 hover:bg-neutral-100 transition-colors"
+              type="button"
+              onClick={() => setShowSearch((s) => !s)}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
+                showSearch || search
+                  ? "border-[#0E3A2F] bg-[#E6F1ED] text-[#0E3A2F]"
+                  : "border-[#E0DDD5] bg-[#F8F7F4] text-[#12231E] hover:border-[#0E3A2F]"
+              }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#0E3A2F]" />
               <span className="hidden sm:inline">Search</span>
             </button>
 
             {/* Search input */}
             {showSearch && (
               <div className="relative shrink-0">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#7B8B85]" />
                 <input
                   type="text"
-                  placeholder="Filter by phone model..."
+                  placeholder="Model, case, charger..."
                   value={search}
-                  autoFocus
-                  onChange={e => setSearch(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#e8590c]/20 w-44 sm:w-56 transition-all"
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-8 pr-7 py-1.5 rounded-full border border-[#E0DDD5] bg-white text-xs text-[#12231E] outline-none focus:border-[#0E3A2F] w-44 sm:w-56 transition-all"
                 />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B8B85] hover:text-[#12231E] cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             )}
 
-            <div className="h-4 w-px bg-neutral-300 shrink-0" />
+            <div className="h-4 w-px bg-[#E0DDD5] shrink-0" />
 
             {/* "All" pill */}
             <button
-              onClick={() => setCategoryId(undefined)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+              type="button"
+              onClick={() => {
+                setCategoryId(undefined);
+                setCategoryName("All Cases & Accessories");
+                setCategoryDesc("Discover our complete range of precision-fit smartphone cases, lens protectors, chargers, and mobile accessories.");
+                setPage(1);
+                updateUrlParams({ sort: effectiveSort || undefined, search: search || undefined });
+              }}
+              className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 !categoryId
-                  ? "bg-[#e8590c] text-white shadow-xs"
-                  : "bg-white border border-neutral-300 text-neutral-700 hover:border-neutral-900"
+                  ? "bg-[#0E3A2F] text-white shadow-sm"
+                  : "bg-[#F8F7F4] border border-[#E0DDD5] text-[#465952] hover:border-[#0E3A2F] hover:text-[#0E3A2F]"
               }`}
             >
               All
@@ -169,68 +273,190 @@ function ProductsPageContent() {
             {/* Category pills */}
             {categories?.map((cat: any) => (
               <button
+                type="button"
                 key={cat.id}
-                onClick={() => setCategoryId(cat.id)}
-                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+                onClick={() => {
+                  setCategoryId(cat.id);
+                  setCategoryName(cat.name);
+                  setCategoryDesc(`Explore our ${cat.name} collection at Stylish Case BD.`);
+                  setPage(1);
+                  updateUrlParams({ category_id: cat.id, sort: effectiveSort || undefined, search: search || undefined });
+                }}
+                className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                   categoryId === cat.id
-                    ? "bg-[#e8590c] text-white shadow-xs"
-                    : "bg-white border border-neutral-300 text-neutral-700 hover:border-neutral-900"
+                    ? "bg-[#0E3A2F] text-white shadow-sm"
+                    : "bg-[#F8F7F4] border border-[#E0DDD5] text-[#465952] hover:border-[#0E3A2F] hover:text-[#0E3A2F]"
                 }`}
               >
                 {cat.name}
               </button>
             ))}
 
-            {!isLoading && (
-              <span className="ml-auto shrink-0 text-xs font-semibold text-neutral-500 whitespace-nowrap">
-                {products.length} Products
-              </span>
-            )}
+            {/* Right Sort Dropdown & Count */}
+            <div className="ml-auto flex items-center gap-2.5 shrink-0 pl-2">
+              <div className="relative flex items-center">
+                <ArrowUpDown className="h-3.5 w-3.5 text-[#5A6B65] absolute left-3 pointer-events-none" />
+                <select
+                  aria-label="Sort products"
+                  value={effectiveSort}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSort(val);
+                    setPage(1);
+                    updateUrlParams({ category_id: categoryId, sort: val || undefined, search: search || undefined });
+                  }}
+                  className="pl-8 pr-7 py-1.5 rounded-full border border-[#E0DDD5] bg-[#F8F7F4] hover:border-[#0E3A2F] text-xs font-semibold text-[#12231E] outline-none cursor-pointer"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {!isLoading && (
+                <span className="hidden sm:inline text-xs font-semibold text-[#5A6B65] whitespace-nowrap">
+                  {products.length} {products.length === 1 ? "Product" : "Products"}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Product Grid (2-Column Mobile / 4-Column Desktop) ── */}
-      <section className="pt-6 pb-16 md:pt-8 md:pb-20">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+      {/* ── Active Search / Filter Indicator ── */}
+      {(search.trim() || categoryId || effectiveSort) && (
+        <div className="max-w-[1400px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {search.trim() && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E0DDD5] text-[#12231E] font-medium">
+                <span>
+                  Search: <strong className="text-[#0E3A2F]">&ldquo;{search.trim()}&rdquo;</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="text-[#5A6B65] hover:text-[#D9534F] cursor-pointer"
+                  aria-label="Remove search filter"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+            {effectiveSort && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E0DDD5] text-[#12231E] font-medium">
+                <span>
+                  Sort:{" "}
+                  <strong className="text-[#0E3A2F]">
+                    {SORT_OPTIONS.find((o) => o.value === effectiveSort)?.label || effectiveSort}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSort("")}
+                  className="text-[#5A6B65] hover:text-[#D9534F] cursor-pointer"
+                  aria-label="Remove sort"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="text-[#0E3A2F] hover:underline font-semibold ml-1 cursor-pointer"
+            >
+              Reset all
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Product Grid ── */}
+      <section className="pt-5 pb-16 md:pt-7 md:pb-20">
+        <div className="max-w-[1400px] mx-auto px-3.5 sm:px-6 lg:px-8">
           {isLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
               {[...Array(8)].map((_, i) => (
-                <div key={i} className="aspect-[3/4] animate-pulse bg-neutral-100 rounded-xl" />
+                <div key={i} className="aspect-[3/4] animate-pulse bg-[#EAE8E2] rounded-2xl" />
               ))}
             </div>
           ) : products.length === 0 ? (
-            <div className="text-center py-16 bg-neutral-50 rounded-xl border border-neutral-200">
-              <Smartphone className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-neutral-600">No mobile accessories found in this collection.</p>
+            <div className="text-center py-16 px-6 bg-white rounded-3xl border border-[#EAE8E2] space-y-2.5">
+              <div className="w-12 h-12 rounded-full bg-[#E6F1ED] text-[#0E3A2F] flex items-center justify-center mx-auto">
+                <Smartphone className="h-6 w-6" />
+              </div>
+              <p className="font-serif text-base sm:text-lg font-bold text-[#12231E]">
+                {search.trim()
+                  ? `No accessories matched "${search.trim()}"`
+                  : "No mobile accessories found in this collection."}
+              </p>
+              <p className="text-xs sm:text-sm text-[#5A6B65] max-w-md mx-auto">
+                Try searching another phone model or clear your active filters to browse all available accessories.
+              </p>
               <button
-                onClick={() => { setCategoryId(undefined); setSearch(""); }}
-                className="mt-3 text-xs font-bold text-[#e8590c] hover:underline"
+                type="button"
+                onClick={handleClearAll}
+                className="mt-3 px-6 py-2.5 rounded-full bg-[#0E3A2F] text-white text-xs font-semibold hover:bg-[#0A2B23] transition-colors cursor-pointer"
               >
                 Clear Filters
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-              {products.map((product: any) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                {products.map((product: any) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+
+              {lastPage > 1 && (
+                <div className="mt-10 flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => {
+                      setPage((p) => Math.max(1, p - 1));
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="px-4 py-2 rounded-full border border-[#E0DDD5] bg-white text-xs font-semibold text-[#12231E] hover:border-[#0E3A2F] disabled:opacity-40 cursor-pointer transition-colors"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-xs font-semibold text-[#5A6B65]">
+                    Page {page} of {lastPage}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= lastPage}
+                    onClick={() => {
+                      setPage((p) => Math.min(lastPage, p + 1));
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="px-4 py-2 rounded-full border border-[#E0DDD5] bg-white text-xs font-semibold text-[#12231E] hover:border-[#0E3A2F] disabled:opacity-40 cursor-pointer transition-colors"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
-
     </div>
   );
 }
 
 export default function ProductsPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-neutral-800" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#0E3A2F]" />
+        </div>
+      }
+    >
       <ProductsPageContent />
     </Suspense>
   );

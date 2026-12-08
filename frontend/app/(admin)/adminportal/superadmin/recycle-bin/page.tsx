@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRecycleBin, useRestoreItem, useForceDeleteItem } from "@/lib/hooks/useRecycleBin";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { format } from "date-fns";
 import { ArchiveRestore, Trash2, ShieldAlert, Loader2, RefreshCcw } from "lucide-react";
 
@@ -22,23 +23,37 @@ export default function RecycleBinPage() {
   const restoreItem = useRestoreItem();
   const forceDeleteItem = useForceDeleteItem();
   const { hasPermission } = useAuth();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
 
   const handleRestore = async (type: string, id: number) => {
-    if (confirm("Restore this item?")) {
+    const ok = await confirmAction({
+      title: "Restore Item",
+      message: "Restore this item from the Recycle Bin?",
+      confirmText: "Restore",
+    });
+    if (ok) {
       try {
         await restoreItem.mutateAsync({ type, id });
+        toast.success("Item restored.");
       } catch (err: any) {
-        alert(err.response?.data?.message || "Failed to restore");
+        toast.error(err.response?.data?.message || "Failed to restore");
       }
     }
   };
 
   const handleForceDelete = async (type: string, id: number) => {
-    if (confirm("PERMANENTLY delete this item? This cannot be undone.")) {
+    const ok = await confirmAction({
+      title: "Permanently Delete Item",
+      message: "PERMANENTLY delete this item? This cannot be undone.",
+      confirmText: "Delete Permanently",
+      destructive: true,
+    });
+    if (ok) {
       try {
         await forceDeleteItem.mutateAsync({ type, id });
+        toast.success("Item permanently deleted.");
       } catch (err: any) {
-        alert(err.response?.data?.message || "Failed to delete");
+        toast.error(err.response?.data?.message || "Failed to delete");
       }
     }
   };

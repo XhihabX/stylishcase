@@ -5,8 +5,9 @@ import { useRouter, usePathname } from "next/navigation";
 
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminNotificationBell from "@/components/admin/AdminNotificationBell";
+import { AdminFeedbackProvider } from "@/components/admin/AdminFeedbackProvider";
 import { useAuth } from "@/lib/hooks/useAuth";
-import { Menu, Sun, Moon, LayoutDashboard, ShoppingCart, Package, Store } from "lucide-react";
+import { Menu, Sun, Moon, LayoutDashboard, ShoppingCart, Package, Receipt, Search, Settings, Lock, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -39,11 +40,54 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 
 // ── Admin Shell ───────────────────────────────────────────────────────────────
 
+const QUICK_JUMP_ROUTES = [
+  { label: "Dashboard Overview", href: "/adminportal/superadmin/dashboard/", group: "Core" },
+  { label: "Orders Management", href: "/adminportal/superadmin/orders/", group: "Commerce" },
+  { label: "Products Catalog", href: "/adminportal/superadmin/products/", group: "Catalog" },
+  { label: "Add New Product", href: "/adminportal/superadmin/products/new/", group: "Catalog" },
+  { label: "Categories", href: "/adminportal/superadmin/products/categories/", group: "Catalog" },
+  { label: "Inventory Stock Ledger", href: "/adminportal/superadmin/products/stock/", group: "Catalog" },
+  { label: "Shipments & Steadfast", href: "/adminportal/superadmin/shipments/", group: "Fulfillment" },
+  { label: "Daily Expenses & Ledger", href: "/adminportal/superadmin/expenses/", group: "Finance" },
+  { label: "Finance & P&L", href: "/adminportal/superadmin/finance/", group: "Finance" },
+  { label: "Executive Reports", href: "/adminportal/superadmin/reports/", group: "Finance" },
+  { label: "Customers Directory", href: "/adminportal/superadmin/customers/", group: "Commerce" },
+  { label: "Online Store & Tracking", href: "/adminportal/superadmin/ecommerce/", group: "Storefront" },
+  { label: "Homepage Sections Builder", href: "/adminportal/superadmin/settings/?tab=homepage", group: "Storefront" },
+  { label: "System Settings & Shipping", href: "/adminportal/superadmin/settings/", group: "System" },
+  { label: "Users & Roles (RBAC)", href: "/adminportal/superadmin/users-roles/", group: "System" },
+];
+
 function AdminShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState("");
+  const [profileOpen, setProfileOpen] = useState(false);
   const pathname = usePathname();
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, logout } = useAuth();
+
+  // Keyboard shortcut Cmd/Ctrl + K for quick jump
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const filteredQuickRoutes = QUICK_JUMP_ROUTES.filter(
+    (r) =>
+      r.label.toLowerCase().includes(quickQuery.trim().toLowerCase()) ||
+      r.group.toLowerCase().includes(quickQuery.trim().toLowerCase())
+  );
 
   // Load saved theme preference from localStorage on mount
   useEffect(() => {
@@ -101,25 +145,24 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             <Menu className="h-5 w-5" />
           </button>
 
-          {/* Search Placeholder */}
+          {/* Quick Jump Search (⌘K) */}
           <div className="hidden lg:flex flex-1 items-center max-w-md">
-            <div className="relative w-full group">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickQuery("");
+                setSearchOpen(true);
+              }}
+              className="relative w-full group flex items-center justify-between rounded-full border border-foreground/10 bg-foreground/5 hover:bg-foreground/10 pl-9 pr-3 py-1.5 text-sm text-foreground/50 transition-all cursor-pointer text-left"
+            >
               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                <svg className="h-4 w-4 text-foreground/40 group-focus-within:text-foreground transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+                <Search className="h-4 w-4 text-foreground/40 group-hover:text-foreground transition-colors" />
               </div>
-              <input 
-                type="text" 
-                placeholder="Search anything..." 
-                className="w-full rounded-full border border-foreground/10 bg-foreground/5 pl-9 pr-12 py-1.5 text-sm text-foreground outline-none focus:bg-foreground/10 focus:ring-1 focus:ring-primary/40 transition-all placeholder:text-foreground/40"
-              />
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded bg-foreground/5 px-1.5 text-[10px] font-medium text-foreground/40 opacity-100">
-                  <span className="text-xs">⌘</span>K
-                </kbd>
-              </div>
-            </div>
+              <span>Jump to orders, products, settings...</span>
+              <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded bg-foreground/5 px-1.5 text-[10px] font-medium text-foreground/50">
+                <span className="text-xs">⌘</span>K
+              </kbd>
+            </button>
           </div>
 
           <div className="flex-1 lg:hidden" />
@@ -129,7 +172,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={toggleTheme}
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-foreground/15 bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold transition-all active:scale-95 shadow-xs cursor-pointer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-foreground/15 bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold transition-all active:scale-95 shadow-sm cursor-pointer"
             >
               {theme === "dark" ? (
                 <>
@@ -149,17 +192,114 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
             <div className="h-4 w-[1px] bg-foreground/10 hidden sm:block"></div>
 
-            {/* User Profile Minimal */}
-            <button className="flex items-center gap-2.5 rounded-full p-1 pl-3 hover:bg-foreground/5 transition-colors border border-transparent hover:border-foreground/10">
-              <span className="hidden sm:block text-xs font-medium text-foreground/70">
-                {user?.name}
-              </span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 text-[11px] font-bold text-white shadow-sm border border-white/20">
-                {user?.name?.charAt(0).toUpperCase() || "A"}
-              </div>
-            </button>
+            {/* User Profile Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileOpen((p) => !p)}
+                className="flex items-center gap-2.5 rounded-full p-1 pl-3 hover:bg-foreground/5 transition-colors border border-transparent hover:border-foreground/10 cursor-pointer"
+              >
+                <span className="hidden sm:block text-xs font-medium text-foreground/70">
+                  {user?.name}
+                </span>
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 text-[11px] font-bold text-white shadow-sm border border-white/20">
+                  {user?.name?.charAt(0).toUpperCase() || "A"}
+                </div>
+              </button>
+
+              {profileOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-card border border-border shadow-2xl py-2 z-50">
+                    <div className="px-4 py-2 border-b border-border">
+                      <p className="text-xs font-bold text-foreground truncate">{user?.name}</p>
+                      <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
+                    </div>
+                    <Link
+                      href="/adminportal/superadmin/settings/?tab=auth"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors"
+                    >
+                      <Lock className="h-3.5 w-3.5 text-muted-foreground" /> Change Password
+                    </Link>
+                    <Link
+                      href="/adminportal/superadmin/settings/"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-muted-foreground" /> System Settings
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setProfileOpen(false);
+                        await logout();
+                        router.push("/adminportal/superadmin/login");
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer text-left"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Sign Out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
+
+        {/* Quick Jump Command Palette Modal */}
+        {searchOpen && (
+          <div
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center pt-20 px-4 modal-backdrop"
+            onClick={() => setSearchOpen(false)}
+          >
+            <div
+              className="w-full max-w-lg rounded-2xl bg-card border border-border shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
+                <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={quickQuery}
+                  onChange={(e) => setQuickQuery(e.target.value)}
+                  placeholder="Jump to any admin section..."
+                  className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-border/40">
+                {filteredQuickRoutes.length === 0 ? (
+                  <p className="px-4 py-6 text-center text-xs text-muted-foreground">No matching sections.</p>
+                ) : (
+                  filteredQuickRoutes.map((item) => (
+                    <button
+                      key={item.href}
+                      type="button"
+                      onClick={() => {
+                        setSearchOpen(false);
+                        router.push(item.href);
+                      }}
+                      className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-accent transition-colors cursor-pointer"
+                    >
+                      <span className="text-xs font-semibold text-foreground">{item.label}</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                        {item.group}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto pb-20 lg:pb-0">
@@ -211,16 +351,16 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <Link
-            href="/adminportal/superadmin/pos"
+            href="/adminportal/superadmin/expenses"
             className={cn(
               "flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all",
-              pathname.includes("/pos")
+              pathname.includes("/expenses")
                 ? "text-primary font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Store className="h-4.5 w-4.5" />
-            <span className="text-[10px] mt-0.5">POS</span>
+            <Receipt className="h-4.5 w-4.5" />
+            <span className="text-[10px] mt-0.5">Expenses</span>
           </Link>
 
           <button
@@ -246,7 +386,9 @@ export default function AdminLayout({
 }) {
   return (
     <AuthGuard>
-      <AdminShell>{children}</AdminShell>
+      <AdminFeedbackProvider>
+        <AdminShell>{children}</AdminShell>
+      </AdminFeedbackProvider>
     </AuthGuard>
   );
 }

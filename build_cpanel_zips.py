@@ -53,6 +53,7 @@ if os.path.exists(backend_dir):
         ".env.production",
         ".env.backup",
         "composer-setup.php",
+        "composer.phar",
         "phpunit.xml",
     }
     allowed_public_php = {"index.php"}
@@ -75,8 +76,10 @@ if os.path.exists(backend_dir):
                     print(f"  [SECURITY SKIP] Blocked stray public PHP script: {norm_rel}")
                     continue
 
-                # Skip logs and ephemeral framework cache/sessions/views
+                # Skip logs, local test uploads, and ephemeral framework cache/sessions/views
                 if norm_rel.startswith("storage/logs/") and file.endswith(".log"):
+                    continue
+                if norm_rel.startswith("storage/app/public/") and file != ".gitignore":
                     continue
                 if norm_rel.startswith("storage/framework/cache/") and file != ".gitignore":
                     continue

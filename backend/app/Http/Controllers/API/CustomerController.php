@@ -126,4 +126,30 @@ class CustomerController extends Controller
             'data'    => $customer,
         ]);
     }
+
+    public function destroy(Customer $customer): JsonResponse
+    {
+        $hasActiveOrders = $customer->orders()
+            ->whereIn('status', ['pending', 'confirmed', 'processing', 'packed', 'shipped'])
+            ->exists();
+
+        if ($hasActiveOrders) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot delete a customer with active in-progress orders. Block the customer or complete/cancel orders first.',
+            ], 422);
+        }
+
+        $customer->delete();
+
+        activity('customers')
+            ->causedBy(auth()->user())
+            ->performedOn($customer)
+            ->log("Customer #{$customer->id} ({$customer->name}) deleted");
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Customer deleted successfully.',
+        ]);
+    }
 }

@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useUpdateOrder } from "@/lib/hooks/useOrders";
+import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import { X, Save, Trash2, Plus, AlertCircle, Loader2, MapPin, Package, User } from "lucide-react";
 
@@ -13,6 +15,10 @@ interface EditOrderModalProps {
 
 export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) {
   const updateOrder = useUpdateOrder();
+  const { toast } = useAdminFeedback();
+  const { data: sfConfig } = useStorefrontConfig();
+  const defaultInsideFee = Number(sfConfig?.shipping?.inside_dhaka_fee ?? 70);
+  const defaultOutsideFee = Number(sfConfig?.shipping?.outside_dhaka_fee ?? 130);
 
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -20,7 +26,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
   const [addressLine, setAddressLine] = useState("");
   const [city, setCity] = useState("");
   const [zone, setZone] = useState<"inside_dhaka" | "outside_dhaka">("inside_dhaka");
-  const [shippingFee, setShippingFee] = useState<number>(60);
+  const [shippingFee, setShippingFee] = useState<number>(defaultInsideFee);
   const [discountTotal, setDiscountTotal] = useState<number>(0);
   const [notes, setNotes] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
@@ -36,7 +42,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
       
       const currentZone = order.shipping_address?.zone || "inside_dhaka";
       setZone(currentZone);
-      setShippingFee(order.shipping_fee ?? (currentZone === "outside_dhaka" ? 120 : 60));
+      setShippingFee(order.shipping_fee ?? (currentZone === "outside_dhaka" ? defaultOutsideFee : defaultInsideFee));
       setDiscountTotal(order.discount_total ?? 0);
       setNotes(order.notes || "");
       setAdminNotes(order.admin_notes || "");
@@ -58,8 +64,8 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
 
   const handleZoneChange = (newZone: "inside_dhaka" | "outside_dhaka") => {
     setZone(newZone);
-    // Auto-update shipping fee when zone changes
-    setShippingFee(newZone === "outside_dhaka" ? 120 : 60);
+    // Auto-update shipping fee from Admin Settings when zone changes
+    setShippingFee(newZone === "outside_dhaka" ? defaultOutsideFee : defaultInsideFee);
   };
 
   const handleItemQtyChange = (index: number, newQty: number) => {
@@ -78,7 +84,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
 
   const handleRemoveItem = (index: number) => {
     if (items.length <= 1) {
-      alert("Order must contain at least 1 item. Cancel the order instead of removing all items.");
+      toast.error("Order must contain at least 1 item. Cancel the order instead of removing all items.");
       return;
     }
     setItems(items.filter((_, i) => i !== index));
@@ -113,20 +119,21 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
       };
 
       await updateOrder.mutateAsync({ id: order.id, payload });
+      toast.success("Order details updated.");
       onClose();
     } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to update order details.");
+      toast.error(err.response?.data?.message || "Failed to update order details.");
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="bg-[#121215] border border-white/10 text-white rounded-3xl shadow-2xl w-full max-w-3xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 overflow-y-auto modal-backdrop">
+      <div className="bg-card border border-border text-foreground rounded-3xl shadow-2xl w-full max-w-3xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-black/40">
+        <div className="px-6 py-5 border-b border-border flex items-center justify-between bg-muted/40">
           <div>
-            <h2 className="text-lg font-extrabold flex items-center gap-2">
+            <h2 className="text-lg font-extrabold flex items-center gap-2 text-foreground">
               <span>Edit Order</span>
               <span className="text-primary font-mono">#{order.order_number}</span>
             </h2>
@@ -136,7 +143,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors text-muted-foreground hover:text-white"
+            className="h-8 w-8 rounded-full bg-muted hover:bg-accent flex items-center justify-center transition-colors text-muted-foreground hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>

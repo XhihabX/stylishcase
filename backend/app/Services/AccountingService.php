@@ -43,10 +43,23 @@ class AccountingService
         }
 
         return DB::transaction(function () use ($entryDate, $lines, $referenceType, $referenceId, $notes, $createdBy) {
-            // Generate entry_number: JE-YYYYMMDD-XXXX
+            // Generate collision-proof unique entry_number: JE-YYYYMMDD-XXXX
             $datePrefix = date('Ymd', strtotime($entryDate));
-            $countToday = JournalEntry::whereDate('created_at', now()->toDateString())->count() + 1;
-            $entryNumber = sprintf('JE-%s-%04d', $datePrefix, $countToday);
+            $prefix = "JE-{$datePrefix}-";
+            $latestNumber = JournalEntry::where('entry_number', 'like', $prefix . '%')
+                ->orderByDesc('id')
+                ->value('entry_number');
+
+            $nextSeq = 1;
+            if ($latestNumber && preg_match('/-(\d+)$/', $latestNumber, $m)) {
+                $nextSeq = ((int) $m[1]) + 1;
+            }
+
+            $entryNumber = sprintf('%s%04d', $prefix, $nextSeq);
+            while (JournalEntry::where('entry_number', $entryNumber)->exists()) {
+                $nextSeq++;
+                $entryNumber = sprintf('%s%04d-%s', $prefix, $nextSeq, strtoupper(\Illuminate\Support\Str::random(3)));
+            }
 
             $entry = JournalEntry::create([
                 'entry_number'   => $entryNumber,

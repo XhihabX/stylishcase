@@ -1,6 +1,7 @@
 "use client";
 
 import { useCart } from "@/lib/context/CartContext";
+import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import { X, Minus, Plus, ShoppingBag, ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -8,6 +9,8 @@ import { useEffect } from "react";
 
 export default function CartDrawer() {
   const { items, isCartOpen, setIsCartOpen, removeItem, updateQuantity, cartTotal } = useCart();
+  const { data: sfConfig } = useStorefrontConfig();
+  const freeShippingLimit = Number(sfConfig?.shipping?.free_shipping_threshold ?? 3000);
 
   useEffect(() => {
     if (isCartOpen) {
@@ -26,51 +29,50 @@ export default function CartDrawer() {
     <div className="fixed inset-0 z-[75] flex justify-end">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity"
+        className="absolute inset-0 bg-[#0E3A2F]/45 backdrop-blur-[2px] transition-opacity"
         onClick={() => setIsCartOpen(false)}
       />
 
       {/* Drawer */}
-      <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
-
-        {/* Solid Black Header matching Stylish Case BD Navbar */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-800 bg-[#000000] text-white">
+      <div className="relative w-full max-w-md bg-[#F8F7F4] h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
+        {/* Deep Forest Pine Header */}
+        <div className="flex items-center justify-between px-5 py-4 bg-[#0E3A2F] text-white">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-[#e66437]" />
-            <h2 className="text-sm font-bold tracking-widest uppercase">Your Bag ({items.length})</h2>
+            <ShoppingBag className="h-5 w-5 text-[#D6E2C5]" />
+            <h2 className="font-serif text-base font-bold tracking-wide">Your Bag ({items.length})</h2>
           </div>
           <button
             type="button"
             onClick={() => setIsCartOpen(false)}
-            className="p-2 -mr-2 text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-full transition-colors cursor-pointer"
+            className="p-2 -mr-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
             aria-label="Close Cart"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Free Shipping Progress Bar */}
-        {items.length > 0 && (() => {
-          const FREE_SHIPPING_LIMIT = 3000;
-          const remaining = Math.max(0, FREE_SHIPPING_LIMIT - cartTotal);
-          const percent = Math.min(100, Math.round((cartTotal / FREE_SHIPPING_LIMIT) * 100));
+        {/* Soft Sage Free Shipping Progress Bar (synced to Admin Settings; hidden when threshold is 0) */}
+        {items.length > 0 && freeShippingLimit > 0 && (() => {
+          const remaining = Math.max(0, freeShippingLimit - cartTotal);
+          const percent = Math.min(100, Math.round((cartTotal / freeShippingLimit) * 100));
           return (
-            <div className="bg-orange-50/70 px-5 py-3 border-b border-neutral-200 flex flex-col space-y-1.5">
-              <div className="flex justify-between items-center text-xs font-semibold text-neutral-900">
+            <div className="bg-[#E4ECDC]/80 px-5 py-3 border-b border-[#DCE5D3] flex flex-col space-y-1.5">
+              <div className="flex justify-between items-center text-xs font-semibold text-[#12231E]">
                 {remaining === 0 ? (
-                  <span className="text-[#1f5c35] font-bold">
+                  <span className="text-[#0E3A2F] font-bold">
                     Free Nationwide Delivery Unlocked!
                   </span>
                 ) : (
                   <span>
-                    Add <strong className="text-[#d4602c]">{formatCurrency(remaining)}</strong> more for <strong className="uppercase">Free Delivery</strong>
+                    Add <strong className="text-[#0E3A2F]">{formatCurrency(remaining)}</strong> more for{" "}
+                    <strong className="uppercase">Free Delivery</strong>
                   </span>
                 )}
-                <span className="text-[10px] text-neutral-500 font-bold">{percent}%</span>
+                <span className="text-[10px] text-[#5A6B65] font-bold">{percent}%</span>
               </div>
-              <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full bg-white/80 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-[#e66437] to-[#1f5c35] h-full transition-all duration-500 rounded-full"
+                  className="bg-[#0E3A2F] h-full transition-all duration-500 rounded-full"
                   style={{ width: `${percent}%` }}
                 />
               </div>
@@ -79,21 +81,23 @@ export default function CartDrawer() {
         })()}
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
           {items.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center space-y-4 text-neutral-500">
-              <ShoppingBag className="h-12 w-12 opacity-20" />
-              <p className="font-serif text-sm">Your bag is currently empty.</p>
+            <div className="h-full flex flex-col items-center justify-center space-y-4 text-[#5A6B65]">
+              <div className="w-16 h-16 rounded-full bg-[#E6F1ED] flex items-center justify-center">
+                <ShoppingBag className="h-7 w-7 text-[#0E3A2F]" />
+              </div>
+              <p className="font-serif text-base text-[#12231E]">Your bag is currently empty.</p>
               <button
                 type="button"
                 onClick={() => setIsCartOpen(false)}
-                className="text-neutral-900 font-bold tracking-widest uppercase text-xs border-b border-neutral-900 pb-1 hover:text-[#e66437] hover:border-[#e66437] transition-colors mt-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white font-semibold text-xs tracking-wide transition-colors cursor-pointer"
               >
                 Continue Shopping
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {items.map((item) => {
                 const imgSrc = getImageUrl(item.variant?.image_url || item.product.images?.[0]);
                 const unitPrice =
@@ -105,17 +109,17 @@ export default function CartDrawer() {
                 return (
                   <div
                     key={item.id}
-                    className="flex gap-3.5 p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 relative group"
+                    className="flex gap-3.5 p-3.5 rounded-2xl bg-white border border-[#E7E5DF] shadow-[0_2px_8px_rgba(14,58,47,0.04)] relative group"
                   >
                     <button
                       type="button"
                       onClick={() => removeItem(item.id)}
-                      className="absolute -top-2 -right-2 p-1.5 bg-white border border-neutral-200 rounded-full text-neutral-500 hover:text-red-600 hover:border-red-300 transition-all shadow-sm z-10 flex items-center justify-center cursor-pointer"
+                      className="absolute -top-2 -right-2 p-1.5 bg-white border border-[#E7E5DF] rounded-full text-[#5A6B65] hover:text-[#C94A3D] hover:border-[#D9534F]/40 transition-all shadow-sm z-10 flex items-center justify-center cursor-pointer"
                       title="Remove Item"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
-                    <div className="h-20 w-20 shrink-0 rounded-lg overflow-hidden bg-white border border-neutral-200">
+                    <div className="h-20 w-20 shrink-0 rounded-xl overflow-hidden bg-[#F3F2EE] border border-[#ECEAE4]">
                       <img
                         src={imgSrc}
                         alt={item.product.name}
@@ -129,34 +133,34 @@ export default function CartDrawer() {
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div>
-                        <h3 className="font-serif font-semibold text-neutral-900 text-sm line-clamp-1">
+                        <h3 className="font-semibold text-[#12231E] text-sm line-clamp-1">
                           {item.product.name}
                         </h3>
-                        <p className="text-xs text-neutral-500 mt-0.5 font-medium">
-                          {[item.variant?.size, item.variant?.color].filter(Boolean).join(" | ") || "Standard"}
+                        <p className="text-xs text-[#5A6B65] mt-0.5 font-medium">
+                          {[item.variant?.size, item.variant?.color].filter(Boolean).join(" · ") || "Standard"}
                         </p>
                       </div>
                       <div className="flex items-center justify-between mt-2.5">
-                        <div className="flex items-center border border-neutral-300 bg-white rounded-md h-8 w-24">
+                        <div className="flex items-center border border-[#E7E5DF] bg-[#F8F7F4] rounded-full h-8 w-24">
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
-                            className="flex-1 h-full flex items-center justify-center text-neutral-800 hover:bg-neutral-100 transition-colors rounded-l-md cursor-pointer"
+                            className="flex-1 h-full flex items-center justify-center text-[#12231E] hover:bg-[#E6F1ED] transition-colors rounded-l-full cursor-pointer"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="w-8 text-center text-xs font-semibold text-neutral-900">
+                          <span className="w-7 text-center text-xs font-semibold text-[#12231E]">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="flex-1 h-full flex items-center justify-center text-neutral-800 hover:bg-neutral-100 transition-colors rounded-r-md cursor-pointer"
+                            className="flex-1 h-full flex items-center justify-center text-[#12231E] hover:bg-[#E6F1ED] transition-colors rounded-r-full cursor-pointer"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
                         </div>
-                        <p className="font-bold text-[#b8453a] text-sm">
+                        <p className="font-bold text-[#C94A3D] text-sm">
                           {formatCurrency(unitPrice * item.quantity)}
                         </p>
                       </div>
@@ -170,18 +174,18 @@ export default function CartDrawer() {
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="border-t border-neutral-200 bg-neutral-50 p-5 space-y-3">
+          <div className="border-t border-[#E7E5DF] bg-white p-5 space-y-3">
             <div className="flex justify-between items-baseline">
-              <span className="font-bold tracking-wider uppercase text-neutral-700 text-xs">Subtotal</span>
-              <span className="text-xl font-extrabold text-neutral-900">{formatCurrency(cartTotal)}</span>
+              <span className="font-semibold tracking-wider uppercase text-[#5A6B65] text-xs">Subtotal</span>
+              <span className="text-xl font-bold text-[#12231E]">{formatCurrency(cartTotal)}</span>
             </div>
-            <p className="text-[11px] text-neutral-500 text-center">
+            <p className="text-[11px] text-[#5A6B65] text-center">
               Delivery charge calculated at Cash on Delivery checkout
             </p>
             <Link
               href="/checkout"
               onClick={() => setIsCartOpen(false)}
-              className="w-full h-12 rounded-md flex items-center justify-center gap-2.5 bg-[#1f5c35] hover:bg-[#174728] text-white text-sm font-serif font-semibold transition-all shadow-md group"
+              className="w-full h-12 rounded-full flex items-center justify-center gap-2.5 bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-sm font-semibold transition-all shadow-md group"
             >
               <span>Proceed to Checkout</span>
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />

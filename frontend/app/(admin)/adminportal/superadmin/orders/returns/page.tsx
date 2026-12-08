@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { ChevronLeft, RotateCcw, CheckCircle, PackageCheck, DollarSign, Loader2 
 
 export default function AdminReturnsPage() {
   const { hasPermission } = useAuth();
+  const { toast } = useAdminFeedback();
   const queryClient = useQueryClient();
   const [selectedReturn, setSelectedReturn] = useState<any>(null);
   const [actionModal, setActionModal] = useState<"receive" | "refund" | null>(null);
@@ -31,7 +33,7 @@ export default function AdminReturnsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
-      alert("Return request approved successfully!");
+      toast.success("Return request approved successfully!");
     },
   });
 
@@ -42,7 +44,7 @@ export default function AdminReturnsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
       setActionModal(null);
-      alert("Returned items received and restocked!");
+      toast.success("Returned items received and restocked!");
     },
   });
 
@@ -53,7 +55,7 @@ export default function AdminReturnsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
       setActionModal(null);
-      alert("Refund disbursed successfully!");
+      toast.success("Refund disbursed successfully!");
     },
   });
 

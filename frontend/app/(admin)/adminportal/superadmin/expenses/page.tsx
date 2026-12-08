@@ -13,6 +13,7 @@ import {
 } from "@/lib/hooks/useFinance";
 import type { Expense, DailyExpenseRow } from "@/lib/api/finance";
 import { formatCurrency } from "@/lib/utils";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import {
   Plus,
   Search,
@@ -53,6 +54,7 @@ const PAYMENT_METHODS = [
 ];
 
 export default function UniversalExpensesPage() {
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const now = new Date();
   const todayStr = now.toISOString().split("T")[0];
 
@@ -280,18 +282,25 @@ export default function UniversalExpensesPage() {
         },
       });
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to update payment status.");
+      toast.error(err?.response?.data?.message || "Failed to update payment status.");
     }
   };
 
   const handleDelete = async (exp: Expense) => {
     const label = exp.title || exp.category?.name || `#${exp.id}`;
-    if (!confirm(`Delete expense "${label}" (${formatCurrency(exp.amount)})?`)) return;
+    const ok = await confirmAction({
+      title: "Delete Expense",
+      message: `Delete expense "${label}" (${formatCurrency(exp.amount)})?`,
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteExpenseMutation.mutateAsync(exp.id);
       if (editingId === exp.id) resetForm(true);
+      toast.success("Expense deleted.");
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to delete expense.");
+      toast.error(err?.response?.data?.message || "Failed to delete expense.");
     }
   };
 
@@ -326,7 +335,7 @@ export default function UniversalExpensesPage() {
         : flatExpenses;
 
     if (rowsToExport.length === 0) {
-      alert("No expenses to export for the current view.");
+      toast.info("No expenses to export for the current view.");
       return;
     }
 
@@ -370,8 +379,9 @@ export default function UniversalExpensesPage() {
     try {
       await createCategoryMutation.mutateAsync({ name: newCatInput.trim() });
       setNewCatInput("");
+      toast.success("Category added.");
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to add category.");
+      toast.error(err?.response?.data?.message || "Failed to add category.");
     }
   };
 
@@ -400,7 +410,7 @@ export default function UniversalExpensesPage() {
 
         {/* Month Navigation + Actions */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-card border border-border rounded-xl p-1 shadow-xs">
+          <div className="flex items-center bg-card border border-border rounded-xl p-1 shadow-sm">
             <button
               type="button"
               onClick={handlePrevMonth}
@@ -1337,11 +1347,18 @@ export default function UniversalExpensesPage() {
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirm(`Delete category "${cat.name}"?`)) return;
+                        const ok = await confirmAction({
+                          title: "Delete Category",
+                          message: `Delete category "${cat.name}"?`,
+                          confirmText: "Delete",
+                          destructive: true,
+                        });
+                        if (!ok) return;
                         try {
                           await deleteCategoryMutation.mutateAsync(cat.id);
+                          toast.success(`Category "${cat.name}" deleted.`);
                         } catch (err: any) {
-                          alert(err?.response?.data?.message || "Cannot delete category that is linked to existing expenses.");
+                          toast.error(err?.response?.data?.message || "Cannot delete category that is linked to existing expenses.");
                         }
                       }}
                       className="p-1 rounded text-rose-500 hover:bg-rose-500/10 cursor-pointer"

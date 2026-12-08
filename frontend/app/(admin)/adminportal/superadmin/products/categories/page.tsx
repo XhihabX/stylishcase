@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useProductCategories, useCreateProductCategory, useUpdateProductCategory, useDeleteProductCategory } from "@/lib/hooks/useProducts";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import type { ProductCategory } from "@/lib/api/products";
 import { ChevronLeft, Plus, Edit2, Trash2, X, Loader2, FolderPlus, Layers, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
@@ -178,6 +179,7 @@ export default function ProductCategoriesPage() {
   const { data: categories, isLoading } = useProductCategories();
   const deleteCategory = useDeleteProductCategory();
   const { hasPermission } = useAuth();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   
   const [editing, setEditing] = useState<ProductCategory | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -227,7 +229,24 @@ export default function ProductCategoriesPage() {
                   {hasPermission("products.manage") && (
                     <div className="flex items-center gap-2">
                       <button onClick={() => setEditing(cat)} title="Edit Category" className="p-1.5 text-slate-400 hover:text-indigo-300 transition-colors"><Edit2 className="h-4 w-4" /></button>
-                      <button onClick={() => { if(confirm(`Delete category "${cat.name}"?`)) deleteCategory.mutate(cat.id); }} title="Delete Category" className="p-1.5 text-slate-400 hover:text-red-400 transition-colors"><Trash2 className="h-4 w-4" /></button>
+                      <button
+                        onClick={async () => {
+                          const ok = await confirmAction({
+                            title: "Delete Category",
+                            message: `Delete category "${cat.name}"?`,
+                            confirmText: "Delete",
+                            destructive: true,
+                          });
+                          if (ok) {
+                            deleteCategory.mutate(cat.id);
+                            toast.success(`Category "${cat.name}" deleted.`);
+                          }
+                        }}
+                        title="Delete Category"
+                        className="p-1.5 text-slate-400 hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   )}
                 </div>
@@ -245,7 +264,24 @@ export default function ProductCategoriesPage() {
                     {hasPermission("products.manage") && (
                       <div className="flex items-center gap-2">
                         <button onClick={() => setEditing(child)} title="Edit Subcategory" className="p-1.5 text-slate-400 hover:text-indigo-300 transition-colors"><Edit2 className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => { if(confirm(`Delete subcategory "${child.name}"?`)) deleteCategory.mutate(child.id); }} title="Delete Subcategory" className="p-1.5 text-slate-400 hover:text-red-400 transition-colors"><Trash2 className="h-3.5 w-3.5" /></button>
+                                              <button
+                        onClick={async () => {
+                          const ok = await confirmAction({
+                            title: "Delete Subcategory",
+                            message: `Delete subcategory "${child.name}"?`,
+                            confirmText: "Delete",
+                            destructive: true,
+                          });
+                          if (ok) {
+                            deleteCategory.mutate(child.id);
+                            toast.success(`Subcategory "${child.name}" deleted.`);
+                          }
+                        }}
+                        title="Delete Subcategory"
+                        className="p-1.5 text-slate-400 hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                       </div>
                     )}
                   </div>
@@ -265,7 +301,24 @@ export default function ProductCategoriesPage() {
                 {hasPermission("products.manage") && (
                   <div className="flex items-center gap-2">
                     <button onClick={() => setEditing(child)} title="Edit Subcategory" className="p-1.5 text-slate-400 hover:text-indigo-300 transition-colors"><Edit2 className="h-3.5 w-3.5" /></button>
-                    <button onClick={() => { if(confirm(`Delete subcategory "${child.name}"?`)) deleteCategory.mutate(child.id); }} title="Delete Subcategory" className="p-1.5 text-slate-400 hover:text-red-400 transition-colors"><Trash2 className="h-3.5 w-3.5" /></button>
+                                          <button
+                        onClick={async () => {
+                          const ok = await confirmAction({
+                            title: "Delete Subcategory",
+                            message: `Delete subcategory "${child.name}"?`,
+                            confirmText: "Delete",
+                            destructive: true,
+                          });
+                          if (ok) {
+                            deleteCategory.mutate(child.id);
+                            toast.success(`Subcategory "${child.name}" deleted.`);
+                          }
+                        }}
+                        title="Delete Subcategory"
+                        className="p-1.5 text-slate-400 hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                   </div>
                 )}
               </div>

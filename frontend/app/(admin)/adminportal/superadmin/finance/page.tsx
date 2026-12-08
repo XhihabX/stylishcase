@@ -18,10 +18,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { adminClient } from "@/lib/api/adminClient";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 export default function FinancePage() {
   const [page, setPage] = useState(1);
-  const [activeTab, setActiveTab] = useState<"earnings" | "ecommerce" | "pos" | "expenses">("earnings");
+  const [activeTab, setActiveTab] = useState<"earnings" | "ecommerce" | "expenses">("earnings");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("");
 
@@ -40,6 +41,7 @@ export default function FinancePage() {
   const createExpense = useCreateExpense();
   const updateExpense = useUpdateExpense();
   const deleteExpense = useDeleteExpense();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
 
   // Modal & Form State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -54,6 +56,7 @@ export default function FinancePage() {
     title: "",
     expense_category_id: "",
     amount: "",
+    paid_amount: "",
     date: new Date().toISOString().split("T")[0],
     payment_method: "cash",
     reference_no: "",
@@ -69,6 +72,7 @@ export default function FinancePage() {
       title: "",
       expense_category_id: categories && categories.length > 0 ? String(categories[0].id) : "",
       amount: "",
+      paid_amount: "",
       date: new Date().toISOString().split("T")[0],
       payment_method: "cash",
       reference_no: "",
@@ -105,8 +109,9 @@ export default function FinancePage() {
       title: expense.title || extractedTitle,
       expense_category_id: String(expense.expense_category_id || ""),
       amount: String(expense.amount || ""),
+      paid_amount: expense.paid_amount !== null && expense.paid_amount !== undefined ? String(expense.paid_amount) : String(expense.amount || ""),
       date: expense.date ? expense.date.split("T")[0] : new Date().toISOString().split("T")[0],
-      payment_method: expense.payment_method || "cash",
+      payment_method: expense.payment_method === "bank" ? "bank_transfer" : (expense.payment_method || "cash"),
       reference_no: expense.reference_no || extractedRef,
       notes: expense.title ? (expense.notes || "") : noteText,
     });
@@ -123,7 +128,7 @@ export default function FinancePage() {
         return String(res.data.data.id);
       }
     } catch (e: any) {
-      alert("Failed to create category: " + (e?.response?.data?.message || e.message));
+      toast.error("Failed to create category: " + (e?.response?.data?.message || e.message));
     } finally {
       setIsCreatingCategory(false);
     }
@@ -150,12 +155,14 @@ export default function FinancePage() {
         catId = String(categories[0].id);
       }
 
+      const totalAmt = Number(form.amount);
+      const paidAmt = form.paid_amount !== "" ? Math.min(totalAmt, Math.max(0, Number(form.paid_amount))) : totalAmt;
       const payload = {
         expense_category_id: !isCustomCategory && catId ? Number(catId) : null,
         category_name: isCustomCategory && customCatName.trim() ? customCatName.trim() : null,
         title: form.title?.trim() || null,
-        amount: Number(form.amount),
-        paid_amount: Number(form.amount),
+        amount: totalAmt,
+        paid_amount: paidAmt,
         payment_method: form.payment_method || "cash",
         reference_no: form.reference_no?.trim() || null,
         date: form.date,
@@ -180,14 +187,21 @@ export default function FinancePage() {
   };
 
   const handleDeleteExpense = async (id: number) => {
-    if (confirm("Are you sure you want to delete this expense record? This action will update your P&L calculations immediately.")) {
+    const ok = await confirmAction({
+      title: "Delete Expense Record",
+      message: "Are you sure you want to delete this expense record? This will immediately recalculate your P&L ledger.",
+      confirmText: "Delete Expense",
+      destructive: true,
+    });
+    if (ok) {
       try {
         await deleteExpense.mutateAsync(id);
+        toast.success("Expense deleted.");
         refetchSummary();
         refetchExpenses();
         refetchDailyLedger();
       } catch (e: any) {
-        alert("Failed to delete expense: " + (e?.response?.data?.message || e.message));
+        toast.error("Failed to delete expense: " + (e?.response?.data?.message || e.message));
       }
     }
   };
@@ -223,7 +237,7 @@ export default function FinancePage() {
               Financial P&amp;L Command Center
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 font-medium">
-              Real-time Profit &amp; Loss Ledger: E-Commerce Storefront, Offline POS Showroom, Purchase Orders &amp; Daily Operating Expenses
+              Real-time Profit &amp; Loss Ledger: E-Commerce Storefront, Supplier Payments &amp; Daily Operating Expenses
             </p>
           </div>
         </div>
@@ -257,10 +271,9 @@ export default function FinancePage() {
           <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-foreground font-mono mt-1.5 sm:mt-2.5 truncate">
             {summaryLoading ? "..." : formatCurrency(summary?.total_revenue ?? 0)}
           </h3>
-          <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-muted-foreground mt-1">
-            <span>Online: {formatCurrency(summary?.online_revenue ?? 0)}</span>
-            <span>POS: {formatCurrency(summary?.pos_revenue ?? 0)}</span>
-          </div>
+          <p className="text-[9px] sm:text-[10px] text-muted-foreground mt-1 truncate">
+            Storefront Orders Revenue
+          </p>
         </div>
 
         {/* 2. Product COGS */}
@@ -325,7 +338,7 @@ export default function FinancePage() {
         </div>
       </div>
 
-      {/* ── 📊 DUAL FINANCIAL LEDGER TAB BAR (EARNINGS, ECOMMERCE, POS, EXPENSES) ── */}
+      {/* ── 📊 FINANCIAL LEDGER TAB BAR (SALES, E-COMMERCE, EXPENSES) ── */}
       <div className="bg-card border border-border/80 p-2 rounded-2xl flex items-center gap-2 overflow-x-auto scrollbar-none shadow-sm">
         <button
           onClick={() => { setActiveTab("earnings"); setPage(1); }}
@@ -335,7 +348,7 @@ export default function FinancePage() {
               : "bg-accent/40 text-muted-foreground hover:bg-accent hover:text-foreground border border-border/50"
           }`}
         >
-          <TrendingUp className="w-4 h-4" /> Consolidated Sales ({summaryLoading ? "..." : formatCurrency(summary?.total_revenue ?? 0)})
+          <TrendingUp className="w-4 h-4" /> All Sales ({summaryLoading ? "..." : formatCurrency(summary?.total_revenue ?? 0)})
         </button>
         <button
           onClick={() => { setActiveTab("ecommerce"); setPage(1); }}
@@ -345,17 +358,7 @@ export default function FinancePage() {
               : "bg-accent/40 text-muted-foreground hover:bg-accent hover:text-foreground border border-border/50"
           }`}
         >
-          <TrendingUp className="w-4 h-4 text-indigo-300" /> E-Commerce Sales ({summaryLoading ? "..." : formatCurrency(summary?.online_revenue ?? 0)})
-        </button>
-        <button
-          onClick={() => { setActiveTab("pos"); setPage(1); }}
-          className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeTab === "pos"
-              ? "bg-amber-600 text-white shadow-lg shadow-amber-500/25 border border-amber-400/30"
-              : "bg-accent/40 text-muted-foreground hover:bg-accent hover:text-foreground border border-border/50"
-          }`}
-        >
-          <Wallet className="w-4 h-4 text-amber-300" /> Offline POS Sales ({summaryLoading ? "..." : formatCurrency(summary?.pos_revenue ?? 0)})
+          <TrendingUp className="w-4 h-4 text-indigo-300" /> Online Store Sales ({summaryLoading ? "..." : formatCurrency(summary?.online_revenue ?? 0)})
         </button>
         <button
           onClick={() => { setActiveTab("expenses"); setPage(1); }}
@@ -424,7 +427,7 @@ export default function FinancePage() {
           <div className="flex justify-center p-12">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
-        ) : activeTab === "earnings" || activeTab === "ecommerce" || activeTab === "pos" ? (
+        ) : activeTab === "earnings" || activeTab === "ecommerce" ? (
           /* Earnings / Sales Tabs: Daily Sales Grouped per Date */
           <div className="overflow-x-auto">
             <table className="w-full min-w-[650px] text-sm text-left whitespace-nowrap">
@@ -720,7 +723,7 @@ export default function FinancePage() {
                     <option value="cash">Cash (Store Counter)</option>
                     <option value="bkash">bKash Mobile Wallet</option>
                     <option value="nagad">Nagad Mobile Wallet</option>
-                    <option value="bank">Bank Wire Transfer</option>
+                    <option value="bank_transfer">Bank Wire Transfer</option>
                     <option value="card">Credit / Debit Card</option>
                   </select>
                 </div>

@@ -21,14 +21,20 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $allowedSorts = ['id', 'name', 'email', 'status', 'created_at', 'last_login_at'];
+        $sortCol = in_array($request->sort, $allowedSorts, true) ? $request->sort : 'created_at';
+        $sortDir = strtolower((string) $request->direction) === 'asc' ? 'asc' : 'desc';
+
         $users = User::with('roles')
             ->when($request->search, fn($q) =>
-                $q->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('email', 'like', "%{$request->search}%")
+                $q->where(function ($sq) use ($request) {
+                    $sq->where('name', 'like', "%{$request->search}%")
+                       ->orWhere('email', 'like', "%{$request->search}%");
+                })
             )
             ->when($request->status, fn($q) => $q->where('status', $request->status))
-            ->orderBy($request->sort ?? 'created_at', $request->direction ?? 'desc')
-            ->paginate($request->per_page ?? 20);
+            ->orderBy($sortCol, $sortDir)
+            ->paginate(min((int) ($request->per_page ?? 20), 100));
 
         return response()->json([
             'success' => true,
@@ -47,6 +53,13 @@ class UserController extends Controller
      */
     public function store(CreateUserRequest $request): JsonResponse
     {
+        if (strtolower((string) $request->role) === 'super_admin' && !auth()->user()?->isSuperAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only a Super Admin can assign the super_admin role.',
+            ], 403);
+        }
+
         $user = DB::transaction(function () use ($request) {
             $user = User::create([
                 'name'     => trim($request->name),
@@ -101,6 +114,14 @@ class UserController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'The Super Admin account cannot be modified via this endpoint.',
+            ], 403);
+        }
+
+        // Prevent privilege escalation to super_admin by non-super-admins
+        if ($request->role && strtolower((string) $request->role) === 'super_admin' && !auth()->user()?->isSuperAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only a Super Admin can assign the super_admin role.',
             ], 403);
         }
 

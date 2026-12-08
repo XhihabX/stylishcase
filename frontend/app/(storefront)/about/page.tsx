@@ -1,86 +1,122 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Truck, RefreshCcw, ShieldCheck, Gem } from "lucide-react";
+import { ChevronRight, Truck, RefreshCcw, ShieldCheck, Gem, ArrowRight } from "lucide-react";
 
 const values = [
-  { icon: Truck,       title: "Fast Nationwide Delivery",  desc: "We ship to every corner of Bangladesh quickly and reliably." },
-  { icon: RefreshCcw,  title: "7-Day Easy Returns",        desc: "Not satisfied? Return within 7 days — no questions asked." },
-  { icon: ShieldCheck, title: "100% Genuine Quality",      desc: "Every case and accessory is tested for drop protection, precision fit, and durability." },
-  { icon: Gem,         title: "Cash on Delivery",          desc: "Pay safely when your order arrives at your door." },
+  {
+    icon: Truck,
+    title: "Fast Nationwide Delivery",
+    desc: "We ship to every district across Bangladesh quickly and reliably.",
+    bg: "bg-[#E6F1ED]",
+  },
+  {
+    icon: RefreshCcw,
+    title: "7-Day Easy Returns",
+    desc: "Not satisfied or ordered the wrong model? Exchange or return within 7 days.",
+    bg: "bg-[#EFE8DC]",
+  },
+  {
+    icon: ShieldCheck,
+    title: "100% Genuine Quality",
+    desc: "Every case and accessory is checked for drop protection, precision cutouts, and durability.",
+    bg: "bg-[#DDEAF0]",
+  },
+  {
+    icon: Gem,
+    title: "Cash on Delivery",
+    desc: "Inspect your mobile accessories at your doorstep before paying safely in cash.",
+    bg: "bg-[#E4ECDC]",
+  },
 ];
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-[#F8F8F8]">
-
-      {/* Hero */}
-      <div className="w-full bg-[#111111] relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20">
-          <img src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?q=80&w=1600&auto=format&fit=crop" alt="" className="w-full h-full object-cover" />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/80 to-transparent" />
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14 lg:py-20 relative z-10 text-center">
-          <div className="flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.2em] text-[#F3F4F6]/50 uppercase mb-4">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-white">About</span>
+    <div className="min-h-screen bg-[#F8F7F4] pb-24 md:pb-16">
+      {/* Hero Banner */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        <div className="rounded-3xl bg-gradient-to-br from-[#F1ECE1] via-[#E8E0D1] to-[#DCD1BC] border border-[#E0DDD5] px-6 sm:px-12 py-12 lg:py-16 text-center relative overflow-hidden">
+          <div className="flex items-center justify-center gap-2 text-xs font-semibold tracking-wider text-[#5A6B65] uppercase mb-3">
+            <Link href="/" className="hover:text-[#0E3A2F] transition-colors">
+              Home
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <span className="text-[#0E3A2F]">About Us</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-3 uppercase tracking-tight font-serif-brand">Our Story</h1>
-          <p className="text-[#F3F4F6]/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Premium protective smartphone covers, MagSafe accessories, and precision-engineered mobile tech.
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[#12231E] mb-3 tracking-tight">
+            Our Story
+          </h1>
+          <p className="text-[#465952] text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            Precision-engineered smartphone covers, MagSafe accessories, lens protectors, and everyday mobile tech crafted for the way you live.
           </p>
         </div>
       </div>
 
       {/* Story Section */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center mb-16">
-          <div>
-            <p className="text-[10px] font-extrabold tracking-[0.25em] uppercase text-[#525252] mb-3">Who We Are</p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111111] uppercase tracking-tight mb-5 font-serif-brand leading-tight">
-              Stylish Case BD
-            </h2>
-            <div className="space-y-4 text-sm text-[#525252] leading-relaxed">
-              <p>
-                Welcome to <strong className="text-[#111111]">Stylish Case BD</strong> — your premier destination for high-protection, luxury smartphone covers and certified mobile accessories in Bangladesh. We believe that your phone case should not only protect your device against drops and scratches, but also make a bold style statement.
-              </p>
-              <p>
-                Our mission is simple: to provide flagship device owners with precision-fit cases that look stunning, feel premium, and deliver certified drop protection — from military-grade bumpers to luxury vegan leather and MagSafe magnetic kickstands.
-              </p>
-              <p>
-                Every product is tested for exact model compatibility, responsive tactile buttons, and lens bezel clearance. With nationwide doorstep verification and Cash on Delivery via Steadfast Logistics, you can shop with 100% confidence.
-              </p>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div className="bg-white rounded-3xl border border-[#EAE8E2] p-6 sm:p-10 lg:p-12 shadow-sm mb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+            <div>
+              <span className="inline-block px-3 py-1 rounded-full bg-[#E6F1ED] text-[#0E3A2F] text-[11px] font-bold uppercase tracking-wider mb-3">
+                Who We Are
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#12231E] tracking-tight mb-5 leading-tight">
+                Stylish Case BD
+              </h2>
+              <div className="space-y-4 text-sm text-[#465952] leading-relaxed">
+                <p>
+                  Welcome to <strong className="text-[#12231E]">Stylish Case BD</strong> — your trusted destination for high-protection smartphone covers and certified mobile accessories in Bangladesh. We believe your phone case should protect your device against everyday drops while reflecting refined, effortless style.
+                </p>
+                <p>
+                  Our mission is simple: to provide flagship device owners with precision-fit cases that look clean, feel comfortable in hand, and deliver dependable drop protection — from minimalist matte bumpers to MagSafe magnetic shields and sapphire lens guards.
+                </p>
+                <p>
+                  Every product is inspected for exact model compatibility, responsive tactile buttons, and raised camera bezel clearance. With nationwide doorstep inspection and Cash on Delivery, you can shop with complete peace of mind.
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="relative">
-            <div className="aspect-[4/5] rounded-3xl overflow-hidden shadow-xl">
-              <img
-                src="https://images.unsplash.com/photo-1603539947678-cd3954ed515d?q=80&w=800&auto=format&fit=crop"
-                alt="Stylish Case Collection"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="absolute -bottom-4 -left-4 bg-[#111111] text-[#F3F4F6] rounded-2xl p-4 shadow-xl">
-              <p className="text-2xl font-extrabold">100%</p>
-              <p className="text-[10px] font-bold tracking-widest uppercase text-[#F3F4F6]/70">Genuine Fit</p>
+
+            <div className="relative">
+              <div className="aspect-[4/4] rounded-3xl overflow-hidden bg-[#F4F3EF] border border-[#EAE8E2] shadow-sm">
+                <img
+                  src="/hero-cases.jpg"
+                  alt="Stylish Case BD Collection"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="absolute -bottom-4 -left-4 bg-[#0E3A2F] text-white rounded-2xl px-5 py-4 shadow-lg border border-white/15">
+                <p className="text-2xl font-serif font-bold leading-none">100%</p>
+                <p className="text-[10px] font-bold tracking-widest uppercase text-[#D6E2C5] mt-1">
+                  Precision Fit
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Values */}
         <div>
-          <p className="text-[10px] font-extrabold tracking-[0.25em] uppercase text-[#525252] mb-3 text-center">Why Choose Us</p>
-          <h2 className="text-2xl font-extrabold text-[#111111] uppercase tracking-tight mb-8 text-center font-serif-brand">Our Promise to You</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {values.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="flex items-start gap-4 p-5 bg-white rounded-3xl border border-[#E5E7EB] shadow-sm">
-                <div className="h-11 w-11 rounded-2xl bg-[#111111] flex items-center justify-center shrink-0">
-                  <Icon className="h-5 w-5 text-[#F3F4F6]" />
+          <div className="text-center mb-8">
+            <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#0E3A2F] mb-2">
+              Why Choose Us
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#12231E]">
+              Our Promise to You
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            {values.map(({ icon: Icon, title, desc, bg }) => (
+              <div
+                key={title}
+                className="flex items-start gap-4 p-6 bg-white rounded-3xl border border-[#EAE8E2] shadow-sm"
+              >
+                <div className={`h-12 w-12 rounded-2xl ${bg} flex items-center justify-center shrink-0`}>
+                  <Icon className="h-5 w-5 text-[#0E3A2F]" />
                 </div>
                 <div>
-                  <p className="font-extrabold text-[#111111] text-sm mb-1">{title}</p>
-                  <p className="text-xs text-[#525252] leading-relaxed">{desc}</p>
+                  <p className="font-bold text-[#12231E] text-sm mb-1">{title}</p>
+                  <p className="text-xs text-[#5A6B65] leading-relaxed">{desc}</p>
                 </div>
               </div>
             ))}
@@ -88,12 +124,13 @@ export default function AboutPage() {
         </div>
 
         {/* CTA */}
-        <div className="mt-14 text-center">
+        <div className="mt-12 text-center">
           <Link
             href="/products"
-            className="inline-flex items-center gap-2 px-10 py-4 rounded-2xl bg-[#111111] text-[#F3F4F6] text-xs font-extrabold tracking-widest uppercase hover:bg-[#525252] transition-all shadow-md"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-xs font-bold tracking-wider uppercase transition-colors shadow-sm"
           >
-            Explore Our Collection
+            <span>Explore Our Collection</span>
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>

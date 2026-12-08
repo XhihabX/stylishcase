@@ -17,8 +17,10 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 export default function AdminFailedBookingsPage() {
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const [filter, setFilter] = useState<string>("unresolved");
   const [page, setPage] = useState<number>(1);
   const [actionId, setActionId] = useState<number | null>(null);
@@ -41,24 +43,29 @@ export default function AdminFailedBookingsPage() {
     setActionId(id);
     try {
       const res = await apiClient.post(`/shipments/failed-bookings/${id}/retry`);
-      alert(res.data.message || "Booking retried successfully!");
+      toast.success(res.data.message || "Booking retried successfully!");
       refetch();
     } catch (e: any) {
-      alert(e.response?.data?.message || "Failed to retry booking.");
+      toast.error(e.response?.data?.message || "Failed to retry booking.");
     } finally {
       setActionId(null);
     }
   };
 
   const handleResolve = async (id: number) => {
-    if (!confirm("Are you sure you want to mark this failed booking as resolved manually?")) return;
+    const ok = await confirmAction({
+      title: "Resolve Failed Booking",
+      message: "Are you sure you want to mark this failed booking as resolved manually?",
+      confirmText: "Mark Resolved",
+    });
+    if (!ok) return;
     setActionId(id);
     try {
       const res = await apiClient.post(`/shipments/failed-bookings/${id}/resolve`);
-      alert(res.data.message || "Marked issue as resolved!");
+      toast.success(res.data.message || "Marked issue as resolved!");
       refetch();
     } catch (e: any) {
-      alert(e.response?.data?.message || "Failed to resolve issue.");
+      toast.error(e.response?.data?.message || "Failed to resolve issue.");
     } finally {
       setActionId(null);
     }

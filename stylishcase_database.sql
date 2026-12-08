@@ -214,27 +214,27 @@ CREATE TABLE `suppliers` (`id` bigint unsigned primary key AUTO_INCREMENT not nu
 
 
 DROP TABLE IF EXISTS `materials`;
-CREATE TABLE `materials` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `sku` varchar(255) not null, `name` varchar(255) not null, `category_id` bigint unsigned, `unit_of_measure` varchar(255) not null default 'pcs', `reorder_level` numeric not null default '0', `standard_cost` numeric not null default '0', `image_path` varchar(255), `notes` text, `is_active` tinyint(1) not null default '1', `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, foreign key(`category_id`) references `material_categories`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `materials` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `sku` varchar(255) not null, `name` varchar(255) not null, `category_id` bigint unsigned, `unit_of_measure` varchar(255) not null default 'pcs', `reorder_level` decimal(12,2) not null default '0', `standard_cost` decimal(12,2) not null default '0', `image_path` varchar(255), `notes` text, `is_active` tinyint(1) not null default '1', `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, foreign key(`category_id`) references `material_categories`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `material_stock`;
-CREATE TABLE `material_stock` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_id` bigint unsigned not null, `location_id` bigint unsigned not null, `quantity` numeric not null default '0', foreign key(`material_id`) references `materials`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `material_stock` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_id` bigint unsigned not null, `location_id` bigint unsigned not null, `quantity` decimal(12,2) not null default '0', foreign key(`material_id`) references `materials`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `material_stock_movements`;
-CREATE TABLE `material_stock_movements` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_id` bigint unsigned not null, `location_id` bigint unsigned not null, `type` varchar(255) not null, `quantity` numeric not null, `reference_type` varchar(255), `reference_id` bigint unsigned, `notes` text, `created_by` bigint unsigned, `created_at` timestamp not null default CURRENT_TIMESTAMP, foreign key(`material_id`) references `materials`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`created_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `material_stock_movements` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_id` bigint unsigned not null, `location_id` bigint unsigned not null, `type` varchar(255) not null, `quantity` decimal(12,2) not null, `reference_type` varchar(255), `reference_id` bigint unsigned, `notes` text, `created_by` bigint unsigned, `created_at` timestamp not null default CURRENT_TIMESTAMP, foreign key(`material_id`) references `materials`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`created_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `material_purchase_orders`;
-CREATE TABLE `material_purchase_orders` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `po_number` varchar(255) not null, `supplier_id` bigint unsigned not null, `location_id` bigint unsigned not null, `status` varchar(255) not null default 'draft', `subtotal` numeric not null default '0', `total` numeric not null default '0', `notes` text, `created_by` bigint unsigned not null, `approved_by` bigint unsigned, `ordered_at` timestamp, `expected_at` date, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, foreign key(`supplier_id`) references `suppliers`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`created_by`) references `users`(`id`), foreign key(`approved_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `material_purchase_orders` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `po_number` varchar(255) not null, `supplier_id` bigint unsigned not null, `location_id` bigint unsigned not null, `status` varchar(255) not null default 'draft', `subtotal` decimal(12,2) not null default '0', `total` decimal(12,2) not null default '0', `notes` text, `created_by` bigint unsigned not null, `approved_by` bigint unsigned, `ordered_at` timestamp, `expected_at` date, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, foreign key(`supplier_id`) references `suppliers`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`created_by`) references `users`(`id`), foreign key(`approved_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `material_purchase_order_items`;
-CREATE TABLE `material_purchase_order_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_purchase_order_id` bigint unsigned not null, `material_id` bigint unsigned not null, `quantity_ordered` numeric not null, `quantity_received` numeric not null default '0', `unit_cost` numeric not null, `line_total` numeric as (quantity_ordered * unit_cost) stored, foreign key(`material_purchase_order_id`) references `material_purchase_orders`(`id`) on delete cascade, foreign key(`material_id`) references `materials`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `material_purchase_order_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_purchase_order_id` bigint unsigned not null, `material_id` bigint unsigned not null, `quantity_ordered` decimal(12,2) not null, `quantity_received` decimal(12,2) not null default '0', `unit_cost` decimal(12,2) not null, `line_total` decimal(12,2) as (quantity_ordered * unit_cost) stored, foreign key(`material_purchase_order_id`) references `material_purchase_orders`(`id`) on delete cascade, foreign key(`material_id`) references `materials`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `material_wastage`;
-CREATE TABLE `material_wastage` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_id` bigint unsigned not null, `location_id` bigint unsigned not null, `quantity` numeric not null, `reason` varchar(255) not null, `recorded_by` bigint unsigned not null, `occurred_at` timestamp not null, `created_at` timestamp, `updated_at` timestamp, foreign key(`material_id`) references `materials`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`recorded_by`) references `users`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `material_wastage` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `material_id` bigint unsigned not null, `location_id` bigint unsigned not null, `quantity` decimal(12,2) not null, `reason` varchar(255) not null, `recorded_by` bigint unsigned not null, `occurred_at` timestamp not null, `created_at` timestamp, `updated_at` timestamp, foreign key(`material_id`) references `materials`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`recorded_by`) references `users`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `worker_categories`;
@@ -242,15 +242,15 @@ CREATE TABLE `worker_categories` (`id` bigint unsigned primary key AUTO_INCREMEN
 
 
 DROP TABLE IF EXISTS `workers`;
-CREATE TABLE `workers` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `name` varchar(255) not null, `phone` varchar(255), `nid_number` varchar(255), `category_id` bigint unsigned, `location_id` bigint unsigned not null, `daily_rate` numeric not null default '0', `salary_type` varchar(255) not null default 'daily', `status` varchar(255) not null default 'active', `joined_at` date, `notes` text, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, foreign key(`category_id`) references `worker_categories`(`id`) on delete set null, foreign key(`location_id`) references `locations`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `workers` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `name` varchar(255) not null, `phone` varchar(255), `nid_number` varchar(255), `category_id` bigint unsigned, `location_id` bigint unsigned not null, `daily_rate` decimal(12,2) not null default '0', `salary_type` varchar(255) not null default 'daily', `status` varchar(255) not null default 'active', `joined_at` date, `notes` text, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, foreign key(`category_id`) references `worker_categories`(`id`) on delete set null, foreign key(`location_id`) references `locations`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `worker_attendance`;
-CREATE TABLE `worker_attendance` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `location_id` bigint unsigned not null, `date` date not null, `status` varchar(255) not null default 'present', `notes` text, `created_at` timestamp, `updated_at` timestamp, `item_name` varchar(255) default 'Panjabi', `piece_count` numeric not null default '0', `piece_rate` numeric not null default '0', `total_earned` numeric not null default '0', foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `worker_attendance` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `location_id` bigint unsigned not null, `date` date not null, `status` varchar(255) not null default 'present', `notes` text, `created_at` timestamp, `updated_at` timestamp, `item_name` varchar(255) default 'Panjabi', `piece_count` decimal(12,2) not null default '0', `piece_rate` decimal(12,2) not null default '0', `total_earned` decimal(12,2) not null default '0', foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `worker_salary_records`;
-CREATE TABLE `worker_salary_records` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `location_id` bigint unsigned not null, `period_start` date not null, `period_end` date not null, `working_days` integer not null default '0', `absent_days` integer not null default '0', `gross_salary` numeric not null default '0', `deductions` numeric not null default '0', `net_salary` numeric not null default '0', `status` varchar(255) not null default 'pending', `paid_at` timestamp, `paid_by` bigint unsigned, `notes` text, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`paid_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `worker_salary_records` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `location_id` bigint unsigned not null, `period_start` date not null, `period_end` date not null, `working_days` integer not null default '0', `absent_days` integer not null default '0', `gross_salary` decimal(12,2) not null default '0', `deductions` decimal(12,2) not null default '0', `net_salary` decimal(12,2) not null default '0', `status` varchar(255) not null default 'pending', `paid_at` timestamp, `paid_by` bigint unsigned, `notes` text, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`), foreign key(`location_id`) references `locations`(`id`), foreign key(`paid_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `work_orders`;
@@ -262,7 +262,7 @@ CREATE TABLE `work_order_worker_assignments` (`id` bigint unsigned primary key A
 
 
 DROP TABLE IF EXISTS `work_order_material_consumption`;
-CREATE TABLE `work_order_material_consumption` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `work_order_id` bigint unsigned not null, `material_id` bigint unsigned not null, `quantity_consumed` numeric not null, `created_by` bigint unsigned not null, `created_at` timestamp not null default CURRENT_TIMESTAMP, foreign key(`work_order_id`) references `work_orders`(`id`) on delete cascade, foreign key(`material_id`) references `materials`(`id`), foreign key(`created_by`) references `users`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `work_order_material_consumption` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `work_order_id` bigint unsigned not null, `material_id` bigint unsigned not null, `quantity_consumed` decimal(12,2) not null, `created_by` bigint unsigned not null, `created_at` timestamp not null default CURRENT_TIMESTAMP, foreign key(`work_order_id`) references `work_orders`(`id`) on delete cascade, foreign key(`material_id`) references `materials`(`id`), foreign key(`created_by`) references `users`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `product_categories`;
@@ -274,15 +274,15 @@ CREATE TABLE `product_images` (`id` bigint unsigned primary key AUTO_INCREMENT n
 
 
 DROP TABLE IF EXISTS `product_variants`;
-CREATE TABLE `product_variants` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_id` bigint unsigned not null, `sku` varchar(255) not null, `barcode` varchar(255), `size` varchar(255), `color` varchar(255), `price` numeric, `cost_price` numeric, `weight_grams` numeric, `is_active` tinyint(1) not null default '1', `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, `discount_price` numeric, `reorder_level` numeric not null default '5', `image_url` varchar(255), foreign key(`product_id`) references `products`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `product_variants` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_id` bigint unsigned not null, `sku` varchar(255) not null, `barcode` varchar(255), `size` varchar(255), `color` varchar(255), `price` decimal(12,2), `cost_price` decimal(12,2), `weight_grams` decimal(12,2), `is_active` tinyint(1) not null default '1', `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, `discount_price` decimal(12,2), `reorder_level` decimal(12,2) not null default '5', `image_url` varchar(255), foreign key(`product_id`) references `products`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `product_stock`;
-CREATE TABLE `product_stock` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_variant_id` bigint unsigned not null, `location_id` bigint unsigned not null, `quantity` numeric not null default '0', `created_at` timestamp, `updated_at` timestamp, `average_cost` numeric not null default '0', foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `product_stock` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_variant_id` bigint unsigned not null, `location_id` bigint unsigned not null, `quantity` decimal(12,2) not null default '0', `created_at` timestamp, `updated_at` timestamp, `average_cost` decimal(12,2) not null default '0', foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `product_stock_movements`;
-CREATE TABLE `product_stock_movements` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_variant_id` bigint unsigned not null, `location_id` bigint unsigned not null, `type` varchar(255) not null, `quantity` numeric not null, `reference_type` varchar(255), `reference_id` bigint unsigned, `notes` text, `created_by` bigint unsigned, `created_at` timestamp not null default CURRENT_TIMESTAMP, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`), foreign key(`created_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `product_stock_movements` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_variant_id` bigint unsigned not null, `location_id` bigint unsigned not null, `type` varchar(255) not null, `quantity` decimal(12,2) not null, `reference_type` varchar(255), `reference_id` bigint unsigned, `notes` text, `created_by` bigint unsigned, `created_at` timestamp not null default CURRENT_TIMESTAMP, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade, foreign key(`location_id`) references `locations`(`id`), foreign key(`created_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `customers`;
@@ -294,11 +294,11 @@ CREATE TABLE `customer_addresses` (`id` bigint unsigned primary key AUTO_INCREME
 
 
 DROP TABLE IF EXISTS `orders`;
-CREATE TABLE `orders` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_number` varchar(255) not null, `channel` varchar(255) not null default 'online', `customer_id` bigint unsigned, `location_id` bigint unsigned, `status` varchar(255) not null default 'pending', `payment_status` varchar(255) not null default 'unpaid', `subtotal` numeric not null default '0', `discount_total` numeric not null default '0', `tax_total` numeric not null default '0', `shipping_fee` numeric not null default '0', `grand_total` numeric not null default '0', `currency` varchar(255) not null default 'BDT', `guest_name` varchar(255), `guest_phone` varchar(255), `guest_email` varchar(255), `shipping_address` text, `notes` text, `placed_by` bigint unsigned, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp NULL DEFAULT NULL, `admin_notes` text, foreign key(`customer_id`) references `customers`(`id`) on delete set null, foreign key(`location_id`) references `locations`(`id`) on delete set null, foreign key(`placed_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `orders` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_number` varchar(255) not null, `channel` varchar(255) not null default 'online', `customer_id` bigint unsigned, `location_id` bigint unsigned, `status` varchar(255) not null default 'pending', `payment_status` varchar(255) not null default 'unpaid', `subtotal` decimal(12,2) not null default '0', `discount_total` decimal(12,2) not null default '0', `tax_total` decimal(12,2) not null default '0', `shipping_fee` decimal(12,2) not null default '0', `grand_total` decimal(12,2) not null default '0', `currency` varchar(255) not null default 'BDT', `guest_name` varchar(255), `guest_phone` varchar(255), `guest_email` varchar(255), `shipping_address` text, `notes` text, `placed_by` bigint unsigned, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp NULL DEFAULT NULL, `admin_notes` text, foreign key(`customer_id`) references `customers`(`id`) on delete set null, foreign key(`location_id`) references `locations`(`id`) on delete set null, foreign key(`placed_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `order_items`;
-CREATE TABLE `order_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `sku_snapshot` varchar(255) not null, `name_snapshot` varchar(255) not null, `quantity` integer not null, `unit_price` numeric not null, `discount` numeric not null default '0', `line_total` numeric not null, `created_at` timestamp, `updated_at` timestamp, `cost_at_sale` numeric not null default '0', foreign key(`order_id`) references `orders`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `order_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `sku_snapshot` varchar(255) not null, `name_snapshot` varchar(255) not null, `quantity` integer not null, `unit_price` decimal(12,2) not null, `discount` decimal(12,2) not null default '0', `line_total` decimal(12,2) not null, `created_at` timestamp, `updated_at` timestamp, `cost_at_sale` decimal(12,2) not null default '0', foreign key(`order_id`) references `orders`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `order_status_history`;
@@ -306,7 +306,7 @@ CREATE TABLE `order_status_history` (`id` bigint unsigned primary key AUTO_INCRE
 
 
 DROP TABLE IF EXISTS `payments`;
-CREATE TABLE `payments` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `method` varchar(255) not null, `amount` numeric not null, `status` varchar(255) not null default 'pending', `transaction_id` varchar(255), `gateway_response` text, `created_at` timestamp, `updated_at` timestamp, foreign key(`order_id`) references `orders`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `payments` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `method` varchar(255) not null, `amount` decimal(12,2) not null, `status` varchar(255) not null default 'pending', `transaction_id` varchar(255), `gateway_response` text, `created_at` timestamp, `updated_at` timestamp, foreign key(`order_id`) references `orders`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `settings`;
@@ -314,15 +314,15 @@ CREATE TABLE `settings` (`id` bigint unsigned primary key AUTO_INCREMENT not nul
 
 
 DROP TABLE IF EXISTS `coupons`;
-CREATE TABLE `coupons` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `code` varchar(255) not null, `type` varchar(255) not null, `value` numeric not null, `min_order_amount` numeric not null default '0', `usage_limit` integer, `usage_count` integer not null default '0', `starts_at` timestamp, `expires_at` timestamp, `is_active` tinyint(1) not null default '1', `created_at` timestamp, `updated_at` timestamp) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `coupons` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `code` varchar(255) not null, `type` varchar(255) not null, `value` decimal(12,2) not null, `min_order_amount` decimal(12,2) not null default '0', `usage_limit` integer, `usage_count` integer not null default '0', `starts_at` timestamp, `expires_at` timestamp, `is_active` tinyint(1) not null default '1', `created_at` timestamp, `updated_at` timestamp) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `shipments`;
-CREATE TABLE `shipments` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `courier` varchar(255) not null, `tracking_number` varchar(255), `status` varchar(255) not null default 'pending', `courier_response` text, `shipped_at` timestamp, `delivered_at` timestamp, `created_at` timestamp, `updated_at` timestamp, `consignment_id` varchar(255), `tracking_code` varchar(255), `invoice` varchar(255), `cod_amount` numeric not null default '0', `delivery_fee` numeric not null default '0', `note` text, `recipient_name` varchar(255), `recipient_phone` varchar(255), `recipient_address` text, `booked_at` timestamp, `tracking_source` varchar(255) not null default 'api', `last_synced_at` timestamp, foreign key(`order_id`) references `orders`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `shipments` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `courier` varchar(255) not null, `tracking_number` varchar(255), `status` varchar(255) not null default 'pending', `courier_response` text, `shipped_at` timestamp, `delivered_at` timestamp, `created_at` timestamp, `updated_at` timestamp, `consignment_id` varchar(255), `tracking_code` varchar(255), `invoice` varchar(255), `cod_amount` decimal(12,2) not null default '0', `delivery_fee` decimal(12,2) not null default '0', `note` text, `recipient_name` varchar(255), `recipient_phone` varchar(255), `recipient_address` text, `booked_at` timestamp, `tracking_source` varchar(255) not null default 'api', `last_synced_at` timestamp, foreign key(`order_id`) references `orders`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `cash_register_sessions`;
-CREATE TABLE `cash_register_sessions` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `location_id` bigint unsigned not null, `terminal_name` varchar(255) not null, `opened_by` bigint unsigned not null, `opening_balance` numeric not null, `closing_balance_expected` numeric not null default '0', `closing_balance_counted` numeric, `status` varchar(255) not null default 'open', `opened_at` timestamp not null default CURRENT_TIMESTAMP, `closed_at` timestamp, `created_at` timestamp, `updated_at` timestamp, foreign key(`location_id`) references `locations`(`id`) on delete restrict, foreign key(`opened_by`) references `users`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `cash_register_sessions` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `location_id` bigint unsigned not null, `terminal_name` varchar(255) not null, `opened_by` bigint unsigned not null, `opening_balance` decimal(12,2) not null, `closing_balance_expected` decimal(12,2) not null default '0', `closing_balance_counted` decimal(12,2), `status` varchar(255) not null default 'open', `opened_at` timestamp not null default CURRENT_TIMESTAMP, `closed_at` timestamp, `created_at` timestamp, `updated_at` timestamp, foreign key(`location_id`) references `locations`(`id`) on delete restrict, foreign key(`opened_by`) references `users`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `expense_categories`;
@@ -334,7 +334,7 @@ CREATE TABLE `expenses` (`id` bigint unsigned primary key AUTO_INCREMENT not nul
 
 
 DROP TABLE IF EXISTS `supplier_payments`;
-CREATE TABLE `supplier_payments` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `supplier_id` bigint unsigned not null, `material_purchase_order_id` bigint unsigned, `amount` numeric not null, `method` varchar(255) not null, `paid_at` date not null, `recorded_by` bigint unsigned not null, `created_at` timestamp, `updated_at` timestamp, foreign key(`supplier_id`) references `suppliers`(`id`) on delete restrict, foreign key(`material_purchase_order_id`) references `material_purchase_orders`(`id`) on delete set null, foreign key(`recorded_by`) references `users`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `supplier_payments` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `supplier_id` bigint unsigned not null, `material_purchase_order_id` bigint unsigned, `amount` decimal(12,2) not null, `method` varchar(255) not null, `paid_at` date not null, `recorded_by` bigint unsigned not null, `created_at` timestamp, `updated_at` timestamp, foreign key(`supplier_id`) references `suppliers`(`id`) on delete restrict, foreign key(`material_purchase_order_id`) references `material_purchase_orders`(`id`) on delete set null, foreign key(`recorded_by`) references `users`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `activity_log`;
@@ -350,7 +350,7 @@ CREATE TABLE `wishlists` (`id` bigint unsigned primary key AUTO_INCREMENT not nu
 
 
 DROP TABLE IF EXISTS `work_order_items`;
-CREATE TABLE `work_order_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `work_order_id` bigint unsigned not null, `product_id` bigint unsigned, `description` varchar(255) not null, `quantity_planned` numeric not null, `quantity_completed` numeric not null default '0', `product_variant_id` bigint unsigned, foreign key(`work_order_id`) references work_orders(`id`) on delete cascade on update no action, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `work_order_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `work_order_id` bigint unsigned not null, `product_id` bigint unsigned, `description` varchar(255) not null, `quantity_planned` decimal(12,2) not null, `quantity_completed` decimal(12,2) not null default '0', `product_variant_id` bigint unsigned, foreign key(`work_order_id`) references work_orders(`id`) on delete cascade on update no action, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `low_stock_alerts`;
@@ -358,7 +358,7 @@ CREATE TABLE `low_stock_alerts` (`id` bigint unsigned primary key AUTO_INCREMENT
 
 
 DROP TABLE IF EXISTS `order_returns`;
-CREATE TABLE `order_returns` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `customer_id` bigint unsigned, `status` varchar(255) not null default 'requested', `reason` text, `requested_at` timestamp not null default CURRENT_TIMESTAMP, `approved_by` bigint unsigned, `received_by` bigint unsigned, `refund_amount` numeric not null default '0', `refund_method` varchar(255) not null default 'cash', `created_at` timestamp, `updated_at` timestamp, foreign key(`order_id`) references `orders`(`id`) on delete cascade, foreign key(`customer_id`) references `customers`(`id`) on delete set null, foreign key(`approved_by`) references `users`(`id`) on delete set null, foreign key(`received_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `order_returns` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `order_id` bigint unsigned not null, `customer_id` bigint unsigned, `status` varchar(255) not null default 'requested', `reason` text, `requested_at` timestamp not null default CURRENT_TIMESTAMP, `approved_by` bigint unsigned, `received_by` bigint unsigned, `refund_amount` decimal(12,2) not null default '0', `refund_method` varchar(255) not null default 'cash', `created_at` timestamp, `updated_at` timestamp, foreign key(`order_id`) references `orders`(`id`) on delete cascade, foreign key(`customer_id`) references `customers`(`id`) on delete set null, foreign key(`approved_by`) references `users`(`id`) on delete set null, foreign key(`received_by`) references `users`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `order_return_items`;
@@ -392,7 +392,7 @@ CREATE TABLE `journal_entries` (`id` bigint unsigned primary key AUTO_INCREMENT 
 
 
 DROP TABLE IF EXISTS `journal_entry_lines`;
-CREATE TABLE `journal_entry_lines` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `journal_entry_id` bigint unsigned not null, `account_id` bigint unsigned not null, `debit` numeric not null default '0', `credit` numeric not null default '0', `memo` varchar(255), `created_at` timestamp, `updated_at` timestamp, foreign key(`journal_entry_id`) references `journal_entries`(`id`) on delete cascade, foreign key(`account_id`) references `accounts`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `journal_entry_lines` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `journal_entry_id` bigint unsigned not null, `account_id` bigint unsigned not null, `debit` decimal(12,2) not null default '0', `credit` decimal(12,2) not null default '0', `memo` varchar(255), `created_at` timestamp, `updated_at` timestamp, foreign key(`journal_entry_id`) references `journal_entries`(`id`) on delete cascade, foreign key(`account_id`) references `accounts`(`id`) on delete restrict) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `failed_bookings`;
@@ -400,35 +400,35 @@ CREATE TABLE `failed_bookings` (`id` bigint unsigned primary key AUTO_INCREMENT 
 
 
 DROP TABLE IF EXISTS `courier_remittances`;
-CREATE TABLE `courier_remittances` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `courier` varchar(255) not null default 'steadfast', `remittance_id` varchar(255), `reference` varchar(255), `amount` numeric not null default '0', `remittance_date` timestamp, `status` varchar(255) not null default 'completed', `raw_data` text, `journal_entry_id` bigint unsigned, `created_at` timestamp, `updated_at` timestamp, foreign key(`journal_entry_id`) references `journal_entries`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `courier_remittances` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `courier` varchar(255) not null default 'steadfast', `remittance_id` varchar(255), `reference` varchar(255), `amount` decimal(12,2) not null default '0', `remittance_date` timestamp, `status` varchar(255) not null default 'completed', `raw_data` text, `journal_entry_id` bigint unsigned, `created_at` timestamp, `updated_at` timestamp, foreign key(`journal_entry_id`) references `journal_entries`(`id`) on delete set null) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `products`;
-CREATE TABLE `products` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `sku_prefix` varchar(255), `name` varchar(255) not null, `slug` varchar(255) not null, `category_id` bigint unsigned, `brand` varchar(255), `description` text, `cost_price` numeric, `base_price` numeric not null default '0', `tax_class` varchar(255), `status` varchar(255) not null default 'active', `is_pos_active` tinyint(1) not null default '1', `is_ecom_active` tinyint(1) not null default '1', `meta_title` varchar(255), `meta_description` text, `size_guide` text, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, `discount_price` numeric, `product_type` varchar(255) not null default 'variant', `is_featured` tinyint(1) not null default '0', foreign key(`category_id`) references product_categories(`id`) on delete set null on update no action) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `products` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `sku_prefix` varchar(255), `name` varchar(255) not null, `slug` varchar(255) not null, `category_id` bigint unsigned, `brand` varchar(255), `description` text, `cost_price` decimal(12,2), `base_price` decimal(12,2) not null default '0', `tax_class` varchar(255), `status` varchar(255) not null default 'active', `is_pos_active` tinyint(1) not null default '1', `is_ecom_active` tinyint(1) not null default '1', `meta_title` varchar(255), `meta_description` text, `size_guide` text, `created_at` timestamp, `updated_at` timestamp, `deleted_at` timestamp, `discount_price` decimal(12,2), `product_type` varchar(255) not null default 'variant', `is_featured` tinyint(1) not null default '0', foreign key(`category_id`) references product_categories(`id`) on delete set null on update no action) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `product_boms`;
-CREATE TABLE `product_boms` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `material_id` bigint unsigned not null, `quantity_per_unit` numeric not null, `created_at` timestamp, `updated_at` timestamp, foreign key(`product_id`) references `products`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade, foreign key(`material_id`) references `materials`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `product_boms` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `product_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `material_id` bigint unsigned not null, `quantity_per_unit` decimal(10,4) not null, `created_at` timestamp, `updated_at` timestamp, foreign key(`product_id`) references `products`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade, foreign key(`material_id`) references `materials`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `worker_product_rates`;
-CREATE TABLE `worker_product_rates` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `product_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `rate_per_unit` numeric not null, `effective_from` date NULL DEFAULT NULL, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`product_id`) references `products`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `worker_product_rates` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `product_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `rate_per_unit` decimal(12,2) not null, `effective_from` date NULL DEFAULT NULL, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`product_id`) references `products`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `production_contracts`;
-CREATE TABLE `production_contracts` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `product_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `target_quantity` integer not null, `total_contract_price` numeric not null, `units_completed` integer not null default '0', `status` varchar(255) not null default 'active', `start_date` date, `end_date` date, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`product_id`) references `products`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `production_contracts` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `product_id` bigint unsigned not null, `product_variant_id` bigint unsigned, `target_quantity` integer not null, `total_contract_price` decimal(12,2) not null, `units_completed` integer not null default '0', `status` varchar(255) not null default 'active', `start_date` date, `end_date` date, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`product_id`) references `products`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `daily_production_entries`;
-CREATE TABLE `daily_production_entries` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `entry_date` date not null, `worker_id` bigint unsigned not null, `product_id` bigint unsigned not null, `cash_advance_paid` numeric not null default '0', `total_bill` numeric not null default '0', `notes` text, `created_by` varchar(255), `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`product_id`) references `products`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `daily_production_entries` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `entry_date` date not null, `worker_id` bigint unsigned not null, `product_id` bigint unsigned not null, `cash_advance_paid` decimal(12,2) not null default '0', `total_bill` decimal(12,2) not null default '0', `notes` text, `created_by` varchar(255), `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade, foreign key(`product_id`) references `products`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `daily_production_entry_items`;
-CREATE TABLE `daily_production_entry_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `entry_id` bigint unsigned not null, `product_variant_id` bigint unsigned not null, `quantity` integer not null, `unit_rate_used` numeric not null default '0', `line_amount` numeric not null default '0', `created_at` timestamp, `updated_at` timestamp, foreign key(`entry_id`) references `daily_production_entries`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `daily_production_entry_items` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `entry_id` bigint unsigned not null, `product_variant_id` bigint unsigned not null, `quantity` integer not null, `unit_rate_used` decimal(12,2) not null default '0', `line_amount` decimal(12,2) not null default '0', `created_at` timestamp, `updated_at` timestamp, foreign key(`entry_id`) references `daily_production_entries`(`id`) on delete cascade, foreign key(`product_variant_id`) references `product_variants`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `worker_ledger_entries`;
-CREATE TABLE `worker_ledger_entries` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `date` date not null, `type` varchar(255) not null, `amount` numeric not null, `running_balance` numeric not null, `reference_type` varchar(255), `reference_id` bigint unsigned, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `worker_ledger_entries` (`id` bigint unsigned primary key AUTO_INCREMENT not null, `worker_id` bigint unsigned not null, `date` date not null, `type` varchar(255) not null, `amount` decimal(12,2) not null, `running_balance` decimal(12,2) not null, `reference_type` varchar(255), `reference_id` bigint unsigned, `created_at` timestamp, `updated_at` timestamp, foreign key(`worker_id`) references `workers`(`id`) on delete cascade) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 DROP TABLE IF EXISTS `cache`;
@@ -513,7 +513,10 @@ INSERT INTO `settings` (`group`, `key`, `value`, `is_encrypted`, `created_at`, `
 ('general', 'site_name', 'Stylish Case BD', 0, NOW(), NOW()),
 ('general', 'currency_symbol', '৳', 0, NOW(), NOW()),
 ('general', 'store_address', 'Dhaka, Bangladesh', 0, NOW(), NOW()),
-('general', 'announcement_bar_text', 'Nationwide Cash on Delivery · Doorstep Inspection · Premium Mobile Accessories', 0, NOW(), NOW());
+('general', 'announcement_bar_text', 'Nationwide Cash on Delivery · Doorstep Inspection · Premium Mobile Accessories', 0, NOW(), NOW()),
+('general', 'inside_dhaka_fee', '70', 0, NOW(), NOW()),
+('general', 'outside_dhaka_fee', '130', 0, NOW(), NOW()),
+('general', 'free_shipping_threshold', '3000', 0, NOW(), NOW());
 
 -- ==========================================================================
 -- STARTER UNIVERSAL EXPENSE CATEGORIES
@@ -541,5 +544,33 @@ INSERT IGNORE INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_10_01_000002_convert_database_charset_to_utf8mb4', 2),
 ('2026_10_01_000003_add_product_fields_to_worker_daily_logs_table', 2),
 ('2026_12_01_000001_add_daily_entry_fields_to_expenses_table', 3);
+
+-- ==========================================================================
+-- PRODUCTION UNIQUE CONSTRAINTS & PERFORMANCE INDEXES (utf8mb4-safe)
+-- ==========================================================================
+ALTER TABLE `users` ADD UNIQUE KEY `users_email_unique` (`email`(191)), ADD KEY `users_status_idx` (`status`(50));
+ALTER TABLE `personal_access_tokens` ADD UNIQUE KEY `personal_access_tokens_token_unique` (`token`(64)), ADD KEY `personal_access_tokens_tokenable_idx` (`tokenable_type`(191), `tokenable_id`);
+ALTER TABLE `permissions` ADD UNIQUE KEY `permissions_name_guard_unique` (`name`(125), `guard_name`(125));
+ALTER TABLE `roles` ADD UNIQUE KEY `roles_name_guard_unique` (`name`(125), `guard_name`(125));
+ALTER TABLE `products` ADD UNIQUE KEY `products_slug_unique` (`slug`(191)), ADD KEY `products_status_ecom_idx` (`status`(50), `is_ecom_active`), ADD KEY `products_category_idx` (`category_id`);
+ALTER TABLE `product_variants` ADD UNIQUE KEY `product_variants_sku_unique` (`sku`(191)), ADD KEY `product_variants_product_idx` (`product_id`);
+ALTER TABLE `product_stock` ADD UNIQUE KEY `product_stock_variant_loc_unique` (`product_variant_id`, `location_id`);
+ALTER TABLE `product_stock_movements` ADD KEY `product_stock_movements_ref_idx` (`reference_type`(100), `reference_id`, `type`(50)), ADD KEY `product_stock_movements_variant_idx` (`product_variant_id`);
+ALTER TABLE `customers` ADD KEY `customers_user_idx` (`user_id`), ADD KEY `customers_phone_idx` (`phone`(50)), ADD KEY `customers_email_idx` (`email`(191));
+ALTER TABLE `orders` ADD UNIQUE KEY `orders_order_number_unique` (`order_number`(100)), ADD KEY `orders_status_created_idx` (`status`(50), `created_at`), ADD KEY `orders_payment_status_idx` (`payment_status`(50)), ADD KEY `orders_customer_idx` (`customer_id`), ADD KEY `orders_guest_phone_idx` (`guest_phone`(50));
+ALTER TABLE `order_items` ADD KEY `order_items_order_idx` (`order_id`), ADD KEY `order_items_variant_idx` (`product_variant_id`);
+ALTER TABLE `order_status_history` ADD KEY `order_status_history_order_idx` (`order_id`);
+ALTER TABLE `payments` ADD KEY `payments_order_idx` (`order_id`), ADD KEY `payments_status_idx` (`status`(50));
+ALTER TABLE `settings` ADD UNIQUE KEY `settings_group_key_unique` (`group`(100), `key`(100));
+ALTER TABLE `coupons` ADD UNIQUE KEY `coupons_code_unique` (`code`(100));
+ALTER TABLE `shipments` ADD KEY `shipments_order_idx` (`order_id`), ADD KEY `shipments_tracking_idx` (`tracking_number`(100)), ADD KEY `shipments_status_idx` (`status`(50));
+ALTER TABLE `accounts` ADD UNIQUE KEY `accounts_code_unique` (`code`(50));
+ALTER TABLE `journal_entries` ADD UNIQUE KEY `journal_entries_number_unique` (`entry_number`(100)), ADD KEY `journal_entries_ref_idx` (`reference_type`(100), `reference_id`), ADD KEY `journal_entries_date_idx` (`entry_date`);
+ALTER TABLE `journal_entry_lines` ADD KEY `journal_entry_lines_entry_idx` (`journal_entry_id`), ADD KEY `journal_entry_lines_account_idx` (`account_id`);
+ALTER TABLE `expenses` ADD KEY `expenses_date_idx` (`date`), ADD KEY `expenses_category_idx` (`expense_category_id`);
+ALTER TABLE `wishlists` ADD UNIQUE KEY `wishlists_customer_variant_unique` (`customer_id`, `product_variant_id`);
+ALTER TABLE `reviews` ADD KEY `reviews_product_status_idx` (`product_id`, `status`(50));
+ALTER TABLE `activity_log` ADD KEY `activity_log_subject_idx` (`subject_type`(191), `subject_id`), ADD KEY `activity_log_created_idx` (`created_at`);
+ALTER TABLE `sessions` ADD KEY `sessions_user_idx` (`user_id`), ADD KEY `sessions_last_activity_idx` (`last_activity`);
 
 SET FOREIGN_KEY_CHECKS=1;

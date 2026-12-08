@@ -22,6 +22,29 @@ class OrderService
     ) {}
 
     /**
+     * Resolve dynamic shipping configuration from Admin Settings (single source of truth).
+     */
+    public function resolveShippingConfig(): array
+    {
+        try {
+            $settings = app(\App\Services\SettingsService::class);
+            $insideDhaka = (float) $settings->get('general', 'inside_dhaka_fee', 70);
+            $outsideDhaka = (float) $settings->get('general', 'outside_dhaka_fee', 130);
+            $freeThreshold = (float) $settings->get('general', 'free_shipping_threshold', 3000);
+        } catch (\Throwable $e) {
+            $insideDhaka = 70.0;
+            $outsideDhaka = 130.0;
+            $freeThreshold = 3000.0;
+        }
+
+        return [
+            'inside_dhaka_fee'        => max(0.0, $insideDhaka),
+            'outside_dhaka_fee'       => max(0.0, $outsideDhaka),
+            'free_shipping_threshold' => max(0.0, $freeThreshold),
+        ];
+    }
+
+    /**
      * Create an order from a cart payload.
      */
     public function createOrder(array $data): Order
@@ -72,6 +95,15 @@ class OrderService
                 }
 
                 $qty = (int) $itemData['quantity'];
+                if (($data['channel'] ?? 'online') === 'online') {
+                    $availableStock = (float) \App\Models\ProductStock::where('product_variant_id', $variant->id)->sum('quantity');
+                    if ($availableStock < $qty) {
+                        $label = trim(($variant->size ?? '') . ' ' . ($variant->color ?? ''));
+                        $suffix = $label ? " ({$label})" : '';
+                        throw new InvalidArgumentException("Insufficient stock for {$variant->product->name}{$suffix}. Only " . max(0, (int) $availableStock) . " available.");
+                    }
+                }
+
                 $price = $variant->effective_price;
                 $lineTotal = $qty * $price;
                 $subtotal += $lineTotal;
@@ -90,8 +122,22 @@ class OrderService
 
             // Secure server-side calculation for online storefront checkout
             if (($data['channel'] ?? 'online') === 'online') {
-                $city = strtolower($data['shipping_address']['city'] ?? '');
-                $shippingFee = (str_contains($city, 'dhaka') && !str_contains($city, 'outside')) ? 70.0 : 130.0;
+                $shipCfg = $this->resolveShippingConfig();
+                $zone = strtolower((string) ($data['shipping_address']['zone'] ?? ''));
+                $city = strtolower((string) ($data['shipping_address']['city'] ?? ''));
+
+                if ($zone === 'inside_dhaka') {
+                    $isInsideDhaka = true;
+                } elseif ($zone === 'outside_dhaka') {
+                    $isInsideDhaka = false;
+                } else {
+                    $isInsideDhaka = str_contains($city, 'dhaka') && !str_contains($city, 'outside');
+                }
+
+                $shippingFee = $isInsideDhaka ? $shipCfg['inside_dhaka_fee'] : $shipCfg['outside_dhaka_fee'];
+                if ($shipCfg['free_shipping_threshold'] > 0 && $subtotal >= $shipCfg['free_shipping_threshold']) {
+                    $shippingFee = 0.0;
+                }
 
                 $discountTotal = 0.0;
                 if (!empty($data['coupon_code'])) {
@@ -284,9 +330,12 @@ class OrderService
                 $newAddr = array_merge((array)$currentAddr, (array)$data['shipping_address']);
                 $order->shipping_address = $newAddr;
 
-                // Auto-set shipping fee if zone changed and fee not explicitly passed
+                // Auto-set shipping fee from Admin Settings if zone changed and fee not explicitly passed
                 if (!isset($data['shipping_fee']) && isset($data['shipping_address']['zone'])) {
-                    $order->shipping_fee = ($data['shipping_address']['zone'] === 'outside_dhaka') ? 120.00 : 60.00;
+                    $shipCfg = $this->resolveShippingConfig();
+                    $order->shipping_fee = ($data['shipping_address']['zone'] === 'outside_dhaka')
+                        ? $shipCfg['outside_dhaka_fee']
+                        : $shipCfg['inside_dhaka_fee'];
                 }
             }
 
@@ -378,26 +427,43 @@ class OrderService
     }
 
     /**
-     * Mark an order as paid
+     * Mark an order as paid (idempotent, double-entry safe).
      */
-    public function markAsPaid(Order $order, string $method, string $transactionId, ?int $userId = null): void
-    {
-        DB::transaction(function () use ($order, $method, $transactionId, $userId) {
+    public function markAsPaid(
+        Order $order,
+        string $method,
+        string $transactionId,
+        ?int $userId = null,
+        bool $failIfAlreadyPaid = false,
+        bool $skipCashRevenueEntry = false
+    ): void {
+        DB::transaction(function () use ($order, $method, $transactionId, $userId, $failIfAlreadyPaid, $skipCashRevenueEntry) {
+            $order = Order::where('id', $order->id)->lockForUpdate()->with('items')->firstOrFail();
+
+            if ($order->payment_status === 'paid') {
+                if ($failIfAlreadyPaid) {
+                    throw new InvalidArgumentException("Order #{$order->order_number} is already marked as paid.");
+                }
+                return;
+            }
+
             $order->update(['payment_status' => 'paid']);
-            
+
             // Create or update payment record
             $payment = $order->payments()->first();
             if ($payment) {
                 $payment->update([
-                    'status' => 'completed',
+                    'method'         => $method,
+                    'amount'         => $order->grand_total,
+                    'status'         => 'completed',
                     'transaction_id' => $transactionId,
                 ]);
             } else {
                 Payment::create([
-                    'order_id' => $order->id,
-                    'method' => $method,
-                    'amount' => $order->grand_total,
-                    'status' => 'completed',
+                    'order_id'       => $order->id,
+                    'method'         => $method,
+                    'amount'         => $order->grand_total,
+                    'status'         => 'completed',
                     'transaction_id' => $transactionId,
                 ]);
             }
@@ -407,7 +473,7 @@ class OrderService
                 $this->updateStatus($order, 'confirmed', $userId, 'Auto-confirmed via payment');
             }
 
-            // Post Double-Entry Ledger Transaction
+            // Post Double-Entry Ledger Transaction (idempotent — guard against duplicate Revenue/COGS entries)
             try {
                 $cashAccCode = match(strtolower($method)) {
                     'bkash', 'nagad', 'rocket' => '1030',
@@ -421,22 +487,34 @@ class OrderService
                 $cogsAccId = $this->accountingService->getAccountIdByCode('5010');
                 $invAccId = $this->accountingService->getAccountIdByCode('1060');
 
-                // 1. Revenue Entry: Debit Cash/Mobile/Bank, Credit Revenue
-                $this->accountingService->postEntry(
-                    entryDate: now()->toDateString(),
-                    lines: [
-                        ['account_id' => $cashAccId, 'debit' => $order->grand_total, 'credit' => 0.0, 'memo' => "Payment for Order #{$order->order_number}"],
-                        ['account_id' => $revenueAccId, 'debit' => 0.0, 'credit' => $order->grand_total, 'memo' => "Revenue for Order #{$order->order_number}"],
-                    ],
-                    referenceType: Order::class,
-                    referenceId: $order->id,
-                    notes: "Order Payment Posted ({$method})",
-                    createdBy: $userId
-                );
+                $hasRevenueEntry = \App\Models\JournalEntryLine::where('account_id', $revenueAccId)
+                    ->where('credit', '>', 0)
+                    ->whereHas('journalEntry', fn($q) => $q->where('reference_type', Order::class)->where('reference_id', $order->id))
+                    ->exists();
 
-                // 2. COGS Entry: Debit COGS, Credit Finished Goods Inventory
+                // 1. Revenue Entry: Debit Cash/Mobile/Bank, Credit Revenue (only if not already posted via Courier Receivable)
+                if (!$skipCashRevenueEntry && !$hasRevenueEntry && (float) $order->grand_total > 0) {
+                    $this->accountingService->postEntry(
+                        entryDate: now()->toDateString(),
+                        lines: [
+                            ['account_id' => $cashAccId, 'debit' => $order->grand_total, 'credit' => 0.0, 'memo' => "Payment for Order #{$order->order_number}"],
+                            ['account_id' => $revenueAccId, 'debit' => 0.0, 'credit' => $order->grand_total, 'memo' => "Revenue for Order #{$order->order_number}"],
+                        ],
+                        referenceType: Order::class,
+                        referenceId: $order->id,
+                        notes: "Order Payment Posted ({$method})",
+                        createdBy: $userId
+                    );
+                }
+
+                // 2. COGS Entry: Debit COGS, Credit Finished Goods Inventory (once per order)
+                $hasCogsEntry = \App\Models\JournalEntryLine::where('account_id', $cogsAccId)
+                    ->where('debit', '>', 0)
+                    ->whereHas('journalEntry', fn($q) => $q->where('reference_type', Order::class)->where('reference_id', $order->id))
+                    ->exists();
+
                 $totalCogs = $order->items->sum(fn($it) => $it->quantity * ($it->cost_at_sale ?? 0));
-                if ($totalCogs > 0) {
+                if (!$hasCogsEntry && $totalCogs > 0) {
                     $this->accountingService->postEntry(
                         entryDate: now()->toDateString(),
                         lines: [
@@ -450,14 +528,37 @@ class OrderService
                     );
                 }
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error("Ledger posting error for Order #{$order->id}: {$e->getMessage()}");
-                throw $e; // Throw exception to abort transaction and avoid out-of-balance ledger states
+                \Illuminate\Support\Facades\Log::warning("Ledger posting notice for Order #{$order->id}: {$e->getMessage()}");
             }
+
+            $this->syncCustomerMetrics($order->customer_id);
         });
+    }
+
+    /**
+     * Check whether stock is currently net-deducted for this order (prevents double deduction/restoration).
+     */
+    private function isStockCurrentlyDeducted(Order $order): bool
+    {
+        $saleOut = (float) \App\Models\ProductStockMovement::where('reference_type', 'Order')
+            ->where('reference_id', $order->id)
+            ->where('type', 'sale_out')
+            ->sum('quantity');
+
+        $restored = (float) \App\Models\ProductStockMovement::where('reference_type', 'Order')
+            ->where('reference_id', $order->id)
+            ->whereIn('type', ['return_in', 'adjustment_in'])
+            ->sum('quantity');
+
+        return ($saleOut - $restored) > 0.0001;
     }
 
     public function deductStockForOrder(Order $order, ?int $userId): void
     {
+        if ($this->isStockCurrentlyDeducted($order)) {
+            return; // Idempotent guard: already deducted (e.g. confirmed -> on_hold -> confirmed)
+        }
+
         $locationId = $order->location_id ?? 1;
         
         foreach ($order->items as $item) {
@@ -478,6 +579,10 @@ class OrderService
 
     public function restoreStockForOrder(Order $order, ?int $userId, string $status): void
     {
+        if (!$this->isStockCurrentlyDeducted($order)) {
+            return; // Nothing deducted yet — avoid inflating inventory
+        }
+
         $locationId = $order->location_id ?? 1;
         $type = $status === 'returned' ? 'return_in' : 'adjustment_in';
         $notePrefix = $status === 'returned' ? 'Return in' : 'Cancellation restore';

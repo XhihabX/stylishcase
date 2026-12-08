@@ -81,29 +81,16 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Selling",
     items: [
       {
-        label: "E-commerce",
+        label: "Online Store",
         href: "/adminportal/superadmin/ecommerce/",
         icon: ShoppingCart,
         permission: "ecommerce.catalog.manage",
       },
       {
-        label: "POS Counter Terminal",
-        href: "/adminportal/superadmin/pos/",
-        icon: Store,
-        permission: "pos.access",
-        badge: "POS",
-      },
-      {
-        label: "POS Sales History",
-        href: "/adminportal/superadmin/pos-history/",
-        icon: Receipt,
-        permission: "pos.access",
-      },
-      {
         label: "Coupons & Discounts",
         href: "/adminportal/superadmin/marketing/coupons/",
         icon: Tag,
-        permission: "marketing.coupons.manage",
+        permission: "ecommerce.coupons.manage",
       },
     ],
   },
@@ -278,7 +265,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                           className={cn(
                             "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-300 relative overflow-hidden",
                             isActive
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-xs font-semibold"
+                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-sm font-semibold"
                               : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground border border-transparent"
                           )}
                         >

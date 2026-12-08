@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 import {
@@ -39,6 +40,7 @@ const PERIOD_OPTIONS = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { toast } = useAdminFeedback();
   const [period, setPeriod] = useState<string>("today");
   const [channelFilter, setChannelFilter] = useState<string>("");
   const [startDate, setStartDate] = useState<string>("");
@@ -90,13 +92,13 @@ export default function DashboardPage() {
         payment_method: "cash",
         date: new Date().toISOString().split("T")[0],
       });
-      alert("Expense recorded successfully!");
+      toast.success("Expense recorded successfully!");
       setShowQuickExpenseModal(false);
       setExpenseAmount("");
       setExpenseNote("");
       refetch();
     } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to record expense.");
+      toast.error(err.response?.data?.message || "Failed to record expense.");
     } finally {
       setIsSubmittingExpense(false);
     }
@@ -219,7 +221,7 @@ export default function DashboardPage() {
             {(error as any)?.response?.status === 401 && (
               <Link
                 href="/adminportal/superadmin/login/"
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm"
               >
                 Re-Authenticate Login
               </Link>
@@ -227,7 +229,7 @@ export default function DashboardPage() {
             <button
               onClick={() => refetch()}
               disabled={isFetching}
-              className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 hover:bg-rose-100 dark:hover:bg-slate-800 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2 transition-all shadow-xs"
+              className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 hover:bg-rose-100 dark:hover:bg-slate-800 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2 transition-all shadow-sm"
             >
               <RefreshCcw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-rose-500" : ""}`} />
               <span>Retry Connection</span>
@@ -237,7 +239,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── TOP EXECUTIVE HEADER BAR & PERIOD FILTER ── */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700/80 p-5 sm:p-6 rounded-2xl shadow-xs">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700/80 p-5 sm:p-6 rounded-2xl shadow-sm">
         <div>
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
             <span className="hover:text-foreground transition-colors">Admin Control Center</span>
@@ -282,7 +284,7 @@ export default function DashboardPage() {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                   period === preset.id
-                    ? "bg-indigo-600 text-white shadow-xs"
+                    ? "bg-indigo-600 text-white shadow-sm"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/50"
                 }`}
               >
@@ -291,7 +293,7 @@ export default function DashboardPage() {
             ))}
           {/* Conditional Styled Custom Date Range Picker Bar */}
           {period === "custom" && (
-            <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/90 px-3 py-1.5 rounded-xl border border-indigo-500/40 shadow-xs animate-in fade-in slide-in-from-top-1 duration-200 flex-wrap">
+            <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/90 px-3 py-1.5 rounded-xl border border-indigo-500/40 shadow-sm animate-in fade-in slide-in-from-top-1 duration-200 flex-wrap">
               <div className="flex items-center gap-1.5">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">From:</span>
                 <input
@@ -327,40 +329,10 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Channel Selector */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-2xs">
-          {[
-            { id: "", label: "All" },
-            { id: "online", label: "E-Com" },
-            { id: "pos", label: "POS" },
-          ].map((channel) => (
-            <button
-              key={channel.id}
-              onClick={() => setChannelFilter(channel.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                channelFilter === channel.id
-                  ? "bg-[#6366F1] text-white shadow-xs"
-                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/50"
-              }`}
-            >
-              {channel.label}
-            </button>
-          ))}
-        </div>
-
-          <Link
-            href="/adminportal/superadmin/pos/"
-            className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-xs active:scale-95"
-            title="Launch POS Counter Terminal"
-          >
-            <Store className="w-4 h-4 text-white" />
-            <span className="hidden sm:inline">POS Terminal</span>
-          </Link>
-
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-2 transition-all shadow-xs active:scale-95"
+            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-2 transition-all shadow-sm active:scale-95"
             title="Refresh Live Metrics"
           >
             <RefreshCcw className={`w-4 h-4 ${isFetching ? "animate-spin text-indigo-500" : "text-slate-500 dark:text-slate-400"}`} />
@@ -429,7 +401,7 @@ export default function DashboardPage() {
       <section className="dashboard-section-panel space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-300 dark:border-slate-700/90">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center shrink-0 shadow-sm">
               <ShoppingCart className="w-4 h-4" />
             </div>
             <div>
@@ -545,7 +517,7 @@ export default function DashboardPage() {
       <section className="dashboard-section-panel space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-300 dark:border-slate-700/90">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-center shrink-0 shadow-sm">
               <Boxes className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
@@ -661,7 +633,7 @@ export default function DashboardPage() {
       <section className="dashboard-section-panel space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-300 dark:border-slate-700/90">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200/80 dark:border-purple-800/60 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200/80 dark:border-purple-800/60 flex items-center justify-center shrink-0 shadow-sm">
               <Package className="w-4 h-4" />
             </div>
             <div>
@@ -674,7 +646,7 @@ export default function DashboardPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Active apparel catalog items, stock availability status, and category taxonomy distribution
+                Active mobile accessory catalog items, stock availability status, and category taxonomy distribution
               </p>
             </div>
           </div>
@@ -703,7 +675,7 @@ export default function DashboardPage() {
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/50">
                   Total Items
                 </span>
-                <span className="text-muted-foreground font-medium truncate">Apparel Master Items</span>
+                <span className="text-muted-foreground font-medium truncate">Catalog Master Items</span>
               </div>
             </div>
           </div>
@@ -773,127 +745,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* ── 🏬 SECTION 4: OMNICHANNEL REVENUE & POS INTELLIGENCE ── */}
-      <section className="dashboard-section-panel space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-300 dark:border-slate-700/90">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200/80 dark:border-teal-800/60 flex items-center justify-center shrink-0 shadow-xs">
-              <Store className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-                  Omnichannel Sales &amp; POS Intelligence
-                </h2>
-                <span className="text-[10px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-2.5 py-0.5 rounded-full border border-teal-200/80 dark:border-teal-800/60 uppercase tracking-wider">
-                  Offline vs Online
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Real-time breakdown between E-Commerce website orders and offline POS retail counter transactions
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/adminportal/superadmin/finance"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline transition-colors shrink-0"
-          >
-            View Finance Ledger <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="dashboard-kpi-grid w-full">
-          {/* Tile 1: E-Commerce Online Revenue */}
-          <div className="saas-kpi-card">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">E-Commerce Web Sales</span>
-              <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-sky-800/50 flex items-center justify-center shrink-0">
-                <Globe className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
-                {formatCurrency(s?.sales?.online_revenue || 0)}
-              </div>
-              <div className="flex items-center gap-2 mt-2.5 text-[11px]">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/50">
-                  {s?.sales?.online_order_count || 0} Web Orders
-                </span>
-                <span className="text-muted-foreground font-medium truncate">Online Storefront</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Tile 2: Offline POS Counter Sales */}
-          <div className="saas-kpi-card">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Offline POS Counter Sales</span>
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center shrink-0">
-                <Store className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight">
-                {formatCurrency(s?.sales?.pos_revenue || 0)}
-              </div>
-              <div className="flex items-center gap-2 mt-2.5 text-[11px]">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">
-                  {s?.sales?.pos_order_count || 0} POS Receipts
-                </span>
-                <span className="text-muted-foreground font-medium truncate">Retail Stores</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Tile 3: Total Consolidated Sales */}
-          <div className="saas-kpi-card">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Combined Sales</span>
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/50 flex items-center justify-center shrink-0">
-                <Wallet className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
-                {formatCurrency((s?.sales?.online_revenue || 0) + (s?.sales?.pos_revenue || 0))}
-              </div>
-              <div className="flex items-center gap-2 mt-2.5 text-[11px]">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/50">
-                  Omnichannel Total
-                </span>
-                <span className="text-muted-foreground font-medium truncate">{totalOrdersCount} Total Transactions</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Tile 4: POS Offline Revenue Ratio */}
-          <div className="saas-kpi-card">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Offline POS Revenue Mix</span>
-              <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200/70 dark:border-purple-800/50 flex items-center justify-center shrink-0">
-                <BarChart3 className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400 font-mono tracking-tight">
-                {((s?.sales?.online_revenue || 0) + (s?.sales?.pos_revenue || 0)) > 0
-                  ? Math.round(((s?.sales?.pos_revenue || 0) / ((s?.sales?.online_revenue || 0) + (s?.sales?.pos_revenue || 0))) * 100)
-                  : 0}%
-              </div>
-              <div className="flex items-center gap-2 mt-2.5 text-[11px]">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/50">
-                  POS vs Web Ratio
-                </span>
-                <span className="text-muted-foreground font-medium truncate">Counter Retail Share</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ── 🔴 CRITICAL SYSTEM ALERTS BANNER ── */}
       {totalCriticalAlerts > 0 && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
               <AlertTriangle className="w-5 h-5" />
@@ -917,7 +771,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link href="/adminportal/superadmin/raw-materials" className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-neutral-900 font-bold text-xs hover:bg-amber-400 transition-colors shadow-xs">
+            <Link href="/adminportal/superadmin/raw-materials" className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-neutral-900 font-bold text-xs hover:bg-amber-400 transition-colors shadow-sm">
               Review Inventory Alerts →
             </Link>
             <Link href="/adminportal/superadmin/shipments/failed" className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-border text-foreground font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
@@ -931,7 +785,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left Column (7 cols on lg, 8 cols on xl): Sales Statistic Trend */}
-        <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-xs space-y-4">
+        <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-border/60 pb-3 flex-wrap gap-2">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Sales & Revenue Trend</h2>
@@ -998,7 +852,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right Column (5 cols on lg, 4 cols on xl): Category & Pipeline Analytics */}
-        <div className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-xs space-y-5 flex flex-col justify-between">
+        <div className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-sm space-y-5 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Category & Pipeline Share</h2>
             <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 font-mono bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-0.5 rounded-full border border-indigo-200/70 dark:border-indigo-800/50">Live Analytics</span>
@@ -1115,28 +969,14 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Recent Orders & Activity Table (8 Cols on xl, 7 Cols on lg) */}
-        <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-xs space-y-4">
+        <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-border/60 pb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setTableTab("orders")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  tableTab === "orders"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
+                className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm"
               >
-                Recent Orders ({recentOrdersData?.length || 0})
-              </button>
-              <button
-                onClick={() => setTableTab("work_orders")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  tableTab === "work_orders"
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
-              >
-                Factory Production ({s?.operations?.active_work_orders || 0})
+                Recent E-Commerce Orders ({recentOrdersData?.length || 0})
               </button>
             </div>
 
@@ -1211,7 +1051,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Top Performers / Best Sellers Leaderboard (4 Cols on xl, 5 Cols on lg) */}
-        <div className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-xs space-y-4">
+        <div className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <Award className="w-4 h-4 text-amber-500" /> Stock & Top Performers

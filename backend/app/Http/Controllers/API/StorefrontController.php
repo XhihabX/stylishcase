@@ -5,9 +5,11 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\Review;
 use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class StorefrontController extends Controller
 {
@@ -76,48 +78,13 @@ class StorefrontController extends Controller
                     'right_button_text' => $all['promo_banner_2']['right_button_text'] ?? 'BUY NOW',
                     'right_button_url' => $all['promo_banner_2']['right_button_url'] ?? '/products',
                 ],
-                'homepage_reviews' => isset($all['general']['homepage_reviews']) && is_string($all['general']['homepage_reviews'])
-                    ? json_decode($all['general']['homepage_reviews'], true)
-                    : (isset($all['general']['homepage_reviews']) && is_array($all['general']['homepage_reviews'])
-                        ? $all['general']['homepage_reviews']
-                        : [
-                            [
-                                'id' => 1,
-                                'name' => 'Tanvir Ahmed',
-                                'location' => 'Dhaka',
-                                'avatar_url' => '',
-                                'rating' => 5,
-                                'comment' => 'The phone case quality is top-notch! Fits my iPhone snugly, buttons feel clicky, and the raised camera bezel protects the lenses perfectly.',
-                                'verified' => true
-                            ],
-                            [
-                                'id' => 2,
-                                'name' => 'Mahmudul Hasan',
-                                'location' => 'Chittagong',
-                                'avatar_url' => '',
-                                'rating' => 5,
-                                'comment' => 'Received delivery within 24 hours in Chittagong via Cash on Delivery! Packaging and MagSafe grip exceeded expectations.',
-                                'verified' => true
-                            ],
-                            [
-                                'id' => 3,
-                                'name' => 'Sabbir Hossain',
-                                'location' => 'Sylhet',
-                                'avatar_url' => '',
-                                'rating' => 5,
-                                'comment' => 'Ordered a shockproof case and 9H lens protector together. Exact model fit and genuine finish. Will definitely order again!',
-                                'verified' => true
-                            ],
-                            [
-                                'id' => 4,
-                                'name' => 'Ariful Islam',
-                                'location' => 'Rajshahi',
-                                'avatar_url' => '',
-                                'rating' => 5,
-                                'comment' => 'Very responsive support and hassle-free COD checkout with doorstep inspection. The case looks even better in hand than photos.',
-                                'verified' => true
-                            ],
-                        ]),
+                'homepage_reviews' => $this->resolveHomepageReviews($all),
+                'homepage' => $this->resolveHomepageConfig($all),
+                'shipping' => [
+                    'inside_dhaka_fee'        => max(0.0, (float) ($all['general']['inside_dhaka_fee'] ?? 70)),
+                    'outside_dhaka_fee'       => max(0.0, (float) ($all['general']['outside_dhaka_fee'] ?? 130)),
+                    'free_shipping_threshold' => max(0.0, (float) ($all['general']['free_shipping_threshold'] ?? 3000)),
+                ],
                 'marketing' => [
                     'facebook_pixel_id' => $all['marketing']['facebook_pixel_id'] ?? null,
                     'ga4_measurement_id' => $all['marketing']['ga4_measurement_id'] ?? null,
@@ -141,37 +108,72 @@ class StorefrontController extends Controller
 
     public function products(Request $request): JsonResponse
     {
-        $query = Product::with(['category', 'images', 'variants.stocks'])->where('is_ecom_active', true);
+        $query = Product::with(['category', 'images', 'variants.stocks'])
+            ->where('is_ecom_active', true)
+            ->active();
 
-        // Check if active products exist, else fetch all to guarantee storefront visibility
-        $activeCount = (clone $query)->active()->count();
-        if ($activeCount > 0) {
-            $query->active();
+        if (Schema::hasTable('reviews')) {
+            $query->withCount(['reviews as reviews_count' => fn($q) => $q->where('status', 'approved')])
+                  ->withAvg(['reviews as average_rating' => fn($q) => $q->where('status', 'approved')], 'rating');
         }
 
-        $products = $query
-            ->when($request->category_id, function($q) use ($request) {
-                $q->where('category_id', $request->category_id)
-                  ->orWhereHas('category', function($q2) use ($request) {
-                      $q2->where('parent_id', $request->category_id);
-                  });
-            })
-            ->when($request->category && !$request->category_id, function($q) use ($request) {
-                $catSlug = strtolower(trim($request->category));
-                $q->whereHas('category', function($cq) use ($catSlug) {
-                    $cq->whereRaw('LOWER(name) = ?', [$catSlug])
-                       ->orWhereRaw('LOWER(REPLACE(REPLACE(name, " ", "-"), "&", "-")) LIKE ?', ["%{$catSlug}%"]);
+        $query
+            ->when($request->category_id, function ($q) use ($request) {
+                $catId = $request->category_id;
+                $q->where(function ($sub) use ($catId) {
+                    $sub->where('category_id', $catId)
+                        ->orWhereHas('category', function ($q2) use ($catId) {
+                            $q2->where('parent_id', $catId);
+                        });
                 });
             })
-            ->when($request->search, fn($q) => $q->where('name', 'like', "%{$request->search}%"));
+            ->when($request->category && !$request->category_id, function ($q) use ($request) {
+                $catSlug = strtolower(trim((string) $request->category));
+                if ($catSlug !== 'new-arrivals' && $catSlug !== 'deals') {
+                    $q->whereHas('category', function ($cq) use ($catSlug) {
+                        $cq->whereRaw('LOWER(name) = ?', [$catSlug])
+                            ->orWhereRaw('LOWER(REPLACE(REPLACE(name, " ", "-"), "&", "-")) LIKE ?', ["%{$catSlug}%"]);
+                    });
+                }
+            })
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = trim((string) $request->search);
+                $like = "%{$term}%";
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('name', 'like', $like)
+                        ->orWhere('description', 'like', $like)
+                        ->orWhere('brand', 'like', $like)
+                        ->orWhere('sku_prefix', 'like', $like)
+                        ->orWhereHas('category', function ($cq) use ($like) {
+                            $cq->where('name', 'like', $like);
+                        })
+                        ->orWhereHas('variants', function ($vq) use ($like) {
+                            $vq->where('size', 'like', $like)
+                                ->orWhere('color', 'like', $like)
+                                ->orWhere('sku', 'like', $like);
+                        });
+                });
+            });
 
-        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'is_featured')) {
-            $query->orderByDesc('is_featured');
+        $sort = strtolower(trim((string) $request->input('sort', '')));
+        if ($sort === 'price_asc') {
+            $query->orderByRaw('COALESCE(NULLIF(discount_price, 0), base_price) ASC');
+        } elseif ($sort === 'price_desc') {
+            $query->orderByRaw('COALESCE(NULLIF(discount_price, 0), base_price) DESC');
+        } elseif ($sort === 'deals') {
+            $query->orderByRaw('CASE WHEN discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN 0 ELSE 1 END ASC')
+                ->orderByRaw('CASE WHEN base_price > 0 AND discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN (base_price - discount_price) / base_price ELSE 0 END DESC')
+                ->orderByDesc('created_at');
+        } elseif ($sort === 'newest') {
+            $query->orderByDesc('created_at');
+        } else {
+            if (Schema::hasColumn('products', 'is_featured')) {
+                $query->orderByDesc('is_featured');
+            }
+            $query->orderByDesc('created_at');
         }
 
-        $products = $query
-            ->orderByDesc('created_at')
-            ->paginate($request->per_page ?? 12);
+        $products = $query->paginate($request->per_page ?? 12);
 
         // Hide sensitive cost_price from public storefront listing
         $sanitizedItems = array_map(function($product) {
@@ -201,7 +203,9 @@ class StorefrontController extends Controller
             $relations[] = 'variants.stocks.location';
         }
 
-        $query = Product::with($relations);
+        $query = Product::with($relations)
+            ->where('is_ecom_active', true)
+            ->active();
 
         if (\Illuminate\Support\Facades\Schema::hasTable('reviews')) {
             $query->with(['reviews' => function($q) {
@@ -210,15 +214,17 @@ class StorefrontController extends Controller
         }
 
         // Try exact match by slug OR numeric id
-        $product = $query->where(function($q) use ($slug) {
-            $q->where('slug', $slug)
-              ->orWhere('id', $slug);
+        $product = (clone $query)->where(function($q) use ($slug) {
+            $q->where('slug', $slug);
+            if (is_numeric($slug)) {
+                $q->orWhere('id', (int) $slug);
+            }
         })->first();
 
         // If not found, try loose name match
         if (!$product) {
             $cleanSlug = str_replace('-', ' ', $slug);
-            $product = $query->where('name', 'like', "%{$cleanSlug}%")->first();
+            $product = (clone $query)->where('name', 'like', "%{$cleanSlug}%")->first();
         }
 
         if (!$product) {
@@ -240,5 +246,329 @@ class StorefrontController extends Controller
             'success' => true,
             'data'    => $product
         ]);
+    }
+
+    /**
+     * POST /api/v1/storefront/track-order
+     * Public guest order lookup verified by Order Number + Phone Number.
+     */
+    public function trackOrder(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'order_number' => ['required', 'string', 'max:100'],
+            'phone'        => ['required', 'string', 'max:30'],
+        ]);
+
+        $orderNum = strtoupper(trim($data['order_number']));
+        $orderNum = ltrim($orderNum, '#');
+        $cleanPhone = preg_replace('/\D+/', '', $data['phone']);
+        if (strlen($cleanPhone) < 8) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter a valid phone number used when placing the order.',
+            ], 422);
+        }
+        $phoneSuffix = substr($cleanPhone, -10);
+
+        $order = \App\Models\Order::with([
+            'items:id,order_id,product_variant_id,name_snapshot,sku_snapshot,quantity,unit_price,line_total',
+            'items.variant:id,size,color',
+            'statusHistory:id,order_id,from_status,to_status,note,created_at',
+            'shipment:id,order_id,courier,tracking_number,consignment_id,status,shipped_at,delivered_at',
+            'customer:id,name,phone',
+        ])->where('order_number', $orderNum)->first();
+
+        if (!$order) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No order found matching that Order Number and phone number.',
+            ], 404);
+        }
+
+        $candidatePhones = [
+            preg_replace('/\D+/', '', (string) ($order->guest_phone ?? '')),
+            preg_replace('/\D+/', '', (string) ($order->customer?->phone ?? '')),
+            preg_replace('/\D+/', '', (string) ($order->shipping_address['phone'] ?? '')),
+        ];
+
+        $matched = false;
+        foreach ($candidatePhones as $p) {
+            if ($p !== '' && str_ends_with($p, $phoneSuffix)) {
+                $matched = true;
+                break;
+            }
+        }
+
+        if (!$matched) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No order found matching that Order Number and phone number.',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'order_number'   => $order->order_number,
+                'status'         => $order->status,
+                'payment_status' => $order->payment_status,
+                'subtotal'       => (float) $order->subtotal,
+                'shipping_fee'   => (float) $order->shipping_fee,
+                'discount_total' => (float) $order->discount_total,
+                'grand_total'    => (float) $order->grand_total,
+                'created_at'     => $order->created_at,
+                'city'           => $order->shipping_address['city'] ?? null,
+                'items'          => $order->items->map(fn($it) => [
+                    'name'       => $it->name_snapshot,
+                    'variant'    => trim(($it->variant?->size ?? '') . ' ' . ($it->variant?->color ?? '')) ?: 'Standard',
+                    'quantity'   => (int) $it->quantity,
+                    'unit_price' => (float) $it->unit_price,
+                    'line_total' => (float) $it->line_total,
+                ])->values(),
+                'status_history' => $order->statusHistory->sortBy('created_at')->values(),
+                'shipment'       => $order->shipment,
+            ],
+        ]);
+    }
+
+    private function resolveHomepageConfig(array $all): array
+    {
+        $hp = $all['homepage'] ?? [];
+
+        $decodeJson = function ($raw, $fallback) {
+            if (is_array($raw)) {
+                return $raw;
+            }
+            if (is_string($raw) && trim($raw) !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    return $decoded;
+                }
+            }
+            return $fallback;
+        };
+
+        $toBool = function ($val, bool $default = true): bool {
+            if ($val === null || $val === '') {
+                return $default;
+            }
+            if (is_bool($val)) {
+                return $val;
+            }
+            return !in_array(strtolower(trim((string) $val)), ['false', '0', 'no', 'off'], true);
+        };
+
+        $defaultHeroSlides = [
+            [
+                'id'                 => 'slide-1',
+                'ribbon_top'         => 'NEW COLLECTION',
+                'ribbon_main'        => 'COD READY',
+                'title'              => 'Elevate Your Everyday Carry',
+                'subtitle'           => 'Discover precision-fit smartphone cases, MagSafe covers & mobile accessories — crafted for style and drop protection.',
+                'cta_text'           => 'Shop Now',
+                'cta_url'            => '/products',
+                'secondary_cta_text' => 'New Arrivals',
+                'secondary_cta_url'  => '/products?sort=newest',
+                'image'              => '/hero-cases.jpg',
+            ],
+            [
+                'id'                 => 'slide-2',
+                'ribbon_top'         => 'BESTSELLERS',
+                'ribbon_main'        => 'MAGSAFE',
+                'title'              => 'Designed for Every Flagship',
+                'subtitle'           => 'Shockproof bumpers, non-yellowing clear acrylics, and 9H camera lens shields with nationwide Cash on Delivery.',
+                'cta_text'           => 'Explore Cases',
+                'cta_url'            => '/products?sort=newest',
+                'secondary_cta_text' => 'Best Deals',
+                'secondary_cta_url'  => '/products?sort=deals',
+                'image'              => '/hero-cases.jpg',
+            ],
+        ];
+
+        $defaultPromoCards = [
+            [
+                'id'          => 'promo-1',
+                'kicker'      => 'New Arrivals',
+                'title'       => "Fresh Cases\nJust In",
+                'button_text' => 'Shop Now',
+                'link_url'    => '/products?sort=newest',
+                'category_id' => '',
+                'theme'       => 'sage',
+                'image'       => '/promo-cases.jpg',
+            ],
+            [
+                'id'          => 'promo-2',
+                'kicker'      => 'Camera & Glass',
+                'title'       => "Protect Every\nAngle",
+                'button_text' => 'Shop Now',
+                'link_url'    => '/products?search=Protector',
+                'category_id' => '',
+                'theme'       => 'sand',
+                'image'       => '/promo-protectors.jpg',
+            ],
+            [
+                'id'          => 'promo-3',
+                'kicker'      => 'Tech Essentials',
+                'title'       => "Upgrade Your\nDaily Setup",
+                'button_text' => 'Shop Now',
+                'link_url'    => '/products?search=Charger',
+                'category_id' => '',
+                'theme'       => 'mist',
+                'image'       => '/promo-chargers.jpg',
+            ],
+        ];
+
+        $defaultTrustBar = [
+            [
+                'icon'     => 'truck',
+                'title'    => 'Fast Delivery',
+                'subtitle' => 'Dhaka ৳70 · Outside ৳130',
+                'href'     => '',
+            ],
+            [
+                'icon'     => 'rotate',
+                'title'    => '7-Day Exchange',
+                'subtitle' => 'Easy model replacement',
+                'href'     => '/terms',
+            ],
+            [
+                'icon'     => 'shield',
+                'title'    => 'Cash on Delivery',
+                'subtitle' => 'Inspect before paying',
+                'href'     => '',
+            ],
+            [
+                'icon'     => 'phone',
+                'title'    => 'Dedicated Support',
+                'subtitle' => 'Sat–Thu · Order & fit help',
+                'href'     => '/contact',
+            ],
+        ];
+
+        $heroSlides = $decodeJson($hp['hero_slides'] ?? null, []);
+        if (count($heroSlides) === 0) {
+            $heroSlides = $defaultHeroSlides;
+        }
+
+        $promoCards = $decodeJson($hp['promo_cards'] ?? null, []);
+        if (count($promoCards) === 0) {
+            $promoCards = $defaultPromoCards;
+        }
+
+        $trustBar = $decodeJson($hp['trust_bar_items'] ?? null, []);
+        if (count($trustBar) === 0) {
+            $trustBar = $defaultTrustBar;
+        }
+
+        $topPicksSort = (string) ($hp['top_picks_sort'] ?? 'featured');
+
+        return [
+            'show_hero'                => $toBool($hp['show_hero'] ?? null, true),
+            'hero_slides'              => $heroSlides,
+            'hero_badges'              => $decodeJson($hp['hero_badges'] ?? null, ['Premium Quality', 'Best Prices', 'Nationwide COD']),
+            'show_categories'          => $toBool($hp['show_categories'] ?? null, true),
+            'categories_limit'         => max(3, min(12, (int) ($hp['categories_limit'] ?? 7))),
+            'show_top_picks'           => $toBool($hp['show_top_picks'] ?? null, true),
+            'top_picks_title'          => trim((string) ($hp['top_picks_title'] ?? '')) ?: 'Top Picks For You',
+            'top_picks_cta_text'       => trim((string) ($hp['top_picks_cta_text'] ?? '')) ?: 'See All Deals',
+            'top_picks_cta_url'        => trim((string) ($hp['top_picks_cta_url'] ?? '')) ?: '/products?sort=deals',
+            'top_picks_sort'           => in_array($topPicksSort, ['featured', 'newest', 'deals'], true) ? $topPicksSort : 'featured',
+            'top_picks_limit'          => max(2, min(20, (int) ($hp['top_picks_limit'] ?? 10))),
+            'show_promo_cards'         => $toBool($hp['show_promo_cards'] ?? null, true),
+            'promo_cards'              => $promoCards,
+            'show_category_shelves'    => $toBool($hp['show_category_shelves'] ?? null, true),
+            'category_shelves_limit'   => max(0, min(8, (int) ($hp['category_shelves_limit'] ?? 3))),
+            'category_shelves_per_row' => max(2, min(10, (int) ($hp['category_shelves_per_row'] ?? 5))),
+            'show_reviews'             => $toBool($hp['show_reviews'] ?? null, true),
+            'reviews_title'            => trim((string) ($hp['reviews_title'] ?? '')) ?: 'Loved By Thousands',
+            'reviews_subtitle'         => trim((string) ($hp['reviews_subtitle'] ?? '')) ?: 'Verified feedback from smartphone owners across Bangladesh',
+            'show_model_finder'        => $toBool($hp['show_model_finder'] ?? null, true),
+            'model_finder_eyebrow'     => trim((string) ($hp['model_finder_eyebrow'] ?? '')) ?: 'Exact Fit Guarantee',
+            'model_finder_title'       => trim((string) ($hp['model_finder_title'] ?? '')) ?: 'Find Your Exact Phone Model',
+            'model_finder_subtitle'    => trim((string) ($hp['model_finder_subtitle'] ?? '')) ?: 'Search by smartphone model, MagSafe series, lens shield, or charger — delivered nationwide with doorstep inspection.',
+            'model_finder_placeholder' => trim((string) ($hp['model_finder_placeholder'] ?? '')) ?: 'Type phone model (e.g. iPhone 16 Pro, S24 Ultra)...',
+            'model_finder_button_text' => trim((string) ($hp['model_finder_button_text'] ?? '')) ?: 'Search',
+            'model_finder_chips'       => $decodeJson($hp['model_finder_chips'] ?? null, []),
+            'show_trust_bar'           => $toBool($hp['show_trust_bar'] ?? null, true),
+            'trust_bar_items'          => $trustBar,
+        ];
+    }
+
+    private function resolveHomepageReviews(array $all): array
+    {
+        if (Schema::hasTable('reviews')) {
+            try {
+                $approved = Review::where('status', 'approved')
+                    ->with(['customer:id,name', 'product:id,name'])
+                    ->latest()
+                    ->limit(9)
+                    ->get();
+
+                if ($approved->isNotEmpty()) {
+                    return $approved->map(function ($rev) {
+                        return [
+                            'id'           => $rev->id,
+                            'name'         => $rev->customer?->name ?: 'Verified Customer',
+                            'location'     => $rev->product?->name ?: 'Verified Buyer',
+                            'avatar_url'   => '',
+                            'rating'       => (int) ($rev->rating ?: 5),
+                            'comment'      => (string) ($rev->comment ?: ''),
+                            'verified'     => true,
+                        ];
+                    })->values()->all();
+                }
+            } catch (\Throwable $e) {
+                // Fall back gracefully to Admin Settings reviews
+            }
+        }
+
+        if (isset($all['general']['homepage_reviews'])) {
+            $configured = is_string($all['general']['homepage_reviews'])
+                ? json_decode($all['general']['homepage_reviews'], true)
+                : $all['general']['homepage_reviews'];
+
+            if (is_array($configured) && count($configured) > 0) {
+                return $configured;
+            }
+        }
+
+        return [
+            [
+                'id'         => 1,
+                'name'       => 'Tanvir Ahmed',
+                'location'   => 'Dhaka',
+                'avatar_url' => '',
+                'rating'     => 5,
+                'comment'    => 'The phone case quality is top-notch! Fits my iPhone snugly, buttons feel clicky, and the raised camera bezel protects the lenses perfectly.',
+                'verified'   => true,
+            ],
+            [
+                'id'         => 2,
+                'name'       => 'Mahmudul Hasan',
+                'location'   => 'Chittagong',
+                'avatar_url' => '',
+                'rating'     => 5,
+                'comment'    => 'Received delivery within 24 hours in Chittagong via Cash on Delivery! Packaging and MagSafe grip exceeded expectations.',
+                'verified'   => true,
+            ],
+            [
+                'id'         => 3,
+                'name'       => 'Sabbir Hossain',
+                'location'   => 'Sylhet',
+                'avatar_url' => '',
+                'rating'     => 5,
+                'comment'    => 'Ordered a shockproof case and 9H lens protector together. Exact model fit and genuine finish. Will definitely order again!',
+                'verified'   => true,
+            ],
+            [
+                'id'         => 4,
+                'name'       => 'Ariful Islam',
+                'location'   => 'Rajshahi',
+                'avatar_url' => '',
+                'rating'     => 5,
+                'comment'    => 'Very responsive support and hassle-free COD checkout with doorstep inspection. The case looks even better in hand than photos.',
+                'verified'   => true,
+            ],
+        ];
     }
 }

@@ -22,7 +22,7 @@ export function useStorefrontCategories() {
   });
 }
 
-export function useStorefrontProducts(params?: { category_id?: number; category?: string; search?: string; page?: number }) {
+export function useStorefrontProducts(params?: { category_id?: number; category?: string; search?: string; sort?: string; page?: number; per_page?: number }) {
   return useQuery({
     queryKey: [STOREFRONT_PRODUCTS_KEY, params],
     queryFn: () => storefrontApi.getProducts(params),
@@ -52,10 +52,11 @@ export function useValidateCoupon() {
   });
 }
 
-export function useWishlist() {
+export function useWishlist(enabled = true) {
   return useQuery({
     queryKey: ["storefront-wishlist"],
     queryFn: () => storefrontApi.getWishlist(),
+    enabled,
     retry: 0,
   });
 }
@@ -63,9 +64,26 @@ export function useWishlist() {
 export function useToggleWishlist() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { product_id: number }) => storefrontApi.toggleWishlist(payload),
+    mutationFn: (payload: { product_id?: number; product_variant_id?: number }) => storefrontApi.toggleWishlist(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["storefront-wishlist"] });
+    },
+  });
+}
+
+export function useTrackOrder() {
+  return useMutation({
+    mutationFn: (payload: { order_number: string; phone: string }) => storefrontApi.trackOrder(payload),
+  });
+}
+
+export function useSubmitReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { product_id: number; rating: number; comment: string }) =>
+      storefrontApi.submitReview(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [STOREFRONT_PRODUCTS_KEY] });
     },
   });
 }

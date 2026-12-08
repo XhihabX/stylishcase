@@ -26,15 +26,18 @@ class WishlistController extends Controller
             return response()->json(['success' => true, 'data' => []]);
         }
 
-        $items = Wishlist::with(['variant.product.images', 'product.images'])
+        $items = Wishlist::with(['variant.product.images', 'variant.product.variants', 'variant.product.category'])
             ->where('customer_id', $customer->id)
             ->get();
 
         $products = $items->map(function ($item) {
-            if ($item->variant && $item->variant->product) {
-                return $item->variant->product;
+            $product = $item->variant?->product;
+            if (!$product) {
+                return null;
             }
-            return $item->product;
+            $arr = $product->toArray();
+            $arr['wishlist_variant_id'] = $item->product_variant_id;
+            return $arr;
         })->filter()->unique('id')->values();
 
         return response()->json([
@@ -65,14 +68,16 @@ class WishlistController extends Controller
             $variantId = \App\Models\ProductVariant::where('product_id', $productId)->first()?->id;
         }
 
-        $query = Wishlist::where('customer_id', $customer->id);
-        if ($variantId) {
-            $query->where('product_variant_id', $variantId);
-        } elseif ($productId) {
-            $query->where('product_id', $productId);
+        if (!$variantId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Product variant not found for wishlist.',
+            ], 422);
         }
 
-        $existing = $query->first();
+        $existing = Wishlist::where('customer_id', $customer->id)
+            ->where('product_variant_id', $variantId)
+            ->first();
 
         if ($existing) {
             $existing->delete();
@@ -86,7 +91,6 @@ class WishlistController extends Controller
         $wishlist = Wishlist::create([
             'customer_id'        => $customer->id,
             'product_variant_id' => $variantId,
-            'product_id'         => $productId,
         ]);
 
         return response()->json([

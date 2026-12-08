@@ -14,12 +14,17 @@ class CreateUserRequest extends FormRequest
 
     public function rules(): array
     {
+        $roleRules = ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')];
+        if (!$this->user()?->isSuperAdmin()) {
+            $roleRules[] = Rule::notIn(['super_admin']);
+        }
+
         return [
             'name'        => ['required', 'string', 'max:255'],
             'email'       => ['required', 'email', 'unique:users,email', 'max:255'],
             'password'    => ['required', 'string', 'min:8'],
             'phone'       => ['nullable', 'string', 'max:30'],
-            'role'        => ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
+            'role'        => $roleRules,
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', 'exists:permissions,name'],
         ];
