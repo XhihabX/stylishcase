@@ -5,7 +5,8 @@ import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import { EditOrderModal } from "../edit-order-modal";
 import { BdCourierModal } from "../bd-courier-modal";
-import { ChevronLeft, Loader2, Package, MapPin, CreditCard, Clock, Truck, StickyNote, Save, Edit3, RefreshCw, ShieldCheck } from "lucide-react";
+import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
+import { ChevronLeft, Loader2, Package, MapPin, CreditCard, Clock, Truck, StickyNote, Save, Edit3, RefreshCw, ShieldCheck, FileText } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -48,7 +49,7 @@ export default function OrderDetailsPage() {
   const id = resolvedId;
   
   const { toast, confirm: confirmAction } = useAdminFeedback();
-  const { data: order, isLoading } = useOrder(id);
+  const { data: order, isLoading, refetch } = useOrder(id);
   const updateStatus = useUpdateOrderStatus();
   const updateAdminNotes = useUpdateAdminNotes();
   const markPaid = useMarkPaid(id);
@@ -58,6 +59,7 @@ export default function OrderDetailsPage() {
   const [isSaved, setIsSaved] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCourierModalOpen, setIsCourierModalOpen] = useState(false);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
 
   useEffect(() => {
     if (order?.admin_notes) {
@@ -148,12 +150,21 @@ export default function OrderDetailsPage() {
           </div>
         </div>
 
-        <button
-          onClick={() => setIsEditModalOpen(true)}
-          className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-extrabold hover:opacity-90 transition-all flex items-center gap-2 shadow-md"
-        >
-          <Edit3 className="h-4 w-4" /> Edit Order Details
-        </button>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setIsInvoiceModalOpen(true)}
+            className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-accent hover:bg-accent/80 border border-border text-foreground text-xs font-extrabold transition-all flex items-center gap-2 cursor-pointer"
+          >
+            <FileText className="h-4 w-4 text-primary" /> Print / Save Invoice
+          </button>
+          <button
+            onClick={() => setIsEditModalOpen(true)}
+            className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-extrabold hover:opacity-90 transition-all flex items-center gap-2 shadow-md cursor-pointer"
+          >
+            <Edit3 className="h-4 w-4" /> Edit Order Details
+          </button>
+        </div>
       </div>
 
       {order.notes && (
@@ -371,7 +382,7 @@ export default function OrderDetailsPage() {
                       const { apiClient } = await import("@/lib/api/client");
                       await apiClient.post(`/shipments/${order.shipment.id}/refresh`);
                       toast.success("Shipment status refreshed from Steadfast!");
-                      window.location.reload();
+                      await refetch();
                     } catch (e: any) {
                       toast.error(e.response?.data?.message || "Failed to refresh status.");
                     }
@@ -470,6 +481,11 @@ export default function OrderDetailsPage() {
         orderNumber={order.order_number}
         isOpen={isCourierModalOpen}
         onClose={() => setIsCourierModalOpen(false)}
+      />
+
+      <OrderInvoiceModal
+        order={isInvoiceModalOpen ? order : null}
+        onClose={() => setIsInvoiceModalOpen(false)}
       />
     </div>
   );

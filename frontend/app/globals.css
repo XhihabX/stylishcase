@@ -679,3 +679,423 @@
     color: #111827 !important;
   }
 }
+
+/* ── SIGNATURE MAGSAFE CASE UNBOXING SPLASH ANIMATIONS ── */
+@keyframes splash-case-draw {
+  0% {
+    stroke-dashoffset: 430;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes splash-soft-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes splash-magsafe-snap {
+  0% {
+    opacity: 0;
+    transform: scale(1.38) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.95) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes splash-magsafe-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  25% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes splash-text-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.splash-case-draw {
+  animation: splash-case-draw 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-case-fill {
+  opacity: 0;
+  animation: splash-soft-fade 0.35s ease-out 0.25s forwards;
+}
+
+.splash-camera-fade {
+  opacity: 0;
+  animation: splash-soft-fade 0.3s ease-out 0.3s forwards;
+}
+
+.splash-magsafe-snap {
+  opacity: 0;
+  animation: splash-magsafe-snap 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+}
+
+.splash-magsafe-ripple {
+  opacity: 0;
+  animation: splash-magsafe-ripple 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.56s forwards;
+}
+
+.splash-magsafe-ripple-delay {
+  opacity: 0;
+  animation: splash-magsafe-ripple 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.68s forwards;
+}
+
+.splash-text-rise {
+  opacity: 0;
+  animation: splash-text-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
+}
+
+.splash-subtitle-rise {
+  opacity: 0;
+  animation: splash-text-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
+}
+
+.splash-curtain {
+  transition-property: transform;
+  transition-duration: 560ms;
+  transition-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/* ── APP-LIKE STOREFRONT CURSOR & CARET HYGIENE ── */
+.storefront {
+  caret-color: transparent;
+  cursor: default;
+}
+
+.storefront a,
+.storefront button,
+.storefront [role="button"],
+.storefront label[for] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.storefront h1,
+.storefront h2,
+.storefront h3,
+.storefront h4,
+.storefront h5,
+.storefront h6,
+.storefront nav,
+.storefront footer {
+  user-select: none;
+}
+
+.storefront input,
+.storefront textarea,
+.storefront [contenteditable="true"] {
+  caret-color: #0E3A2F;
+  cursor: text;
+  user-select: text;
+}
+
+.storefront select {
+  caret-color: transparent;
+  cursor: pointer;
+  user-select: none;
+}
+
+.storefront .font-mono,
+.storefront .select-text {
+  user-select: text;
+}
+
+/* ── MOBILE-FIRST ADMIN PORTAL COMPACT DENSITY SYSTEM ── */
+@media (max-width: 767px) {
+  .admin-theme .admin-glass-header {
+    padding: 0.75rem 0.875rem !important;
+    border-radius: 0.875rem !important;
+    gap: 0.625rem !important;
+  }
+
+  .admin-theme .admin-glass-header h1 {
+    font-size: 1rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .admin-theme .admin-glass-header p {
+    font-size: 0.6875rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .admin-theme .admin-glass-header .w-12.h-12 {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+    border-radius: 0.75rem !important;
+  }
+
+  .admin-theme .admin-glass-header .w-12.h-12 svg {
+    width: 1.1rem !important;
+    height: 1.1rem !important;
+  }
+
+  .admin-theme .admin-card,
+  .admin-theme .admin-glass-card {
+    border-radius: 0.875rem;
+  }
+
+  .admin-theme .animate-page > div {
+    --tw-space-y-reverse: 0;
+  }
+
+  .admin-theme .animate-page > .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.875rem !important;
+  }
+
+  .admin-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .admin-theme select,
+  .admin-theme textarea,
+  .admin-theme .admin-input {
+    font-size: 14px !important;
+    min-height: 36px;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+  }
+
+  .admin-theme .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ── UNIFIED LUXURY MOTION DESIGN SYSTEM ── */
+:root {
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-base: 340ms;
+  --dur-editorial: 600ms;
+}
+
+@keyframes admin-page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes overlay-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hero-slide-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-img-fade {
+  0% {
+    opacity: 0.45;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes stagger-item-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-page {
+  animation: admin-page-enter var(--dur-base) var(--ease-luxury) both;
+}
+
+.animate-overlay {
+  animation: overlay-enter 240ms var(--ease-luxury) both;
+}
+
+.hero-slide-enter {
+  animation: hero-slide-enter 520ms var(--ease-luxury) both;
+}
+
+.hero-img-fade {
+  animation: hero-img-fade 650ms var(--ease-luxury) both;
+}
+
+.stagger-grid > * {
+  animation: stagger-item-in 440ms var(--ease-luxury) both;
+}
+.stagger-grid > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-grid > *:nth-child(2) { animation-delay: 50ms; }
+.stagger-grid > *:nth-child(3) { animation-delay: 100ms; }
+.stagger-grid > *:nth-child(4) { animation-delay: 150ms; }
+.stagger-grid > *:nth-child(5) { animation-delay: 200ms; }
+.stagger-grid > *:nth-child(6) { animation-delay: 250ms; }
+.stagger-grid > *:nth-child(7) { animation-delay: 300ms; }
+.stagger-grid > *:nth-child(8) { animation-delay: 350ms; }
+
+.reveal-section {
+  opacity: 0;
+  transform: translateY(28px) scale(0.985);
+  transition: opacity var(--dur-editorial) var(--ease-luxury),
+              transform var(--dur-editorial) var(--ease-luxury);
+  will-change: opacity, transform;
+}
+
+.reveal-section.reveal-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.editorial-card-hover {
+  transition: transform var(--dur-base) var(--ease-luxury),
+              box-shadow var(--dur-base) var(--ease-luxury),
+              border-color var(--dur-base) var(--ease-luxury);
+}
+
+.editorial-card-hover:hover {
+  transform: translateY(-6px);
+}
+
+.editorial-img-zoom {
+  transition: transform 520ms var(--ease-luxury);
+}
+
+.group:hover .editorial-img-zoom {
+  transform: scale(1.07);
+}
+
+.category-medallion-ring {
+  transition: transform var(--dur-base) var(--ease-luxury),
+              box-shadow var(--dur-base) var(--ease-luxury),
+              border-color var(--dur-base) var(--ease-luxury);
+}
+
+.group:hover .category-medallion-ring {
+  transform: translateY(-6px) scale(1.06);
+  box-shadow: 0 12px 24px rgba(14, 58, 47, 0.14);
+}
+
+.category-medallion-icon {
+  transition: transform var(--dur-base) var(--ease-luxury);
+}
+
+.group:hover .category-medallion-icon {
+  transform: scale(1.13) rotate(-5deg);
+}
+
+.category-viewall-icon {
+  transition: transform var(--dur-base) var(--ease-luxury);
+}
+
+.group:hover .category-viewall-icon {
+  transform: rotate(90deg) scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page,
+  .animate-overlay,
+  .hero-slide-enter,
+  .hero-img-fade,
+  .stagger-grid > *,
+  .splash-case-draw,
+  .splash-case-fill,
+  .splash-camera-fade,
+  .splash-magsafe-snap,
+  .splash-magsafe-ripple,
+  .splash-magsafe-ripple-delay,
+  .splash-text-rise,
+  .splash-subtitle-rise {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .reveal-section {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .editorial-card-hover,
+  .editorial-img-zoom,
+  .category-medallion-ring,
+  .category-medallion-icon,
+  .category-viewall-icon {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ── Branded A4 Customer / Admin Order Invoice Print Isolation ── */
+@media print {
+  body.printing-invoice * {
+    visibility: hidden !important;
+  }
+
+  body.printing-invoice #stylishcase-printable-invoice,
+  body.printing-invoice #stylishcase-printable-invoice * {
+    visibility: visible !important;
+  }
+
+  body.printing-invoice #stylishcase-printable-invoice {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 24px 32px !important;
+    background: #ffffff !important;
+    color: #12231E !important;
+    z-index: 99999 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-invoice .invoice-no-print {
+    display: none !important;
+  }
+}

@@ -20,6 +20,7 @@ import {
   Mail,
   ArrowLeft,
   Trash2,
+  FileText,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,6 +29,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { trackFbEvent } from "@/components/storefront/FacebookPixel";
+import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
 
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -57,6 +59,7 @@ export default function CheckoutPage() {
   const { data: storefrontConfig } = useStorefrontConfig();
 
   const [successOrder, setSuccessOrder] = useState<any>(null);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discount: number } | null>(null);
@@ -466,7 +469,14 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            <div className="pt-4 border-t border-[#EAE8E2]">
+            <div className="pt-4 border-t border-[#EAE8E2] grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setShowInvoiceModal(true)}
+                className="w-full h-12 rounded-full flex items-center justify-center gap-2 bg-[#F8F7F4] hover:bg-[#EAE8E2] border border-[#0E3A2F]/25 text-[#0E3A2F] text-xs font-bold tracking-wider uppercase transition-colors cursor-pointer"
+              >
+                <FileText className="h-4 w-4" /> Download / Print Invoice
+              </button>
               <Link
                 href="/products"
                 className="w-full h-12 rounded-full flex items-center justify-center gap-2 bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-xs font-bold tracking-wider uppercase transition-colors"
@@ -476,6 +486,10 @@ export default function CheckoutPage() {
             </div>
           </div>
         </div>
+        <OrderInvoiceModal
+          order={showInvoiceModal ? successOrder : null}
+          onClose={() => setShowInvoiceModal(false)}
+        />
       </div>
     );
   }

@@ -17,12 +17,10 @@ class StorefrontController extends Controller
 
     public function config(): JsonResponse
     {
-        $all = $this->settingsService->all();
-        
-        // Expose all storefront settings dynamically
-        return response()->json([
-            'success' => true,
-            'data' => [
+        $payload = \Illuminate\Support\Facades\Cache::remember('storefront_config_payload', 300, function () {
+            $all = $this->settingsService->all();
+
+            return [
                 'general' => [
                     'store_name' => $all['general']['store_name'] ?? $all['general']['site_name'] ?? 'Stylish Case BD',
                     'site_name'  => $all['general']['store_name'] ?? $all['general']['site_name'] ?? 'Stylish Case BD',
@@ -30,10 +28,11 @@ class StorefrontController extends Controller
                     'support_email' => $all['general']['support_email'] ?? '',
                     'currency_symbol' => $all['general']['currency_symbol'] ?? '৳',
                     'store_address' => $all['general']['store_address'] ?? 'Dhaka, Bangladesh',
+                    'footer_description' => trim((string) ($all['general']['footer_description'] ?? '')) ?: 'Precision-fit phone cases, 9H camera lens protectors, MagSafe gear, and fast chargers delivered nationwide across Bangladesh.',
                     'announcement_bar_text' => $all['general']['announcement_bar_text'] ?? 'Nationwide Cash on Delivery  ·  Doorstep Inspection  ·  Premium Mobile Accessories',
                     'site_logo' => isset($all['general']['site_logo']) && $all['general']['site_logo']
-                        ? (str_starts_with($all['general']['site_logo'], 'http') 
-                            ? $all['general']['site_logo'] 
+                        ? (str_starts_with($all['general']['site_logo'], 'http')
+                            ? $all['general']['site_logo']
                             : asset('storage/' . preg_replace('/^\/?storage\//', '', $all['general']['site_logo'])))
                         : null,
                     'default_size_guide' => $all['general']['default_size_guide'] ?? null,
@@ -94,8 +93,12 @@ class StorefrontController extends Controller
                     'default_meta_title_template' => $all['seo']['default_meta_title_template'] ?? 'Stylish Case BD | Premium Mobile Accessories',
                     'default_meta_description' => $all['seo']['default_meta_description'] ?? 'Premium phone cases, lens protectors, MagSafe chargers and mobile accessories in Bangladesh.',
                 ],
-            ]
-        ]);
+            ];
+        });
+
+        return response()
+            ->json(['success' => true, 'data' => $payload])
+            ->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     public function categories(): JsonResponse
@@ -103,7 +106,9 @@ class StorefrontController extends Controller
         $categories = \Illuminate\Support\Facades\Cache::remember('nav_categories', 3600, function () {
             return ProductCategory::with(['parent', 'children'])->get();
         });
-        return response()->json(['success' => true, 'data' => $categories]);
+        return response()
+            ->json(['success' => true, 'data' => $categories])
+            ->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     public function products(Request $request): JsonResponse

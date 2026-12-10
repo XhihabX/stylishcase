@@ -114,6 +114,7 @@ class SettingsService
 
         try {
             Cache::forget(self::CACHE_KEY);
+            Cache::forget('storefront_config_payload');
         } catch (\Throwable $e) {}
     }
 }

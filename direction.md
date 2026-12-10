@@ -1,6 +1,6 @@
 # Stylish Case BD — Deployment Direction & Multi-Device Handoff
 
-*Last Updated: 2026-12-07*  
+*Last Updated: 2026-12-10*  
 *Purpose: Resume deployment, DNS/SSL launch, or future development from any device without losing context.*  
 *Security Note: This repository is public. All real passwords, `.env` secrets, API keys, and tokens are intentionally omitted — manage them only inside `/home/stylishc/stylishcase/.env` and cPanel.*
 
@@ -16,10 +16,10 @@
 | **Hosting Provider** | cPanel Shared Hosting on **MirHostBD** |
 | **Server Public IP** | `43.246.200.234` |
 | **cPanel User / Home** | `stylishc` (`/home/stylishc`) |
-| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`, 16/16 PHPUnit Feature Tests passing) |
-| **Frontend Directory** | `/home/stylishc/public_html` (Next.js 15 static export — 57 routes + `/api` & `/storage` PHP bridges) |
+| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`, 17/17 PHPUnit Feature Tests / 102 assertions passing) |
+| **Frontend Directory** | `/home/stylishc/public_html` (Next.js 15 static export — 57 routes + `/api` & `/storage` PHP bridges, `-92.6%` compressed images) |
 | **Database** | MySQL (`stylishc_store` — upgraded 70-table schema with 72 `DECIMAL` columns & 24 `UNIQUE`/index blocks) |
-| **Codebase Status** | **100% Launch-Complete** (POS cleanly removed, 100% Dynamic Homepage Builder, Guest Order Tracking, Customer Forgot/Reset Password, Verified Reviews, Self-Service Returns, Scannable Code128B + QR Steadfast Labels, Zero Native Browser Popups) |
+| **Codebase Status** | **100% Launch-Complete & Hardened** (POS cleanly removed, 100% Dynamic Homepage Builder, MagSafe Unboxing Splash, Unified Luxury Animations, Mobile-First Admin Portal with Live Pending-Order Alert Badges, Customer & Admin Downloadable PDF Invoices, Guest Order Tracking, Customer Forgot/Reset Password, Verified Reviews, Self-Service Returns, Scannable Code128B + QR Steadfast Labels, Full-Stack Speed Optimization & Defense-in-Depth Security Hardening) |
 | **Live Server Sync Needed** | Upload today's fresh `stylishcase_frontend_cpanel.zip` + `stylishcase_backend_cpanel.zip` and re-import upgraded `stylishcase_database.sql` (before adding real products) |
 | **External Blocker** | **DNS `SERVFAIL` on MirHostBD nameservers** blocking public resolution & cPanel AutoSSL DCV (see Section 3) |
 

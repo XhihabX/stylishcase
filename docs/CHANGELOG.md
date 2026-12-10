@@ -1,3 +1,195 @@
+### [2026-12-10] — Branded Downloadable Order Invoices, Mobile Live Admin Alert Badges & GitHub Sync
+
+**What:**
+- **Customer & Admin Downloadable A4 Invoice (`OrderInvoiceModal.tsx` & `globals.css`):** Created a reusable branded Stylish Case BD invoice modal (live store header from `useStorefrontConfig()`, order/payment meta, billing/shipping block, itemized table with variant/model details, subtotal/discount/shipping/grand total, and 7-day exchange footer) with isolated `body.printing-invoice` `@media print` CSS for crisp 1-tap **Print / Save as PDF** output without affecting Steadfast 3"×3" shipping labels. Wired into **Checkout Thank You** (`checkout/page.tsx`), **Customer Account → Orders** (`account/page.tsx`), and **Admin Order Details** (`orders/[id]/client-page.tsx`).
+- **Mobile-Friendly Live Admin Alert Badge (`(admin)/layout.tsx` & `AdminNotificationBell.tsx`):** Centralized visibility-aware 45s `/notifications` polling in `AdminShell` (eliminating duplicate requests), added a live red pending-order counter badge directly on the mobile bottom tab bar's **Orders** icon, fixed invalid `h-4.5 w-4.5` Tailwind classes on the bell, and upgraded the Bell popover into a touch-friendly mobile sheet.
+- **Documentation & GitHub Sync:** Updated `direction.md`, `docs/ARCHITECTURE.md`, and `docs/CHANGELOG.md`, rebuilt fresh cPanel zips, and pushed all recent upgrades to `origin/main`.
+
+**Why:** Give customers and admins instant printable/PDF receipts and give mobile admins immediate visibility into pending orders without opening submenus.
+**How:** Built zero-dependency browser print-isolated invoice modal and shared visibility-aware alert state across the Admin shell.
+**Impact:** Clean UX upgrade across Storefront and Mobile Admin with zero backend schema changes.
+
+---
+
+### [2026-12-10] — Defense-in-Depth Security Hardening (Rate Limits, Modern Headers, SVG Sandboxing, CORS & Dotfile Blocking)
+
+**What:**
+- **API Rate-Limiting (`backend/routes/api.php`):** Added `throttle:15,1` on `POST /storefront/validate-coupon` (blocks coupon brute-forcing), `throttle:10,1` on `POST /storefront/reviews` (blocks review spam), `throttle:6,1` on `POST /admin/auth/change-password` & `/auth/change-password`, and `throttle:5,1` on `/system/migrate`.
+- **Modern Security Headers & Authenticated Cache Lock (`SecurityHeadersMiddleware.php` & `frontend/public/.htaccess`):** Added `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-site`, stripped `X-Powered-By` / `Server`, and enforced `Cache-Control: no-store, private` + `Pragma: no-cache` on every Bearer-authenticated API response.
+- **SVG XSS Sandboxing (`frontend/public/storage/index.php`):** Added `Cross-Origin-Resource-Policy: same-site` on all served media and `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` on `image/svg+xml` files so no uploaded SVG can execute scripts.
+- **Apache Sensitive File Protection (`frontend/public/.htaccess`):** Added `<FilesMatch>` deny rules blocking direct web access to `.env`, `.git`, `.sql`, `.bak`, `.log`, `.sh`, `.py`, `.ini`, and `.sqlite` files while preserving `.well-known/` for AutoSSL.
+- **Explicit CORS Allowlists & Bridge Hygiene (`backend/config/cors.php`, `frontend/public/api/index.php`):** Replaced wildcard `allowed_methods`/`allowed_headers` with explicit allowlists and removed the legacy per-request `.env` read/write scanner from `public/api/index.php`.
+- **Automated Verification (`ProductionReadinessTest.php`):** Added `test_security_headers_and_coupon_rate_limit()` (17/17 PHPUnit tests passing, 102 assertions) and rebuilt both cPanel deployment zips.
+
+**Why:** Harden every public-facing layer against brute-force attacks, XSS via SVG uploads, sensitive file leaks, proxy caching of authenticated JSON, and overly permissive CORS.
+**How:** Layered Laravel route throttles, middleware headers, CORS allowlists, PHP storage headers, and Apache `.htaccess` deny rules with automated PHPUnit regression coverage.
+**Impact:** Significantly stronger production security posture with zero breaking changes to the storefront or Admin Portal.
+
+---
+
+### [2026-12-10] — Full-Stack Website Performance Optimization (-92.6% Image Weight, API Caching & LCP Preload)
+
+**What:**
+- **Homepage Image Compression (`-92.6%`, saved `1.80 MB` per load):** Converted `hero-cases.jpg` (`500.3 KB → 52.6 KB`), `promo-cases.jpg` (`413.2 KB → 28.8 KB`), `promo-protectors.jpg` (`529.8 KB → 31.8 KB`), and `promo-chargers.jpg` (`506.2 KB → 31.8 KB`) into crisp progressive JPEGs (`1,949.6 KB → 145.1 KB` total).
+- **Backend API Response Caching:** Cached `StorefrontController::config()` payload (`storefront_config_payload`, `300s` TTL, auto-invalidated in `SettingsService::updateGroup()`) and added `Cache-Control: public, max-age=60, stale-while-revalidate=300` on `/storefront/config` and `/storefront/categories`.
+- **Frontend Caching, Preloading & Lazy Decoding:** Raised `useStorefrontConfig()` & `useStorefrontCategories()` `staleTime` to `5 min` (from `10s`) and `QueryProvider` default `staleTime` to `60s` (`10 min` `gcTime`); added `<link rel="preload" as="image" href="/hero-cases.jpg" fetchPriority="high" />` in `app/layout.tsx`, `fetchPriority="high" decoding="async"` on Hero `<img>`, and `loading="lazy" decoding="async"` on `ProductCard` images.
+- **Snappier Splash & Apache Caching:** Trimmed splash lift timing (`1150ms → 820ms`) in `StorefrontSplashScreen.tsx` and added 30-day `Cache-Control` for images/fonts + expanded `mod_deflate` MIME types in `frontend/public/.htaccess`.
+
+**Why:** Dramatically speed up first-load LCP, reduce mobile 4G/3G bandwidth by 1.8 MB per homepage visit, and make repeat navigation instant.
+**How:** Optimized static JPEGs via Pillow, added Laravel + HTTP + React Query caching with clean invalidation, and rebuilt both cPanel deployment zips.
+**Impact:** Massive speedup on mobile and shared cPanel hosting with zero functional or visual regressions.
+
+---
+
+### [2026-12-10] — Category Medallions Icon Animations
+
+**What:**
+- Added dedicated hover, tap, and staggered entrance animations for the circular Category Medallions in `frontend/app/globals.css` and `frontend/app/(storefront)/page.tsx` (`.category-medallion-ring` `-6px` lift + pine shadow glow, `.category-medallion-icon` `1.13×` scale + `-5°` tilt, `.category-viewall-icon` `90°` grid rotate, `active:scale-95` mobile tap feedback, and `pt-2` top clearance to prevent clip).
+
+**Why:** Give the Category Icons row tactile, responsive luxury feedback matching the unified motion system.
+**How:** Added pure CSS transform classes with `prefers-reduced-motion: reduce` support.
+**Impact:** Crisp, lively Category Medallions on both desktop hover and mobile tap with zero performance or backend impact.
+
+---
+
+### [2026-12-10] — Enhanced Visible Luxury Motion Choreography (Hero Transitions, Scroll Reveals & Stagger Cascades)
+
+**What:**
+- Upgraded the unified Motion Design System in `frontend/app/globals.css`, `frontend/app/(storefront)/page.tsx`, and `frontend/app/(admin)/adminportal/superadmin/dashboard/page.tsx` so animations are clearly visible while remaining smooth and restrained:
+  - Added `.hero-slide-enter` (`520ms` editorial glide) and `.hero-img-fade` (`650ms` cross-fade) keyed to `currentHero.id` so Hero slide transitions animate smoothly instead of snapping.
+  - Enhanced `.reveal-section` (`28px` + `scale 0.985 → 1` over `600ms`), `.editorial-card-hover` (`-6px` lift), and `.editorial-img-zoom` (`1.07×` over `520ms`).
+  - Added `.stagger-grid` (`50ms` cascade) on Category Medallions, Promo Trio, and Admin Dashboard `.dashboard-kpi-grid`, and upgraded Admin `.animate-page` (`14px` / `340ms`) & `.animate-overlay` (`scale 0.94` / `240ms`).
+
+**Why:** Previous motion values (`2px` lift / `6px` fade) were too subtle to notice and Hero slides transitioned abruptly.
+**How:** Tuned CSS keyframes and timing tokens while keeping full `prefers-reduced-motion: reduce` support and zero external JS dependencies.
+**Impact:** Immediately noticeable, smooth luxury motion across Storefront and Admin Portal with zero performance or backend impact.
+
+---
+
+### [2026-12-09] — Unified Luxury Motion Design System (Storefront & Admin)
+
+**What:**
+- **Shared Motion Tokens (`frontend/app/globals.css`):** Established one disciplined motion language (`--ease-luxury: cubic-bezier(0.22, 1, 0.36, 1)`, `150ms` tap / `240ms` UI & route / `420ms` editorial) with full `@media (prefers-reduced-motion: reduce)` accessibility support.
+- **Admin Portal Functional Motion (`(admin)/layout.tsx`):** Keyed `.animate-page` (`6px` rise + fade, `240ms`) to `pathname` for smooth route transitions, added grounded `.animate-overlay` (`180ms` scale-fade) to Quick Jump & Profile menus, and added a crisp `2px` top active-tab accent bar + `active:scale-[0.95]` touch feedback on the docked mobile bottom bar.
+- **Storefront Editorial Scroll Reveal & Card Polish (`Reveal.tsx`, `page.tsx`, `ProductCard.tsx`):** Created a zero-dependency once-only `IntersectionObserver` `<Reveal>` wrapper for below-the-fold homepage sections (keeping Hero instant above the fold), and aligned product card hover lift (`2px`) + calm `1.035×` image zoom (`420ms`) to the unified motion tokens.
+
+**Why:** Deliver cohesive, purposeful, restrained luxury motion across both the storefront and mobile Admin app without gimmicks or performance cost.
+**How:** Built pure CSS motion tokens + lightweight `Reveal.tsx` component (0 external packages, 0 Tailwind build warnings).
+**Impact:** Fluid, tactile, cohesive UX across mobile and desktop with zero backend or SEO impact.
+
+---
+
+### [2026-12-09] — Sleek Compact Mobile Admin Density System
+
+**What:**
+- Slimmed mobile Admin shell (`(admin)/layout.tsx`): `h-12` mobile header, edge-to-edge docked `h-14` bottom tab bar (zero floating gap), and tighter `p-2.5` page margins (`pb-16`).
+- Added global `< 768px` Admin density rules in `globals.css` (compacting `.admin-glass-header`, header icons/titles, vertical section gaps, and slim `36px` inputs across all 28 Admin pages).
+- Tightened mobile card padding (`p-3 space-y-2`, compact `py-1.5` buttons) on Orders, Products, Shipments, Customers & Expenses, and trimmed mobile Dashboard header/KPI card padding so 4 KPIs fit comfortably above the fold.
+
+**Why:** Eliminate bulky mobile spacing, oversized headers, and tall floating chrome across all Admin pages while keeping desktop untouched.
+**How:** Refined responsive shell/CSS density rules and mobile card spacing across 8 Admin files.
+**Impact:** ~40% more useful content visible per phone screen with sleek native-app proportions.
+
+---
+
+### [2026-12-09] — Mobile-First Admin Portal Redesign (Shell, Bottom Nav & Native Mobile Card Views)
+
+**What:**
+- **Mobile-First Admin Shell (`(admin)/layout.tsx` & `globals.css`):** Switched container from `h-screen` to `h-[100dvh]` (preventing mobile browser bar clipping), fixed invalid `h-4.5 w-4.5` bottom-nav icons to `h-5 w-5` inside a 5-column grid with active pill highlights, added the active section title + 1-tap Quick Jump search button to the mobile header, added `16px` mobile input font-size rules to stop iOS Safari auto-zoom, and wrapped the BD Courier modal table (`bd-courier-modal.tsx`) in `overflow-x-auto`.
+- **Native Mobile Card Views (`< md`) Across Top 5 Daily Admin Screens:** Added purpose-built thumb-friendly mobile cards (keeping full desktop `<table>` grids intact at `md+`) on:
+  - **Orders (`orders/page.tsx`):** Checkbox selection, tap-to-call customer phone, BD Courier Risk button, inline status selector, 1-tap Steadfast Book/Label, Manage, Edit, and Note buttons.
+  - **Products (`products/page.tsx`):** Checkbox, thumbnail, SKU/category, price/discount, stock badge, Storefront Live/Hidden pill, and Edit/Duplicate/Delete buttons.
+  - **Shipments (`shipments/page.tsx`):** Checkbox, tracking code, order #, COD amount, status badge, tap-to-call phone, and Print Label / Track / Refresh buttons.
+  - **Customers (`customers/page.tsx`):** Tap-to-call phone, active/blocked badge, order count, lifetime value, and View/Block buttons.
+  - **Expenses (`expenses/page.tsx`):** Mobile expense cards with category, amount, paid/due badge, and Settle/Edit/Delete actions.
+- **Mobile Dashboard KPI Grid (`dashboard/page.tsx`):** Upgraded `<= 540px` KPI layout from single-column stack to a clean `2×2` grid with compact mobile card padding.
+
+**Why:** Make managing orders, shipments, products, customers, and expenses primarily from a smartphone fast and effortless without sideways table scrolling.
+**How:** Built responsive `md:hidden` mobile card layouts wired to existing mutation handlers alongside preserved `hidden md:block` desktop tables, verified 0-warning `tsc --noEmit` + `npm run build` (`57/57`), and refreshed `stylishcase_frontend_cpanel.zip`.
+**Impact:** Native-app mobile Admin experience with zero backend, database, or desktop regressions.
+
+---
+
+### [2026-12-09] — App-Like Storefront Cursor/Caret Hygiene & Final 4 Polish Fixes
+
+**What:**
+- **Storefront Cursor & Caret Hygiene (`frontend/app/globals.css`):** Scoped `caret-color: transparent; cursor: default;` to `.storefront` with `user-select: none` on UI chrome (headings, nav, footer, buttons/links) while preserving `#0E3A2F` typing carets inside real form inputs/textareas and `user-select: text` on `.font-mono` / `.select-text` (so order numbers remain copyable).
+- **0-Warning Splash Screen Transition (`StorefrontSplashScreen.tsx` & `globals.css`):** Replaced ambiguous Tailwind arbitrary `duration-[560ms]` / `ease-[cubic-bezier(...)]` classes with a dedicated `.splash-curtain` CSS rule, achieving a **0-warning** Next.js production build.
+- **Live Google Analytics 4 Injection (`FacebookPixel.tsx`):** Automatically injects `gtag.js` and tracks SPA `page_path` changes whenever `ga4_measurement_id` is configured in Admin → Settings → Marketing.
+- **Smooth Steadfast Refresh & Email Placeholder:** Replaced `window.location.reload()` in `orders/[id]/client-page.tsx` with React Query `refetch()`, and updated `support@domain.com` → `support@stylishcasebd.com` in `settings/page.tsx`.
+
+**Why:** Eliminate the unprofessional blinking caret/I-beam cursor on non-editable storefront text and close the last 4 minor polish quirks before launch.
+**How:** Added scoped CSS cursor/caret rules, moved splash transition to CSS, added GA4 `<Script>` tags, switched to `refetch()`, verified 0-warning `npm run build` (`57/57`), and refreshed `stylishcase_frontend_cpanel.zip`.
+**Impact:** Crisp native-app feel on the storefront, 0 build warnings, live GA4 support, and smoother Admin UX.
+
+---
+
+### [2026-12-09] — 100% Dynamic Storefront Wiring (About CMS, Footer Description & Shipping Fee Fallbacks)
+
+**What:**
+- **Dynamic About Page (`frontend/app/(storefront)/about/page.tsx`):** Wired `/about` to `GET /api/v1/pages/about` (HTML-sanitized via `isomorphic-dompurify`) and dynamic `store_name` from `useStorefrontConfig()`, falling back cleanly to the built-in Stylish Case BD story when no custom `about` page is saved in Admin CMS.
+- **Dynamic Footer Brand Description:** Exposed `general.footer_description` in `StorefrontController::config()`, added an editable **Footer Brand Description** field in **Admin → Settings → Store Info** (`settings/page.tsx`), and wired both mobile and desktop footers in `StorefrontFooter.tsx`.
+- **Dynamic Shipping Fee Sync in Fallbacks:** Updated fallback *Fast Delivery* subtitle in `frontend/app/(storefront)/page.tsx` and fallback shipping clause in `frontend/app/(storefront)/terms/page.tsx` to pull live `inside_dhaka_fee` and `outside_dhaka_fee` from `storefront/config`.
+
+**Why:** Close the final 3 minor static spots so literally every visible section across the storefront is 100% Admin-manageable.
+**How:** Added `footer_description` to settings/config, wired `/about` to CMS, synced fallback shipping rates, re-ran PHPUnit + TypeScript + Next.js static export (`57/57`), and rebuilt fresh zero-Terminal cPanel zips.
+**Impact:** Complete 100% Admin-driven storefront with zero database migrations or risk.
+
+---
+
+### [2026-12-09] — Zero-Terminal cPanel Backend Zip Packaging (Pre-Generated `.env` & Runtime Folders)
+
+**What:**
+- Updated `build_cpanel_zips.py` to embed a ready-to-use production `.env` directly inside `stylishcase_backend_cpanel.zip` (generated in memory with a fresh 32-byte `APP_KEY`, `SYSTEM_MIGRATE_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `QUEUE_CONNECTION=sync`, `https://stylishcasebd.com`, and clearly marked MySQL credential lines at the top — never written to the Git-tracked `backend/` tree).
+- Guaranteed all required Laravel writable runtime folders (`storage/framework/{cache/data,sessions,views}`, `storage/logs`, `storage/app/public`, `bootstrap/cache`) exist inside the zip for zero-Terminal cPanel File Manager extraction.
+
+**Why:** Enables complete cPanel deployment using only File Manager and phpMyAdmin on hosting plans without Terminal/SSH access.
+**How:** Added in-memory `.env` generation using Python `secrets` + `.gitkeep` runtime folder entries in `build_cpanel_zips.py` and rebuilt the cPanel archives.
+**Impact:** Zero-command cPanel deployment while keeping GitHub 100% free of secrets.
+
+---
+
+### [2026-12-09] — Hero CTA Position Lock & 100% Laravel `config:cache` Safety
+
+**What:**
+- **Locked Hero Banner Button Coordinates (`frontend/app/(storefront)/page.tsx`):** Wrapped Hero kicker, headline, and subtitle in consistent `min-h` slots and gave both primary & secondary CTA pills uniform `min-w` + `whitespace-nowrap` sizing so both buttons remain locked in the exact same position when switching between Hero slides.
+- **Eliminated All 13 `env()` Calls Outside `backend/config/`:** Added `steadfast.base_url`, `bdcourier`, `facebook`, `sentry`, and `system.migrate_key` keys to `backend/config/services.php` and migrated `SteadfastApiClient.php`, `BdCourierApiClient.php`, `MetaCapiService.php`, `ProductionCheckCommand.php`, and `routes/api.php` to read via `config('services.*')`.
+- **Rebuilt Both Deployment Archives:** Verified `16/16` PHPUnit tests, `0` TypeScript errors, `57/57` exported static pages, and refreshed both `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`.
+
+**Why:** Prevent Hero CTA buttons from shifting across slides and ensure `.env`-based integrations keep working reliably once `php artisan config:cache` is active on cPanel.
+**How:** Added fixed vertical/horizontal button slot constraints in `page.tsx`, moved all 13 runtime `env()` reads into `config/services.php`, re-verified tests/build, and rebuilt both cPanel archives.
+**Impact:** Zero button drift across Hero slides and 100% `config:cache`-safe backend integrations in production.
+
+---
+
+### [2026-12-09] — Bespoke "MagSafe Snap" Unboxing Storefront Loading Screen
+
+**What:**
+- Upgraded `frontend/components/storefront/StorefrontSplashScreen.tsx` and `frontend/app/globals.css` from a basic emblem + progress bar into a brand-unique **MagSafe Case Unboxing Reveal**:
+  - Self-drawing minimalist SVG iPhone case silhouette (`stroke-dashoffset`) with soft Warm Sand fill and triple-lens Pro camera island.
+  - Signature MagSafe magnetic ring + alignment bar snap-in animation with dual radial magnetic pulse ripples.
+  - Masked editorial typography rise for **STYLISH CASE** and `PROTECT IN STYLE · BANGLADESH`, framed by a fine hairline border.
+  - Smooth upward curtain-lift exit (`-translate-y-full`) into the live storefront.
+
+**Why:** Deliver a genuinely unique, memorable first impression tailored specifically to Stylish Case BD's phone-case & MagSafe identity.
+**How:** Built pure inline SVG + 60fps CSS keyframes (`splash-case-draw`, `splash-magsafe-snap`, `splash-magsafe-ripple`, `splash-text-rise`) with zero external dependencies and synced `docs/ARCHITECTURE.md`.
+**Impact:** Distinctive luxury storefront entrance with zero SEO, backend, or Admin Portal impact.
+
+---
+
+### [2026-12-08] — Organic Luxury Initial Storefront Loading Screen
+
+**What:**
+- Created `frontend/components/storefront/StorefrontSplashScreen.tsx` matching the Stylish Case BD Organic Luxury design system (`#F8F7F4` Warm Alabaster backdrop with subtle radial sage/sand glow, centered `#0E3A2F` emblem + breathing ring, `Libre Baskerville` **STYLISH CASE** wordmark, `BD · PROTECT IN STYLE` subtitle, and hardware-accelerated `2px` progress sweep).
+- Mounted `<StorefrontSplashScreen />` inside `frontend/app/(storefront)/layout.tsx` (storefront only; Admin Portal unaffected) and added `@keyframes splash-progress` / `.animate-splash-progress` to `frontend/app/globals.css`.
+- Uses an in-memory flag so it plays smoothly (~0.85s + 0.3s fade-out) on initial arrival / full page reload, never replays during internal Next.js shopping navigation, keeps SSR HTML visible for SEO, and honors `prefers-reduced-motion: reduce`.
+
+**Why:** Give shoppers a refined, branded luxury entrance that masks initial font/config hydration without slowing repeat navigation or affecting Admin Portal staff.
+**How:** Built an isolated self-unmounting client overlay with CSS transform progress animation and synced `docs/ARCHITECTURE.md`.
+**Impact:** Polished first-load storefront brand experience with zero backend, SEO, or Admin impact.
+
+---
+
 ### [2026-12-08] — Tightened Homepage Spacing & Natural Hero/Trust Proportions
 
 **What:**

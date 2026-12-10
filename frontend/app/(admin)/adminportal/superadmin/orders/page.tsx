@@ -504,10 +504,187 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      {/* Orders Table */}
+      {/* Orders List — Native Mobile Cards (< md) + Desktop Data Grid (md+) */}
       <div className="admin-glass-card overflow-hidden">
-        {/* Table Header & Laptop Slider Controls Bar */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.02] px-5 py-3 text-xs font-bold text-slate-300">
+        {/* Mobile Select-All Bar */}
+        <div className="md:hidden flex items-center justify-between border-b border-border/60 bg-accent/20 px-4 py-3 text-xs font-bold text-foreground">
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={orders.length > 0 && selectedOrderIds.length === orders.length}
+              onChange={(e) => {
+                if (e.target.checked) {
+                  setSelectedOrderIds(orders.map((o: Order) => o.id));
+                } else {
+                  setSelectedOrderIds([]);
+                }
+              }}
+              className="rounded border-border text-primary h-4 w-4 cursor-pointer"
+            />
+            <span>Select All ({orders.length})</span>
+          </label>
+          <span className="text-[11px] font-medium text-muted-foreground">Tap order to manage</span>
+        </div>
+
+        {/* Mobile Order Cards */}
+        <div className="md:hidden divide-y divide-border/50">
+          {isLoading ? (
+            [...Array(4)].map((_, i) => (
+              <div key={i} className="p-4 space-y-2.5">
+                <div className="h-5 w-1/2 rounded bg-muted/40 animate-pulse" />
+                <div className="h-4 w-3/4 rounded bg-muted/30 animate-pulse" />
+                <div className="h-9 w-full rounded-xl bg-muted/30 animate-pulse" />
+              </div>
+            ))
+          ) : orders.length === 0 ? (
+            <div className="px-5 py-14 text-center">
+              <ShoppingBag className="h-10 w-10 text-primary/30 mx-auto mb-2.5" />
+              <p className="text-foreground font-semibold text-sm">No orders matching criteria.</p>
+              <p className="text-xs text-muted-foreground mt-1">Try clearing filters or search keywords.</p>
+            </div>
+          ) : (
+            orders.map((order: Order) => {
+              const statusConf = STATUS_CONFIG[order.status] || { label: order.status, style: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20" };
+              const customerName = order.guest_name || order.customer?.name || "Guest";
+              const customerPhone = order.guest_phone || order.customer?.phone || "";
+
+              return (
+                <div key={order.id} className="p-3 space-y-2">
+                  {/* Top Row: Checkbox + Order # + Total */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={selectedOrderIds.includes(order.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedOrderIds([...selectedOrderIds, order.id]);
+                          } else {
+                            setSelectedOrderIds(selectedOrderIds.filter((id) => id !== order.id));
+                          }
+                        }}
+                        className="mt-0.5 rounded border-border text-primary h-4 w-4 cursor-pointer shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <Link
+                          href={`/adminportal/superadmin/orders/${order.id}`}
+                          className="font-extrabold text-[13px] text-foreground hover:text-primary block truncate"
+                        >
+                          {order.order_number}
+                        </Link>
+                        <p className="text-[10.5px] text-muted-foreground">
+                          {new Date(order.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-mono font-black text-[13px] text-foreground">{formatCurrency(order.grand_total)}</p>
+                      <span
+                        className={`inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase border ${
+                          order.payment_status === "paid"
+                            ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
+                            : "bg-amber-500/15 text-amber-500 border-amber-500/30"
+                        }`}
+                      >
+                        {order.payment_status || "unpaid"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Customer Info Row */}
+                  <div className="flex items-center justify-between gap-2 text-xs bg-accent/25 rounded-lg px-2.5 py-1.5 border border-border/50">
+                    <div className="min-w-0">
+                      <p className="font-bold text-[12px] text-foreground truncate">{customerName}</p>
+                      {customerPhone && (
+                        <a href={`tel:${customerPhone}`} className="font-mono text-[10.5px] text-primary hover:underline">
+                          {customerPhone}
+                        </a>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-bold border ${statusConf.style}`}>
+                        {statusConf.label}
+                      </span>
+                      {customerPhone && (
+                        <button
+                          type="button"
+                          onClick={() => setCourierCheckPhone(customerPhone)}
+                          className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 text-[10px] font-bold"
+                        >
+                          Risk
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Quick Status Selector */}
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={order.status}
+                      onChange={(e) => handleQuickStatusChange(order.id, e.target.value)}
+                      className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11.5px] font-bold text-foreground outline-none focus:border-primary"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="processing">Processing</option>
+                      <option value="on_hold">On Hold</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+
+                    {order.shipment ? (
+                      <button
+                        type="button"
+                        onClick={() => setPrintableLabelOrder(order)}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[11px] font-extrabold whitespace-nowrap"
+                      >
+                        Label
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleBookSingleSteadfast(order.id)}
+                        disabled={bookingOrderId === order.id}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
+                      >
+                        {bookingOrderId === order.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Truck className="w-3 h-3" />}
+                        Book
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Action Buttons Row */}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <Link
+                      href={`/adminportal/superadmin/orders/${order.id}`}
+                      className="py-1.5 rounded-lg bg-primary/12 text-primary border border-primary/25 text-[11px] font-bold text-center"
+                    >
+                      Manage
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setEditingOrder(order)}
+                      className="py-1.5 rounded-lg bg-amber-500/12 text-amber-500 border border-amber-500/25 text-[11px] font-bold"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenNoteModal(order)}
+                      className="py-1.5 rounded-lg bg-accent/40 text-foreground border border-border text-[11px] font-bold truncate px-1.5"
+                    >
+                      {order.admin_notes ? "Note" : "+ Note"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table Header & Laptop Slider Controls Bar */}
+        <div className="hidden md:flex items-center justify-between border-b border-white/[0.08] bg-white/[0.02] px-5 py-3 text-xs font-bold text-slate-300">
           <span className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4 text-indigo-400" />
             Order List Data Grid
@@ -534,7 +711,7 @@ export default function AdminOrdersPage() {
           </div>
         </div>
 
-        <div ref={tableScrollRef} className="overflow-x-auto scroll-smooth">
+        <div ref={tableScrollRef} className="hidden md:block overflow-x-auto scroll-smooth">
           <table className="w-full min-w-[1350px] text-left text-sm">
             <thead>
               <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] font-bold text-slate-400 uppercase tracking-wider">

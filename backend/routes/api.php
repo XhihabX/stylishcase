@@ -83,7 +83,7 @@ Route::get('/health', function () {
 // Web migration runner for cPanel environments (Guarded by auth or SYSTEM_MIGRATE_KEY)
 Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Request $request) {
     try {
-        $secretKey = env('SYSTEM_MIGRATE_KEY');
+        $secretKey = config('services.system.migrate_key');
         $headerKey = $request->header('X-Migration-Key') ?? $request->query('key');
 
         $isKeyAuthorized = !empty($secretKey) && hash_equals((string)$secretKey, (string)$headerKey);
@@ -173,7 +173,7 @@ Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Requ
             'error'   => $e->getMessage(),
         ], 500);
     }
-});
+})->middleware('throttle:5,1');
 
 
 
@@ -188,7 +188,7 @@ Route::prefix('storefront')->group(function () {
     Route::get('/products/{slug}', [StorefrontController::class, 'productDetails']);
 
     Route::post('/checkout', [CheckoutController::class, 'process'])->middleware('throttle:6,1');
-    Route::post('/validate-coupon', [CouponController::class, 'validateCode']);
+    Route::post('/validate-coupon', [CouponController::class, 'validateCode'])->middleware('throttle:15,1');
     Route::post('/track-order', [StorefrontController::class, 'trackOrder'])->middleware('throttle:12,1');
 
     // Customer Auth
@@ -216,13 +216,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Auth (No specific permission needed, just auth)
     Route::post('/auth/logout', [AuthController::class, 'logout']);
-    Route::post('/admin/auth/change-password', [AuthController::class, 'changePassword']);
-    Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
+    Route::post('/admin/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
     Route::get('/auth/me',      [AuthController::class, 'me']);
 
     // ─── Storefront Authenticated (Customer specific)
     Route::get('/storefront/customer/orders', [CustomerAuthController::class, 'orders']);
-    Route::post('/storefront/reviews', [ReviewController::class, 'store']);
+    Route::post('/storefront/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/storefront/wishlist', [WishlistController::class, 'index']);
     Route::post('/storefront/wishlist', [WishlistController::class, 'toggle']);
 

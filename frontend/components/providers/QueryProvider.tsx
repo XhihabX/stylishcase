@@ -13,9 +13,9 @@ export default function QueryProvider({
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30 * 1000, // 30 seconds
-            gcTime: 5 * 60 * 1000, // 5 minutes
-            retry: 0,              // fail immediately — don't hang the page
+            staleTime: 60 * 1000,      // 60 seconds default freshness
+            gcTime: 10 * 60 * 1000,    // 10 minutes memory retention
+            retry: 0,                  // fail immediately — don't hang the page
             refetchOnWindowFocus: false,
           },
         },

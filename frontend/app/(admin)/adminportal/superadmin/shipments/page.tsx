@@ -321,9 +321,106 @@ export default function AdminShipmentsPage() {
         </div>
       </div>
 
-      {/* Full SaaS Shipments Table */}
+      {/* Shipments — Mobile Cards (< md) + Desktop Table (md+) */}
       <div className="admin-glass-card overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards View */}
+        <div className="md:hidden divide-y divide-border/50">
+          {isLoading ? (
+            [...Array(4)].map((_, i) => (
+              <div key={i} className="p-4 space-y-2">
+                <div className="h-4 w-1/2 rounded bg-muted/40 animate-pulse" />
+                <div className="h-4 w-3/4 rounded bg-muted/30 animate-pulse" />
+              </div>
+            ))
+          ) : shipments.length === 0 ? (
+            <div className="px-5 py-14 text-center text-muted-foreground">
+              <Truck className="h-10 w-10 text-indigo-400/30 mx-auto mb-2.5" />
+              <p className="text-foreground font-semibold text-sm">No shipments matching criteria found.</p>
+            </div>
+          ) : (
+            shipments.map((s: any) => {
+              const isSelected = selectedIds.includes(s.id);
+              const trackingCode = s.tracking_code || s.tracking_number;
+              const trackingUrl = trackingCode ? `https://steadfast.com.bd/t/${trackingCode}` : null;
+
+              return (
+                <div key={s.id} className={`p-3 space-y-2 ${isSelected ? "bg-indigo-500/10" : ""}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectOne(s.id)}
+                        className="mt-0.5 rounded border-border text-primary h-4 w-4 cursor-pointer shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="font-mono font-extrabold text-cyan-400 text-xs block truncate">
+                          {trackingCode || "Unbooked"}
+                        </span>
+                        <span className="text-[10.5px] text-muted-foreground block">
+                          Order: {s.order?.order_number || `#${s.order_id}`}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-mono font-black text-[13px] text-foreground">
+                        {formatCurrency(s.cod_amount ?? s.order?.grand_total ?? 0)}
+                      </p>
+                      <div className="mt-0.5">{getStatusBadge(s.status)}</div>
+                    </div>
+                  </div>
+
+                  <div className="text-xs bg-accent/25 rounded-lg px-2.5 py-1.5 border border-border/50 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-[12px] text-foreground truncate">
+                        {s.recipient_name || s.order?.guest_name || "Customer"}
+                      </p>
+                      {(s.recipient_phone || s.order?.guest_phone) && (
+                        <a
+                          href={`tel:${s.recipient_phone || s.order?.guest_phone}`}
+                          className="font-mono text-[10.5px] text-primary hover:underline"
+                        >
+                          {s.recipient_phone || s.order?.guest_phone}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPrintShipment(s)}
+                      className="flex-1 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[11px] font-bold"
+                    >
+                      Print Label
+                    </button>
+                    {trackingUrl && (
+                      <a
+                        href={trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 text-[11px] font-bold text-center inline-flex items-center justify-center gap-1"
+                      >
+                        <ExternalLink className="w-3 h-3" /> Track
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      disabled={refreshingId === s.id}
+                      onClick={() => handleRefreshSingle(s.id)}
+                      className="p-1.5 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+                      title="Sync Live Courier Status"
+                    >
+                      {refreshingId === s.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-border/60 bg-accent/40 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">

@@ -16,18 +16,16 @@ class MetaCapiService
     public function sendOrderEvent(Order $order, string $eventName = 'Purchase', ?string $userIp = null, ?string $userAgent = null): bool
     {
         $pixelId = $this->settings->get('marketing', 'facebook_pixel_id')
-            ?? $this->settings->get('integrations', 'facebook_pixel_id') 
-            ?? config('services.facebook.pixel_id') 
-            ?? env('FACEBOOK_PIXEL_ID');
+            ?? $this->settings->get('integrations', 'facebook_pixel_id')
+            ?? config('services.facebook.pixel_id');
 
         $accessToken = $this->settings->get('marketing', 'facebook_capi_token')
-            ?? $this->settings->get('integrations', 'facebook_capi_token') 
-            ?? config('services.facebook.capi_token') 
-            ?? env('FACEBOOK_CAPI_TOKEN');
+            ?? $this->settings->get('integrations', 'facebook_capi_token')
+            ?? config('services.facebook.capi_token');
 
         $testEventCode = $this->settings->get('marketing', 'facebook_test_event_code')
             ?? $this->settings->get('integrations', 'facebook_test_event_code')
-            ?? env('FACEBOOK_TEST_EVENT_CODE');
+            ?? config('services.facebook.test_event_code');
 
         if (empty($pixelId) || empty($accessToken)) {
             Log::info("Meta CAPI skipped: Missing Pixel ID or Access Token.");
@@ -100,20 +98,20 @@ class MetaCapiService
      */
     public function testCapiConnection(?string $pixelId = null, ?string $accessToken = null, ?string $testCode = null): array
     {
-        $pixelId = $pixelId 
+        $pixelId = $pixelId
             ?? $this->settings->get('marketing', 'facebook_pixel_id')
             ?? $this->settings->get('integrations', 'facebook_pixel_id')
-            ?? env('FACEBOOK_PIXEL_ID');
+            ?? config('services.facebook.pixel_id');
 
-        $accessToken = $accessToken 
+        $accessToken = $accessToken
             ?? $this->settings->get('marketing', 'facebook_capi_token')
             ?? $this->settings->get('integrations', 'facebook_capi_token')
-            ?? env('FACEBOOK_CAPI_TOKEN');
+            ?? config('services.facebook.capi_token');
 
-        $testCode = $testCode 
+        $testCode = $testCode
             ?? $this->settings->get('marketing', 'facebook_test_event_code')
             ?? $this->settings->get('integrations', 'facebook_test_event_code')
-            ?? env('FACEBOOK_TEST_EVENT_CODE');
+            ?? config('services.facebook.test_event_code');
 
         if (empty($pixelId) || empty($accessToken)) {
             return [

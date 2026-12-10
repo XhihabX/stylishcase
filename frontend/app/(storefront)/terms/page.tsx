@@ -10,6 +10,9 @@ import { ChevronRight, FileText } from "lucide-react";
 export default function TermsPage() {
   const { data: config } = useStorefrontConfig();
   const [sanitizedHtml, setSanitizedHtml] = useState<string>("");
+  const siteName = config?.general?.store_name || config?.general?.site_name || "Stylish Case BD";
+  const insideDhakaFee = Number(config?.shipping?.inside_dhaka_fee ?? 70);
+  const outsideDhakaFee = Number(config?.shipping?.outside_dhaka_fee ?? 130);
 
   const { data: page } = useQuery({
     queryKey: ["cms-page", "terms"],
@@ -68,7 +71,7 @@ export default function TermsPage() {
           ) : (
             <div className="space-y-5 text-[#465952] leading-relaxed text-sm sm:text-base">
               <p>
-                Welcome to <strong className="text-[#12231E]">Stylish Case BD</strong>. By accessing our website and ordering our mobile accessories, you agree to comply with the following Terms &amp; Conditions.
+                Welcome to <strong className="text-[#12231E]">{siteName}</strong>. By accessing our website and ordering our mobile accessories, you agree to comply with the following Terms &amp; Conditions.
               </p>
 
               <div className="p-5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]">
@@ -85,7 +88,7 @@ export default function TermsPage() {
                   2. Shipping &amp; Delivery
                 </h2>
                 <p className="text-xs sm:text-sm">
-                  Standard delivery inside Dhaka is ৳70 and outside Dhaka is ৳130. Estimated delivery times are 24–48 hours inside Dhaka and 48–72 hours nationwide via our courier partners.
+                  Standard delivery inside Dhaka is ৳{insideDhakaFee} and outside Dhaka is ৳{outsideDhakaFee}. Estimated delivery times are 24–48 hours inside Dhaka and 48–72 hours nationwide via our courier partners.
                 </p>
               </div>
 

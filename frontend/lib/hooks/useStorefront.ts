@@ -11,7 +11,7 @@ export function useStorefrontConfig() {
   return useQuery({
     queryKey: [STOREFRONT_CONFIG_KEY],
     queryFn: () => storefrontApi.getConfig(),
-    staleTime: 1000 * 10, // 10s staleTime for responsive updates
+    staleTime: 5 * 60 * 1000, // 5 min cache (Admin saves invalidate immediately)
   });
 }
 
@@ -19,6 +19,7 @@ export function useStorefrontCategories() {
   return useQuery({
     queryKey: [STOREFRONT_CATEGORIES_KEY],
     queryFn: () => storefrontApi.getCategories(),
+    staleTime: 5 * 60 * 1000,
   });
 }
 
@@ -26,8 +27,8 @@ export function useStorefrontProducts(params?: { category_id?: number; category?
   return useQuery({
     queryKey: [STOREFRONT_PRODUCTS_KEY, params],
     queryFn: () => storefrontApi.getProducts(params),
-    retry: 0,          // fail immediately when API is unreachable
-    staleTime: 30000,
+    retry: 0,
+    staleTime: 60 * 1000,
   });
 }
 
@@ -37,6 +38,7 @@ export function useStorefrontProduct(slug: string) {
     queryFn: () => storefrontApi.getProductDetails(slug),
     enabled: !!slug,
     retry: 0,
+    staleTime: 60 * 1000,
   });
 }
 

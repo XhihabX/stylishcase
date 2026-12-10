@@ -45,6 +45,9 @@ export default function StorefrontFooter() {
   const siteName = general.store_name || general.site_name || "Stylish Case BD";
   const supportPhone = (general.support_phone || "").trim();
   const storeAddress = (general.store_address || "Dhaka, Bangladesh").trim();
+  const footerDescription =
+    (general.footer_description || "").trim() ||
+    "Precision-fit phone cases, 9H camera lens protectors, MagSafe gear, and fast chargers delivered nationwide across Bangladesh.";
   const facebookUrl = (general.facebook_url || "").trim();
   const facebookPageName = (general.facebook_page_name || "").trim() || siteName;
   const facebookFollowers = (general.facebook_followers_text || "").trim();
@@ -133,7 +136,7 @@ export default function StorefrontFooter() {
               </Link>
 
               <p className="text-xs text-[#E4ECDC]/75 leading-relaxed max-w-xs mt-3.5">
-                Precision-fit phone cases, 9H camera lens protectors, MagSafe gear, and fast chargers delivered nationwide across Bangladesh.
+                {footerDescription}
               </p>
 
               <span className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.07] border border-white/10 text-[11px] font-medium text-[#D6E2C5]/90">
@@ -456,7 +459,7 @@ export default function StorefrontFooter() {
               </Link>
 
               <p className="text-xs text-[#E4ECDC]/75 leading-relaxed max-w-xs">
-                Precision-fit phone cases, 9H camera lens protectors, MagSafe gear, and fast chargers delivered nationwide across Bangladesh.
+                {footerDescription}
               </p>
 
               <p className="text-xs text-[#D6E2C5]/80 inline-flex items-center gap-1.5">

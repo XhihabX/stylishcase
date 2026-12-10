@@ -51,8 +51,8 @@ class BdCourierApiClient
             ];
         }
 
-        $apiKey = env('BDCOURIER_API_KEY') ?: $this->settings->get('couriers', 'bdcourier_api_key');
-        $baseUrl = rtrim(env('BDCOURIER_BASE_URL', 'https://api.bdcourier.com'), '/');
+        $apiKey = config('services.bdcourier.api_key') ?: $this->settings->get('couriers', 'bdcourier_api_key');
+        $baseUrl = rtrim((string) config('services.bdcourier.base_url', 'https://api.bdcourier.com'), '/');
 
         if (!$apiKey) {
             return [

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 
 import AdminSidebar from "@/components/admin/AdminSidebar";
-import AdminNotificationBell from "@/components/admin/AdminNotificationBell";
+import AdminNotificationBell, { type SystemNotification } from "@/components/admin/AdminNotificationBell";
 import { AdminFeedbackProvider } from "@/components/admin/AdminFeedbackProvider";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { adminClient } from "@/lib/api/adminClient";
 import { Menu, Sun, Moon, LayoutDashboard, ShoppingCart, Package, Receipt, Search, Settings, Lock, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -64,9 +65,50 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notifications, setNotifications] = useState<SystemNotification[]>([]);
+  const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
+  const [alertsLoading, setAlertsLoading] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+
+  const fetchAdminAlerts = useCallback(async () => {
+    if (!user || pathname.includes("/login")) return;
+    try {
+      setAlertsLoading(true);
+      const res = await adminClient.get("/notifications");
+      if (res.data?.success) {
+        setNotifications(res.data.notifications || []);
+        setUnreadAlertsCount(Number(res.data.unread_count || 0));
+      }
+    } catch {
+      // Non-blocking background alert poll
+    } finally {
+      setAlertsLoading(false);
+    }
+  }, [user, pathname]);
+
+  useEffect(() => {
+    if (!user || pathname.includes("/login")) return;
+    fetchAdminAlerts();
+    const interval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        fetchAdminAlerts();
+      }
+    }, 45000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") fetchAdminAlerts();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [user, pathname, fetchAdminAlerts]);
+
+  const pendingOrdersCount = notifications
+    .filter((n) => n.type === "order")
+    .reduce((sum, n) => sum + Number(n.count || 0), 0);
 
   // Keyboard shortcut Cmd/Ctrl + K for quick jump
   useEffect(() => {
@@ -108,6 +150,34 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     setSidebarOpen(false);
   }, [pathname]);
 
+  const getMobilePageTitle = (path: string) => {
+    if (path.includes("/dashboard")) return "Dashboard";
+    if (path.includes("/orders/returns")) return "Returns";
+    if (path.match(/\/orders\/\d+/)) return "Order Details";
+    if (path.includes("/orders")) return "Orders";
+    if (path.includes("/products/new")) return "Add Product";
+    if (path.includes("/products/categories")) return "Categories";
+    if (path.includes("/products/stock")) return "Stock Ledger";
+    if (path.includes("/products/edit") || path.match(/\/products\/\d+/)) return "Edit Product";
+    if (path.includes("/products")) return "Products";
+    if (path.includes("/shipments/failed")) return "Failed Bookings";
+    if (path.includes("/shipments/remittances")) return "Remittances";
+    if (path.includes("/shipments")) return "Shipments";
+    if (path.includes("/expenses") || path.includes("/raw-materials/suppliers")) return path.includes("suppliers") ? "Suppliers" : "Expenses";
+    if (path.includes("/finance")) return "Finance & P&L";
+    if (path.includes("/reports")) return "Reports";
+    if (path.includes("/customers")) return "Customers";
+    if (path.includes("/ecommerce")) return "Online Store";
+    if (path.includes("/coupons")) return "Coupons";
+    if (path.includes("/settings")) return "Settings";
+    if (path.includes("/users-roles")) return "Users & Roles";
+    if (path.includes("/notifications")) return "Notifications";
+    if (path.includes("/locations")) return "Locations";
+    if (path.includes("/recycle-bin")) return "Recycle Bin";
+    if (path.includes("/activity-logs")) return "Activity Logs";
+    return "Admin";
+  };
+
   // Login page: no sidebar
   if (pathname.includes("/login")) {
     return <>{children}</>;
@@ -116,7 +186,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div 
       className={cn(
-        "admin-theme flex h-screen overflow-hidden bg-background text-foreground selection:bg-primary/30 relative transition-colors duration-300",
+        "admin-theme flex h-[100dvh] overflow-hidden bg-background text-foreground selection:bg-primary/30 relative transition-colors duration-300",
         theme
       )}
       data-theme={theme}
@@ -136,13 +206,35 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Main content */}
       <div className="flex flex-1 flex-col overflow-hidden lg:pl-64 relative z-10">
-        {/* Top bar - Ultra sleek header */}
-        <header className="flex h-14 shrink-0 items-center gap-4 border-b border-white/[0.08] bg-transparent backdrop-blur-2xl px-4 lg:px-8 z-10 sticky top-0 shadow-sm transition-colors duration-300">
+        {/* Top bar - Slim native mobile header */}
+        <header className="flex h-12 lg:h-14 shrink-0 items-center gap-2 sm:gap-4 border-b border-border/60 bg-background/90 backdrop-blur-2xl px-2.5 sm:px-4 lg:px-8 z-20 sticky top-0 shadow-sm transition-colors duration-300">
           <button
+            type="button"
             onClick={() => setSidebarOpen(true)}
-            className="flex items-center justify-center rounded-md p-1.5 text-foreground/60 hover:bg-foreground/5 hover:text-foreground transition-colors lg:hidden"
+            aria-label="Open navigation menu"
+            className="flex items-center justify-center rounded-lg p-1.5 text-foreground/75 hover:bg-foreground/5 hover:text-foreground transition-colors lg:hidden cursor-pointer"
           >
             <Menu className="h-5 w-5" />
+          </button>
+
+          {/* Mobile Active Page Title */}
+          <div className="flex-1 min-w-0 lg:hidden">
+            <span className="block text-[13.5px] font-extrabold tracking-tight text-foreground truncate">
+              {getMobilePageTitle(pathname)}
+            </span>
+          </div>
+
+          {/* Mobile Quick Jump Search Button */}
+          <button
+            type="button"
+            onClick={() => {
+              setQuickQuery("");
+              setSearchOpen(true);
+            }}
+            aria-label="Quick jump search"
+            className="flex lg:hidden items-center justify-center rounded-full p-1.5 border border-foreground/15 bg-foreground/5 text-foreground/80 active:scale-95 transition-all cursor-pointer"
+          >
+            <Search className="h-3.5 w-3.5" />
           </button>
 
           {/* Quick Jump Search (⌘K) */}
@@ -165,9 +257,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          <div className="flex-1 lg:hidden" />
-
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {/* Theme Switcher Button */}
             <button
               onClick={toggleTheme}
@@ -188,7 +278,12 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
 
             {/* Notification bell */}
-            <AdminNotificationBell />
+            <AdminNotificationBell
+              notifications={notifications}
+              unreadCount={unreadAlertsCount}
+              loading={alertsLoading}
+              onRefresh={fetchAdminAlerts}
+            />
 
             <div className="h-4 w-[1px] bg-foreground/10 hidden sm:block"></div>
 
@@ -210,7 +305,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               {profileOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-card border border-border shadow-2xl py-2 z-50">
+                  <div className="animate-overlay absolute right-0 mt-2 w-56 rounded-2xl bg-card border border-border shadow-2xl py-2 z-50">
                     <div className="px-4 py-2 border-b border-border">
                       <p className="text-xs font-bold text-foreground truncate">{user?.name}</p>
                       <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
@@ -254,7 +349,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             onClick={() => setSearchOpen(false)}
           >
             <div
-              className="w-full max-w-lg rounded-2xl bg-card border border-border shadow-2xl overflow-hidden"
+              className="animate-overlay w-full max-w-lg rounded-2xl bg-card border border-border shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
@@ -302,74 +397,93 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto pb-20 lg:pb-0">
-          <div className="animate-page p-4 lg:p-8 max-w-[1600px] mx-auto w-full">{children}</div>
+        <main className="flex-1 overflow-y-auto pb-16 lg:pb-6">
+          <div key={pathname} className="animate-page p-2.5 sm:p-4 lg:p-8 max-w-[1600px] mx-auto w-full">{children}</div>
         </main>
 
-        {/* Mobile Floating Bottom Navigation Bar */}
+        {/* Sleek Docked Mobile Bottom Tab Bar */}
         <nav
           aria-label="Mobile admin quick navigation"
-          className="lg:hidden fixed bottom-3 inset-x-3 z-40 max-w-sm mx-auto bg-card/90 backdrop-blur-xl border border-border/80 rounded-2xl shadow-2xl px-3 py-1.5 flex items-center justify-between transition-transform duration-200"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-card/95 backdrop-blur-xl border-t border-border/80 shadow-[0_-4px_18px_rgba(0,0,0,0.08)] px-1 grid grid-cols-5 items-center"
         >
           <Link
-            href="/adminportal/superadmin/dashboard"
+            href="/adminportal/superadmin/dashboard/"
             className={cn(
-              "flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all",
+              "relative flex flex-col items-center justify-center h-full transition-all active:scale-[0.95]",
               pathname.includes("/dashboard")
                 ? "text-primary font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <LayoutDashboard className="h-4.5 w-4.5" />
-            <span className="text-[10px] mt-0.5">Home</span>
+            {pathname.includes("/dashboard") && (
+              <span className="absolute top-0 w-6 h-[2px] rounded-full bg-primary" />
+            )}
+            <LayoutDashboard className="h-4 w-4" />
+            <span className="text-[10px] mt-1 leading-none">Home</span>
           </Link>
 
           <Link
-            href="/adminportal/superadmin/orders"
+            href="/adminportal/superadmin/orders/"
             className={cn(
-              "flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all",
+              "relative flex flex-col items-center justify-center h-full transition-all active:scale-[0.95]",
               pathname.includes("/orders")
                 ? "text-primary font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <ShoppingCart className="h-4.5 w-4.5" />
-            <span className="text-[10px] mt-0.5">Orders</span>
+            {pathname.includes("/orders") && (
+              <span className="absolute top-0 w-6 h-[2px] rounded-full bg-primary" />
+            )}
+            <span className="relative inline-flex">
+              <ShoppingCart className="h-4 w-4" />
+              {pendingOrdersCount > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 flex h-[15px] min-w-[15px] px-1 items-center justify-center rounded-full bg-rose-500 text-[9px] font-extrabold text-white ring-2 ring-card shadow-sm">
+                  {pendingOrdersCount > 99 ? "99+" : pendingOrdersCount}
+                </span>
+              )}
+            </span>
+            <span className="text-[10px] mt-1 leading-none">Orders</span>
           </Link>
 
           <Link
-            href="/adminportal/superadmin/products"
+            href="/adminportal/superadmin/products/"
             className={cn(
-              "flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all",
+              "relative flex flex-col items-center justify-center h-full transition-all active:scale-[0.95]",
               pathname.includes("/products")
                 ? "text-primary font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Package className="h-4.5 w-4.5" />
-            <span className="text-[10px] mt-0.5">Products</span>
+            {pathname.includes("/products") && (
+              <span className="absolute top-0 w-6 h-[2px] rounded-full bg-primary" />
+            )}
+            <Package className="h-4 w-4" />
+            <span className="text-[10px] mt-1 leading-none">Products</span>
           </Link>
 
           <Link
-            href="/adminportal/superadmin/expenses"
+            href="/adminportal/superadmin/expenses/"
             className={cn(
-              "flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all",
+              "relative flex flex-col items-center justify-center h-full transition-all active:scale-[0.95]",
               pathname.includes("/expenses")
                 ? "text-primary font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Receipt className="h-4.5 w-4.5" />
-            <span className="text-[10px] mt-0.5">Expenses</span>
+            {pathname.includes("/expenses") && (
+              <span className="absolute top-0 w-6 h-[2px] rounded-full bg-primary" />
+            )}
+            <Receipt className="h-4 w-4" />
+            <span className="text-[10px] mt-1 leading-none">Expenses</span>
           </Link>
 
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+            className="relative flex flex-col items-center justify-center h-full text-muted-foreground hover:text-foreground transition-all active:scale-[0.95] cursor-pointer"
           >
-            <Menu className="h-4.5 w-4.5" />
-            <span className="text-[10px] mt-0.5">Menu</span>
+            <Menu className="h-4 w-4" />
+            <span className="text-[10px] mt-1 leading-none">Menu</span>
           </button>
         </nav>
       </div>

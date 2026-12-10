@@ -239,25 +239,25 @@ export default function DashboardPage() {
       )}
 
       {/* ── TOP EXECUTIVE HEADER BAR & PERIOD FILTER ── */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700/80 p-5 sm:p-6 rounded-2xl shadow-sm">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700/80 p-3 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm">
         <div>
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
             <span className="hover:text-foreground transition-colors">Admin Control Center</span>
             <span className="text-slate-300 dark:text-slate-700">/</span>
             <span className="text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Executive Overview
             </span>
           </nav>
-          <div className="flex items-baseline flex-wrap gap-3">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          <div className="flex items-center flex-wrap gap-2">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
               Dashboard
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Live Telemetry
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Live
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-1">
             Real-time online commerce velocity, courier fulfillment, and manufacturing performance
           </p>
         </div>
@@ -361,16 +361,30 @@ export default function DashboardPage() {
           grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
           gap: 1.15rem !important;
         }
+        .dashboard-kpi-grid > * {
+          animation: stagger-item-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .dashboard-kpi-grid > *:nth-child(2) { animation-delay: 55ms; }
+        .dashboard-kpi-grid > *:nth-child(3) { animation-delay: 110ms; }
+        .dashboard-kpi-grid > *:nth-child(4) { animation-delay: 165ms; }
         @media (max-width: 991px) {
           .dashboard-kpi-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            gap: 1rem !important;
+            gap: 0.75rem !important;
           }
         }
         @media (max-width: 540px) {
+          .dashboard-section-panel {
+            padding: 0.7rem !important;
+            border-radius: 0.875rem !important;
+          }
           .dashboard-kpi-grid {
-            grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
-            gap: 0.875rem !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.5rem !important;
+          }
+          .saas-kpi-card {
+            padding: 0.7rem !important;
+            border-radius: 0.75rem !important;
           }
         }
         .saas-kpi-card {

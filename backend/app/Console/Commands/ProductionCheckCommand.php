@@ -70,7 +70,7 @@ class ProductionCheckCommand extends Command
         }
 
         // Sentry check
-        if (empty(env('SENTRY_LARAVEL_DSN'))) {
+        if (empty(config('services.sentry.dsn'))) {
             $issues[] = '⚠️  SENTRY_LARAVEL_DSN not set — no error tracking';
         } else {
             $this->line('✅ Sentry configured');

@@ -216,4 +216,43 @@ class ProductionReadinessTest extends TestCase
         $this->assertEquals(0, $user->fresh()->tokens()->count());
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'resetme@example.com']);
     }
+
+    public function test_security_headers_and_coupon_rate_limit(): void
+    {
+        // 1. Public health endpoint must return full security headers without X-Powered-By
+        $health = $this->getJson('/api/v1/health')->assertStatus(200);
+        $health->assertHeader('X-Content-Type-Options', 'nosniff');
+        $health->assertHeader('X-Frame-Options', 'DENY');
+        $health->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
+        $health->assertHeader('Cross-Origin-Resource-Policy', 'same-site');
+        $this->assertNotEmpty($health->headers->get('Permissions-Policy'));
+        $this->assertFalse($health->headers->has('X-Powered-By'));
+
+        // 2. Authenticated Bearer responses must never be cached by proxies or browser disk
+        $user = User::factory()->create(['status' => 'active']);
+        $token = $user->createToken('security-test', ['storefront'])->plainTextToken;
+
+        $me = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/v1/auth/me')
+            ->assertStatus(200);
+
+        $cacheControl = strtolower((string) $me->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
+        $me->assertHeader('Pragma', 'no-cache');
+
+        // 3. Coupon validation endpoint must throttle brute-force guesses after 15/min
+        for ($i = 1; $i <= 15; $i++) {
+            $res = $this->postJson('/api/v1/storefront/validate-coupon', [
+                'code'     => 'GUESS' . $i,
+                'subtotal' => 1000,
+            ]);
+            $this->assertNotEquals(429, $res->getStatusCode(), "Request {$i} was unexpectedly throttled.");
+        }
+
+        $this->postJson('/api/v1/storefront/validate-coupon', [
+            'code'     => 'GUESS16',
+            'subtotal' => 1000,
+        ])->assertStatus(429);
+    }
 }

@@ -9,6 +9,7 @@ import {
   useStorefrontConfig,
 } from "@/lib/hooks/useStorefront";
 import ProductCard from "@/components/storefront/ProductCard";
+import Reveal from "@/components/storefront/Reveal";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import {
   Truck,
@@ -563,17 +564,19 @@ export default function StorefrontHomePage() {
   };
 
   // ── 8. Dynamic Trust Bar Items ──
+  const insideDhakaFee = Number(sfConfig?.shipping?.inside_dhaka_fee ?? 70);
+  const outsideDhakaFee = Number(sfConfig?.shipping?.outside_dhaka_fee ?? 130);
   const trustBarItems = useMemo(() => {
     if (Array.isArray(hp.trust_bar_items) && hp.trust_bar_items.length > 0) {
       return hp.trust_bar_items.slice(0, 4);
     }
     return [
-      { icon: "truck", title: "Fast Delivery", subtitle: "Dhaka ৳70 · Outside ৳130", href: "" },
+      { icon: "truck", title: "Fast Delivery", subtitle: `Dhaka ৳${insideDhakaFee} · Outside ৳${outsideDhakaFee}`, href: "" },
       { icon: "rotate", title: "7-Day Exchange", subtitle: "Easy model replacement", href: "/terms" },
       { icon: "shield", title: "Cash on Delivery", subtitle: "Inspect before paying", href: "" },
       { icon: "phone", title: "Dedicated Support", subtitle: "Sat–Thu · Order & fit help", href: "/contact" },
     ];
-  }, [hp.trust_bar_items]);
+  }, [hp.trust_bar_items, insideDhakaFee, outsideDhakaFee]);
 
   const showHero = hp.show_hero !== false;
   const showCategories = hp.show_categories !== false;
@@ -592,35 +595,47 @@ export default function StorefrontHomePage() {
           <section className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#ECE1D1] shadow-[0_10px_32px_rgba(14,58,47,0.07)] min-h-[210px] sm:min-h-[275px] lg:min-h-[360px] xl:min-h-[395px] flex items-center">
             {/* Single Seamless Full-Bleed Studio Photo (Phones Clearly Visible on the Right) */}
             <img
+              key={`hero-img-${currentHero.id}`}
               src={currentHero.image}
               alt={currentHero.title}
-              className="absolute inset-0 w-full h-full object-cover object-[78%_center] sm:object-right"
+              fetchPriority="high"
+              decoding="async"
+              className="hero-img-fade absolute inset-0 w-full h-full object-cover object-[78%_center] sm:object-right"
             />
 
-            {/* Left Editorial Copy (Cleanly Positioned on the Left Negative-Space Zone, No Separating Lines or Color Blocks) */}
-            <div className="relative z-10 w-[58%] sm:w-[53%] lg:w-[47%] pl-3.5 pr-1 py-4 sm:pl-6 sm:pr-2 sm:py-6 lg:pl-8 lg:pr-4 lg:py-7 xl:pl-10 flex flex-col items-start text-left">
-              {(currentHero.ribbonTop || currentHero.ribbonMain) && (
-                <p className="inline-flex flex-wrap items-center gap-1.5 text-[9.5px] sm:text-[10.5px] font-bold tracking-[0.16em] sm:tracking-[0.2em] uppercase text-[#0E3A2F]/80 mb-1 sm:mb-2">
-                  {currentHero.ribbonTop && <span>{currentHero.ribbonTop}</span>}
-                  {currentHero.ribbonTop && currentHero.ribbonMain && (
-                    <span className="w-1 h-1 rounded-full bg-[#0E3A2F]/40" />
-                  )}
-                  {currentHero.ribbonMain && <span>{currentHero.ribbonMain}</span>}
+            {/* Left Editorial Copy (Cleanly Positioned on the Left Negative-Space Zone, Locked Vertical Rhythm So Buttons Stay Fixed Across Slides) */}
+            <div
+              key={`hero-copy-${currentHero.id}`}
+              className="hero-slide-enter relative z-10 w-[58%] sm:w-[53%] lg:w-[47%] pl-3.5 pr-1 py-4 sm:pl-6 sm:pr-2 sm:py-6 lg:pl-8 lg:pr-4 lg:py-7 xl:pl-10 flex flex-col items-start text-left"
+            >
+              <div className="min-h-[16px] sm:min-h-[18px] mb-1 sm:mb-2 flex items-center">
+                {(currentHero.ribbonTop || currentHero.ribbonMain) && (
+                  <p className="inline-flex flex-wrap items-center gap-1.5 text-[9.5px] sm:text-[10.5px] font-bold tracking-[0.16em] sm:tracking-[0.2em] uppercase text-[#0E3A2F]/80">
+                    {currentHero.ribbonTop && <span>{currentHero.ribbonTop}</span>}
+                    {currentHero.ribbonTop && currentHero.ribbonMain && (
+                      <span className="w-1 h-1 rounded-full bg-[#0E3A2F]/40" />
+                    )}
+                    {currentHero.ribbonMain && <span>{currentHero.ribbonMain}</span>}
+                  </p>
+                )}
+              </div>
+
+              <div className="min-h-[46px] sm:min-h-[64px] lg:min-h-[86px] xl:min-h-[96px] flex items-center">
+                <h1 className="font-serif text-[20px] sm:text-[28px] lg:text-[38px] xl:text-[42px] font-bold text-[#12231E] leading-[1.13] tracking-[-0.02em] line-clamp-2">
+                  {currentHero.title}
+                </h1>
+              </div>
+
+              <div className="min-h-[35px] sm:min-h-[42px] lg:min-h-[46px] mt-1.5 sm:mt-2 lg:mt-2.5 flex items-start">
+                <p className="text-[12px] sm:text-[13.5px] lg:text-[14.5px] text-[#465952] leading-[1.45] sm:leading-[1.55] line-clamp-2 max-w-[38ch]">
+                  {currentHero.subtitle}
                 </p>
-              )}
-
-              <h1 className="font-serif text-[20px] sm:text-[28px] lg:text-[38px] xl:text-[42px] font-bold text-[#12231E] leading-[1.13] tracking-[-0.02em]">
-                {currentHero.title}
-              </h1>
-
-              <p className="text-[12px] sm:text-[13.5px] lg:text-[14.5px] text-[#465952] leading-[1.45] sm:leading-[1.55] mt-1.5 sm:mt-2 lg:mt-2.5 line-clamp-2 lg:line-clamp-none max-w-[38ch]">
-                {currentHero.subtitle}
-              </p>
+              </div>
 
               <div className="mt-3 sm:mt-4 lg:mt-5 flex flex-wrap items-center gap-2">
                 <Link
                   href={currentHero.ctaHref}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-[11.5px] sm:text-sm font-semibold tracking-wide shadow-[0_6px_18px_rgba(14,58,47,0.22)] transition-all active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-1.5 min-w-[116px] sm:min-w-[152px] px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-[11.5px] sm:text-sm font-semibold tracking-wide whitespace-nowrap shadow-[0_6px_18px_rgba(14,58,47,0.22)] transition-all active:scale-[0.98]"
                 >
                   <span>{currentHero.ctaText}</span>
                   <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -628,7 +643,7 @@ export default function StorefrontHomePage() {
                 {currentHero.secondaryCtaText && (
                   <Link
                     href={currentHero.secondaryCtaHref}
-                    className="inline-flex items-center justify-center px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white/90 hover:bg-white text-[#0E3A2F] text-[11.5px] sm:text-sm font-semibold shadow-sm transition-all"
+                    className="inline-flex items-center justify-center min-w-[96px] sm:min-w-[136px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white/90 hover:bg-white text-[#0E3A2F] text-[11.5px] sm:text-sm font-semibold whitespace-nowrap shadow-sm transition-all"
                   >
                     {currentHero.secondaryCtaText}
                   </Link>
@@ -695,23 +710,25 @@ export default function StorefrontHomePage() {
         {/* ── 2. DYNAMIC DOUBLE-RING CIRCULAR PASTEL CATEGORY MEDALLIONS ── */}
         {showCategories && (
           <section className="py-1">
-            <div className="flex items-start justify-start sm:justify-between gap-4 sm:gap-5 overflow-x-auto pb-2 [scrollbar-width:none]">
+            <div className="stagger-grid flex items-start justify-start sm:justify-between gap-4 sm:gap-5 overflow-x-auto pt-2 pb-2.5 [scrollbar-width:none]">
               {categoryTiles.map((cat, idx) => {
                 const pastelClass = PASTEL_CIRCLE_CLASSES[idx % PASTEL_CIRCLE_CLASSES.length];
                 return (
                   <Link
                     key={cat.id}
                     href={cat.href}
-                    className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[96px] group text-center"
+                    className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[96px] group text-center active:scale-95 transition-transform"
                   >
-                    <div className="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white p-1.5 shadow-[0_3px_12px_rgba(14,58,47,0.06)] ring-1 ring-[#EAE8E2] group-hover:ring-[#0E3A2F]/30 group-hover:scale-105 group-hover:shadow-md transition-all">
+                    <div className="category-medallion-ring w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white p-1.5 shadow-[0_3px_12px_rgba(14,58,47,0.06)] ring-1 ring-[#EAE8E2] group-hover:ring-[#0E3A2F]/45">
                       <div
                         className={`w-full h-full rounded-full ${pastelClass} flex items-center justify-center overflow-hidden`}
                       >
                         {cat.image ? (
-                          <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
+                          <img src={cat.image} alt={cat.name} className="w-full h-full object-cover editorial-img-zoom" />
                         ) : (
-                          <CategoryLineIcon name={cat.name} />
+                          <span className="category-medallion-icon inline-flex items-center justify-center">
+                            <CategoryLineIcon name={cat.name} />
+                          </span>
                         )}
                       </div>
                     </div>
@@ -724,11 +741,11 @@ export default function StorefrontHomePage() {
 
               <Link
                 href="/products"
-                className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[96px] group text-center"
+                className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[96px] group text-center active:scale-95 transition-transform"
               >
-                <div className="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white p-1.5 shadow-[0_3px_12px_rgba(14,58,47,0.06)] ring-1 ring-[#EAE8E2] group-hover:ring-[#0E3A2F] group-hover:scale-105 transition-all">
-                  <div className="w-full h-full rounded-full bg-[#F8F7F4] text-[#0E3A2F] group-hover:bg-[#0E3A2F] group-hover:text-white flex items-center justify-center transition-colors">
-                    <LayoutGrid className="w-6 h-6 stroke-[1.75]" />
+                <div className="category-medallion-ring w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white p-1.5 shadow-[0_3px_12px_rgba(14,58,47,0.06)] ring-1 ring-[#EAE8E2] group-hover:ring-[#0E3A2F]">
+                  <div className="w-full h-full rounded-full bg-[#F8F7F4] text-[#0E3A2F] group-hover:bg-[#0E3A2F] group-hover:text-white flex items-center justify-center transition-colors duration-300">
+                    <LayoutGrid className="category-viewall-icon w-6 h-6 stroke-[1.75]" />
                   </div>
                 </div>
                 <span className="text-[11.5px] sm:text-xs font-medium text-[#12231E] group-hover:text-[#0E3A2F] leading-tight">
@@ -741,6 +758,7 @@ export default function StorefrontHomePage() {
 
         {/* ── 3. DYNAMIC TOP PICKS WHITE ELEVATED PRODUCT SHOWCASE ── */}
         {showTopPicks && (
+          <Reveal>
           <section className="bg-white rounded-3xl p-4 sm:p-7 border border-[#EAE8E2] shadow-[0_2px_14px_rgba(14,58,47,0.04)]">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#12231E] flex items-center gap-2">
@@ -782,11 +800,13 @@ export default function StorefrontHomePage() {
               </div>
             )}
           </section>
+          </Reveal>
         )}
 
         {/* ── 4. DYNAMIC PASTEL EDITORIAL PROMO CARDS ── */}
         {showPromoCards && promoCards.length > 0 && (
-          <section className="flex md:grid md:grid-cols-3 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+          <Reveal>
+          <section className="stagger-grid flex md:grid md:grid-cols-3 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 [scrollbar-width:none]">
             {promoCards.map((card: any) => (
               <Link
                 key={card.id}
@@ -827,6 +847,7 @@ export default function StorefrontHomePage() {
               </Link>
             ))}
           </section>
+          </Reveal>
         )}
 
         {/* ── 5. DYNAMIC PER-CATEGORY PRODUCT SHELVES ── */}
@@ -858,6 +879,7 @@ export default function StorefrontHomePage() {
 
         {/* ── 6. DYNAMIC INTERACTIVE REVIEWS CAROUSEL ── */}
         {showReviews && allReviews.length > 0 && (
+          <Reveal>
           <section className="bg-white rounded-3xl p-5 sm:p-8 border border-[#EAE8E2] shadow-[0_2px_14px_rgba(14,58,47,0.04)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <div>
@@ -1077,10 +1099,12 @@ export default function StorefrontHomePage() {
               </div>
             )}
           </section>
+          </Reveal>
         )}
 
         {/* ── 7. DYNAMIC DEEP FOREST PINE PHONE MODEL FINDER BANNER ── */}
         {showModelFinder && (
+          <Reveal>
           <section className="rounded-3xl bg-[#0E3A2F] text-white px-6 py-8 sm:px-10 sm:py-10 shadow-[0_12px_34px_rgba(14,58,47,0.18)] relative overflow-visible">
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
               <div className="absolute -top-24 -left-16 w-72 h-72 rounded-full bg-[#1C5A4A]/45 blur-2xl" />
@@ -1200,10 +1224,12 @@ export default function StorefrontHomePage() {
               </div>
             </div>
           </section>
+          </Reveal>
         )}
 
         {/* ── 8. DYNAMIC TRUST BAR (Single Horizontal Row on Mobile & Desktop + Uniform Hover on All 4 Cards) ── */}
         {showTrustBar && trustBarItems.length > 0 && (
+          <Reveal>
           <section className="flex flex-nowrap overflow-x-auto snap-x snap-mandatory gap-2 pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:gap-3 lg:overflow-visible lg:pb-0">
             {trustBarItems.map((item: any, idx: number) => {
               const isSupportPhone = item.icon === "phone" && whatsappNumber.length >= 10;
@@ -1268,6 +1294,7 @@ export default function StorefrontHomePage() {
               );
             })}
           </section>
+          </Reveal>
         )}
       </div>
     </div>

@@ -15,8 +15,8 @@ class SteadfastApiClient
      */
     private function getHeaders(): array
     {
-        $apiKey = env('STEADFAST_API_KEY') ?: $this->settings->get('couriers', 'steadfast_api_key');
-        $secretKey = env('STEADFAST_SECRET_KEY') ?: $this->settings->get('couriers', 'steadfast_secret_key');
+        $apiKey = config('services.steadfast.api_key') ?: $this->settings->get('couriers', 'steadfast_api_key');
+        $secretKey = config('services.steadfast.secret_key') ?: $this->settings->get('couriers', 'steadfast_secret_key');
 
         if (!$apiKey || !$secretKey) {
             throw new Exception("Steadfast API credentials are not configured. Please set STEADFAST_API_KEY and STEADFAST_SECRET_KEY in backend environment configuration (.env).");
@@ -36,7 +36,7 @@ class SteadfastApiClient
      */
     private function getBaseUrls(): array
     {
-        $custom = env('STEADFAST_BASE_URL');
+        $custom = config('services.steadfast.base_url');
         $primary = $custom ?: 'https://portal.packzy.com/api/v1';
         $fallback = (str_contains($primary, 'packzy.com')) 
             ? 'https://portal.steadfast.com.bd/api/v1' 

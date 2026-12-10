@@ -391,9 +391,164 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* Product List Table */}
+      {/* Product List — Mobile Cards (< md) + Desktop Table (md+) */}
       <div className="admin-glass-card overflow-hidden min-w-0">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards View */}
+        <div className="md:hidden divide-y divide-border/50">
+          {isLoading ? (
+            [...Array(4)].map((_, i) => (
+              <div key={i} className="p-4 flex gap-3">
+                <div className="h-14 w-14 rounded-xl bg-muted/40 animate-pulse shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-3/4 rounded bg-muted/40 animate-pulse" />
+                  <div className="h-3 w-1/2 rounded bg-muted/30 animate-pulse" />
+                </div>
+              </div>
+            ))
+          ) : !productsList.length ? (
+            <div className="px-5 py-14 text-center">
+              <Package className="h-10 w-10 text-primary/30 mx-auto mb-2.5" />
+              <p className="text-muted-foreground font-medium text-sm">No products found matching filters.</p>
+            </div>
+          ) : (
+            productsList.map((p: Product) => {
+              const imgUrl = getImageUrl(p.images?.[0]?.url);
+              const totalStock = (p as any).total_stock ?? 0;
+              const isSelected = selectedIds.includes(p.id);
+              const isLive = p.is_ecom_active && p.status === "active";
+
+              return (
+                <div key={p.id} className={`p-3 space-y-2 ${isSelected ? "bg-indigo-500/10" : ""}`}>
+                  <div className="flex items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => handleSelectOne(p.id)}
+                      className="mt-0.5 rounded border-border text-primary h-4 w-4 cursor-pointer shrink-0"
+                    />
+                    <Link
+                      href={`/adminportal/superadmin/products/edit?id=${p.id}`}
+                      className="h-12 w-12 rounded-lg overflow-hidden bg-accent/50 border border-border flex items-center justify-center shrink-0"
+                    >
+                      {imgUrl ? (
+                        <img src={imgUrl} alt={p.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <ImageIcon className="h-5 w-5 text-muted-foreground/50" />
+                      )}
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/adminportal/superadmin/products/edit?id=${p.id}`}
+                        className="font-bold text-sm text-foreground hover:text-primary line-clamp-1"
+                      >
+                        {p.name}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        {p.sku_prefix && (
+                          <span className="font-mono text-[10px] text-muted-foreground bg-accent/40 px-1.5 py-0.5 rounded border border-border">
+                            {p.sku_prefix}
+                          </span>
+                        )}
+                        <span className="text-[11px] text-muted-foreground truncate">
+                          {p.category?.name || "Uncategorized"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-2">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="font-mono font-black text-sm text-foreground">
+                            {formatCurrency(p.discount_price && p.discount_price < p.base_price ? p.discount_price : p.base_price)}
+                          </span>
+                          {p.discount_price && p.discount_price < p.base_price && (
+                            <span className="font-mono text-[11px] text-muted-foreground line-through">
+                              {formatCurrency(p.base_price)}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            totalStock > 0
+                              ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/25"
+                              : "bg-rose-500/10 text-rose-500 border-rose-500/25"
+                          }`}
+                        >
+                          Stock: {totalStock}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobile Product Action Strip */}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        isLive
+                          ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/25"
+                          : "bg-amber-500/10 text-amber-500 border-amber-500/25"
+                      }`}
+                    >
+                      {isLive ? "Live on Store" : "Hidden"}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/adminportal/superadmin/products/edit?id=${p.id}`}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-xs inline-flex items-center gap-1"
+                      >
+                        <Pencil className="h-3.5 w-3.5" /> Edit
+                      </Link>
+                      {hasPermission("products.manage") && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const ok = await confirmAction({
+                                title: "Duplicate Product",
+                                message: `Duplicate "${p.name}"?`,
+                                confirmText: "Duplicate",
+                              });
+                              if (ok) {
+                                duplicateProduct.mutate(p.id);
+                                toast.success(`Duplicating "${p.name}"...`);
+                              }
+                            }}
+                            className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                            title="Duplicate"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const ok = await confirmAction({
+                                title: "Move to Recycle Bin",
+                                message: `Move "${p.name}" to Recycle Bin?`,
+                                confirmText: "Move to Recycle Bin",
+                                destructive: true,
+                              });
+                              if (ok) {
+                                try {
+                                  await deleteProduct.mutateAsync(p.id);
+                                  toast.success(`"${p.name}" moved to Recycle Bin!`);
+                                } catch (err: any) {
+                                  toast.error(err.response?.data?.message || err.message || "Failed to delete product");
+                                }
+                              }
+                            }}
+                            className="p-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20"
+                            title="Delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[950px] text-left text-sm whitespace-nowrap">
             <thead>
               <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] font-bold text-slate-400 uppercase tracking-wider">

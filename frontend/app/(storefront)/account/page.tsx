@@ -16,10 +16,12 @@ import {
   XCircle,
   X,
   RotateCcw,
+  FileText,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
 
 export default function AccountPage() {
   const { user, isLoading, logout } = useCustomerAuth();
@@ -28,6 +30,7 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [returnModalOrder, setReturnModalOrder] = useState<Order | null>(null);
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [returnReason, setReturnReason] = useState("");
   const [returnSelectedIds, setReturnSelectedIds] = useState<number[]>([]);
   const [returnSubmitting, setReturnSubmitting] = useState(false);
@@ -331,8 +334,16 @@ export default function AccountPage() {
                             </div>
                           )}
 
-                          {ord.status === "delivered" && (
-                            <div className="pt-2 border-t border-[#EAE8E2] flex justify-end">
+                          <div className="pt-2.5 border-t border-[#EAE8E2] flex flex-wrap items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setInvoiceOrder(ord)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-[#EAE8E2]/60 border border-[#0E3A2F]/25 text-[#0E3A2F] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                              Invoice / PDF
+                            </button>
+                            {ord.status === "delivered" && (
                               <button
                                 type="button"
                                 onClick={() => openReturnModal(ord)}
@@ -341,8 +352,8 @@ export default function AccountPage() {
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 Request a Return
                               </button>
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -355,6 +366,11 @@ export default function AccountPage() {
       </div>
 
       {/* Organic Luxury Return Request Modal */}
+      <OrderInvoiceModal
+        order={invoiceOrder}
+        onClose={() => setInvoiceOrder(null)}
+      />
+
       {returnModalOrder && (
         <div
           className="fixed inset-0 z-50 bg-[#12231E]/55 backdrop-blur-sm flex items-center justify-center p-4"

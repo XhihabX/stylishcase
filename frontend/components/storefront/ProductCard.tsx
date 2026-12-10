@@ -116,7 +116,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div className="group flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-[#ECEAE4] shadow-[0_2px_10px_rgba(14,58,47,0.03)] hover:shadow-[0_8px_24px_rgba(14,58,47,0.09)] hover:border-[#0E3A2F]/20 transition-all duration-200 relative h-full p-2.5">
+    <div className="group editorial-card-hover flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-[#ECEAE4] shadow-[0_2px_10px_rgba(14,58,47,0.03)] hover:shadow-[0_10px_26px_rgba(14,58,47,0.08)] hover:border-[#0E3A2F]/20 relative h-full p-2.5">
       {/* ── Soft Stone Square Image Frame ── */}
       <Link
         href={`/products/${productSlug}`}
@@ -125,7 +125,9 @@ export default function ProductCard({ product }: ProductCardProps) {
         <img
           src={getImageUrl(product?.images?.[0]?.url || product?.images?.[0] || product?.primary_image)}
           alt={product?.name || "Phone Case"}
-          className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300 ease-out"
+          loading="lazy"
+          decoding="async"
+          className="object-cover w-full h-full editorial-img-zoom"
           onError={(e) => {
             const target = e.currentTarget as HTMLImageElement;
             target.onerror = null;

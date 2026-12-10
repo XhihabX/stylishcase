@@ -1211,7 +1211,66 @@ export default function UniversalExpensesPage() {
               <p className="text-xs font-medium">No expense records match your current filters.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Mobile Expense Cards (< md) */}
+              <div className="md:hidden divide-y divide-border/50">
+                {flatExpenses.map((exp) => {
+                  const due = exp.due_amount ?? Math.max(0, exp.amount - (exp.paid_amount ?? exp.amount));
+                  return (
+                    <div key={exp.id} className="p-3 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="inline-block px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[9.5px] font-bold">
+                            {exp.category?.name || "General"}
+                          </span>
+                          <p className="font-bold text-[13px] text-foreground mt-0.5 truncate">
+                            {exp.title || exp.vendor_name || "Expense Entry"}
+                          </p>
+                          <p className="text-[10.5px] text-muted-foreground font-mono">
+                            {exp.date} · {(exp.payment_method || "cash").toUpperCase()}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="font-mono font-black text-[13px] text-rose-500">{formatCurrency(exp.amount)}</p>
+                          {due > 0 ? (
+                            <span className="text-[10px] font-bold text-amber-500">Due: {formatCurrency(due)}</span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-emerald-500">Paid</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {due > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkFullyPaid(exp)}
+                            className="flex-1 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[11px] font-bold"
+                          >
+                            Settle Due
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleStartEdit(exp)}
+                          className="flex-1 py-1.5 rounded-lg bg-amber-500/12 text-amber-500 border border-amber-500/25 text-[11px] font-bold"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(exp)}
+                          className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20"
+                          title="Delete"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[820px] text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-border/60 bg-accent/40 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -1300,6 +1359,7 @@ export default function UniversalExpensesPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}

@@ -31,6 +31,7 @@ export default function RootLayout({
   return (
     <html lang="bn-BD" suppressHydrationWarning>
       <head>
+        <link rel="preload" as="image" href="/hero-cases.jpg" fetchPriority="high" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

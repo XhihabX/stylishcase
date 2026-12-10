@@ -22,21 +22,6 @@ foreach ($compatPaths as $compatPath) {
     }
 }
 
-// Auto-sanitize NULL bytes in .env file if saved with UTF-16 or null byte corruption
-$envPaths = [
-    __DIR__ . '/../../stylishcase/.env',
-    __DIR__ . '/../../backend/.env',
-    dirname(__DIR__, 2) . '/stylishcase/.env',
-];
-foreach ($envPaths as $envPath) {
-    if (file_exists($envPath)) {
-        $envContent = file_get_contents($envPath);
-        if (str_contains($envContent, "\0")) {
-            file_put_contents($envPath, str_replace("\0", "", $envContent));
-        }
-    }
-}
-
 $laravelPublicIndex = __DIR__ . '/../../stylishcase/public/index.php';
 
 if (file_exists($laravelPublicIndex)) {

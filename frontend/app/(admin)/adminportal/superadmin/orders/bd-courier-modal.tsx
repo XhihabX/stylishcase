@@ -170,8 +170,8 @@ export function BdCourierModal({ phone, orderNumber, isOpen, onClose }: BdCourie
               )}
 
               {/* Minimal Courier List Table */}
-              <div className="rounded-xl border border-white/10 overflow-hidden bg-black/40">
-                <table className="w-full text-left text-[11px]">
+              <div className="rounded-xl border border-white/10 overflow-x-auto bg-black/40">
+                <table className="w-full min-w-[340px] text-left text-[11px]">
                   <thead className="bg-white/[0.03] text-slate-400 border-b border-white/10 uppercase text-[9px] tracking-wider">
                     <tr>
                       <th className="py-2 px-3">Courier</th>

@@ -181,7 +181,73 @@ export default function CustomersPage() {
         {isLoading ? (
           <div className="flex justify-center p-12"><Loader2 className="h-6 w-6 animate-spin text-indigo-400" /></div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Customer Cards (< md) */}
+            <div className="md:hidden divide-y divide-border/50 -mx-5">
+              {data?.data.length === 0 ? (
+                <div className="px-4 py-10 text-center text-muted-foreground">
+                  <Users className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
+                  <p className="text-sm">No customers found</p>
+                </div>
+              ) : (
+                data?.data.map((customer) => (
+                  <div key={customer.id} className={`p-3 space-y-2 ${customer.is_blocked ? "bg-red-500/5" : ""}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-[13px] text-foreground truncate">{customer.name}</span>
+                          {customer.is_blocked ? (
+                            <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold bg-red-500/20 text-red-400 border border-red-500/30 px-1.5 py-0.5 rounded-full uppercase">
+                              <Ban className="h-2.5 w-2.5" /> Blocked
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded-full uppercase">
+                              <CheckCircle2 className="h-2.5 w-2.5" /> Active
+                            </span>
+                          )}
+                        </div>
+                        {customer.phone && (
+                          <a href={`tel:${customer.phone}`} className="font-mono text-[11px] text-primary hover:underline block mt-0.5">
+                            {customer.phone}
+                          </a>
+                        )}
+                        {customer.email && (
+                          <p className="text-[10.5px] text-muted-foreground truncate mt-0.5">{customer.email}</p>
+                        )}
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-mono font-black text-[13px] text-emerald-500">{formatCurrency(customer.grand_total || 0)}</p>
+                        <p className="text-[10.5px] text-muted-foreground">{customer.orders_count || 0} orders</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCustomer(customer)}
+                        className="py-1.5 rounded-lg bg-primary/12 text-primary border border-primary/25 text-[11px] font-bold"
+                      >
+                        View Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowBlockModal(customer)}
+                        className={`py-1.5 rounded-lg text-[11px] font-bold border ${
+                          customer.is_blocked
+                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                            : "bg-red-500/10 border-red-500/30 text-red-400"
+                        }`}
+                      >
+                        {customer.is_blocked ? "Unblock" : "Block"}
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Customer Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full min-w-[700px] text-sm text-left">
               <thead>
                 <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -264,6 +330,7 @@ export default function CustomersPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* Pagination */}

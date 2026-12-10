@@ -165,6 +165,7 @@ function SettingsFormContent() {
     support_email: "",
     currency_symbol: "৳",
     store_address: "Dhaka, Bangladesh",
+    footer_description: "Precision-fit phone cases, 9H camera lens protectors, MagSafe gear, and fast chargers delivered nationwide across Bangladesh.",
     announcement_bar_text: "Nationwide Cash on Delivery · Doorstep Inspection · Premium Mobile Accessories",
     inside_dhaka_fee: "70",
     outside_dhaka_fee: "130",
@@ -330,6 +331,7 @@ function SettingsFormContent() {
         support_email: allSettings.general?.support_email || "",
         currency_symbol: allSettings.general?.currency_symbol || "৳",
         store_address: allSettings.general?.store_address || "Dhaka, Bangladesh",
+        footer_description: allSettings.general?.footer_description || "Precision-fit phone cases, 9H camera lens protectors, MagSafe gear, and fast chargers delivered nationwide across Bangladesh.",
         announcement_bar_text: allSettings.general?.announcement_bar_text || "Nationwide Cash on Delivery · Doorstep Inspection · Premium Mobile Accessories",
         inside_dhaka_fee: String(allSettings.general?.inside_dhaka_fee ?? "70"),
         outside_dhaka_fee: String(allSettings.general?.outside_dhaka_fee ?? "130"),
@@ -737,7 +739,7 @@ function SettingsFormContent() {
 
                   <div className="space-y-1.5 w-full min-w-0">
                     <label className="text-xs font-medium text-muted-foreground">Support Email</label>
-                    <input type="email" className={fc} placeholder="support@domain.com" value={general.support_email} onChange={e => setGeneral({...general, support_email: e.target.value})} />
+                    <input type="email" className={fc} placeholder="support@stylishcasebd.com" value={general.support_email} onChange={e => setGeneral({...general, support_email: e.target.value})} />
                   </div>
                 </div>
 
@@ -749,6 +751,16 @@ function SettingsFormContent() {
                 <div className="space-y-1.5 w-full min-w-0">
                   <label className="text-xs font-medium text-muted-foreground">Store Address</label>
                   <textarea className={`${fc} h-20 resize-none`} placeholder="Dhaka, Bangladesh" value={general.store_address} onChange={e => setGeneral({...general, store_address: e.target.value})} />
+                </div>
+
+                <div className="space-y-1.5 w-full min-w-0">
+                  <label className="text-xs font-medium text-muted-foreground">Footer Brand Description</label>
+                  <textarea
+                    className={`${fc} h-20 resize-none`}
+                    placeholder="Precision-fit phone cases, 9H camera lens protectors, MagSafe gear, and fast chargers delivered nationwide across Bangladesh."
+                    value={general.footer_description}
+                    onChange={e => setGeneral({...general, footer_description: e.target.value})}
+                  />
                 </div>
 
                 {/* Delivery & Free Shipping Rates (Single Source of Truth) */}

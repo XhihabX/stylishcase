@@ -1,6 +1,10 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api/client";
+import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { ChevronRight, Truck, RefreshCcw, ShieldCheck, Gem, ArrowRight } from "lucide-react";
 
 const values = [
@@ -31,6 +35,32 @@ const values = [
 ];
 
 export default function AboutPage() {
+  const { data: config } = useStorefrontConfig();
+  const [sanitizedHtml, setSanitizedHtml] = useState<string>("");
+  const siteName = config?.general?.store_name || config?.general?.site_name || "Stylish Case BD";
+
+  const { data: page } = useQuery({
+    queryKey: ["cms-page", "about"],
+    queryFn: async () => {
+      try {
+        const res = await apiClient.get("/pages/about");
+        return res.data.data;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (!page?.content) {
+      setSanitizedHtml("");
+      return;
+    }
+    import("isomorphic-dompurify")
+      .then((DOMPurify) => setSanitizedHtml(DOMPurify.default.sanitize(page.content)))
+      .catch(() => setSanitizedHtml(""));
+  }, [page?.content]);
+
   return (
     <div className="min-h-screen bg-[#F8F7F4] pb-24 md:pb-16">
       {/* Hero Banner */}
@@ -44,7 +74,7 @@ export default function AboutPage() {
             <span className="text-[#0E3A2F]">About Us</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[#12231E] mb-3 tracking-tight">
-            Our Story
+            {page?.title || "Our Story"}
           </h1>
           <p className="text-[#465952] text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Precision-engineered smartphone covers, MagSafe accessories, lens protectors, and everyday mobile tech crafted for the way you live.
@@ -61,19 +91,26 @@ export default function AboutPage() {
                 Who We Are
               </span>
               <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#12231E] tracking-tight mb-5 leading-tight">
-                Stylish Case BD
+                {siteName}
               </h2>
-              <div className="space-y-4 text-sm text-[#465952] leading-relaxed">
-                <p>
-                  Welcome to <strong className="text-[#12231E]">Stylish Case BD</strong> — your trusted destination for high-protection smartphone covers and certified mobile accessories in Bangladesh. We believe your phone case should protect your device against everyday drops while reflecting refined, effortless style.
-                </p>
-                <p>
-                  Our mission is simple: to provide flagship device owners with precision-fit cases that look clean, feel comfortable in hand, and deliver dependable drop protection — from minimalist matte bumpers to MagSafe magnetic shields and sapphire lens guards.
-                </p>
-                <p>
-                  Every product is inspected for exact model compatibility, responsive tactile buttons, and raised camera bezel clearance. With nationwide doorstep inspection and Cash on Delivery, you can shop with complete peace of mind.
-                </p>
-              </div>
+              {sanitizedHtml ? (
+                <div
+                  className="space-y-4 text-sm text-[#465952] leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+                />
+              ) : (
+                <div className="space-y-4 text-sm text-[#465952] leading-relaxed">
+                  <p>
+                    Welcome to <strong className="text-[#12231E]">{siteName}</strong> — your trusted destination for high-protection smartphone covers and certified mobile accessories in Bangladesh. We believe your phone case should protect your device against everyday drops while reflecting refined, effortless style.
+                  </p>
+                  <p>
+                    Our mission is simple: to provide flagship device owners with precision-fit cases that look clean, feel comfortable in hand, and deliver dependable drop protection — from minimalist matte bumpers to MagSafe magnetic shields and sapphire lens guards.
+                  </p>
+                  <p>
+                    Every product is inspected for exact model compatibility, responsive tactile buttons, and raised camera bezel clearance. With nationwide doorstep inspection and Cash on Delivery, you can shop with complete peace of mind.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="relative">

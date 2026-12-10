@@ -68,6 +68,10 @@ foreach ($candidateDirs as $dir) {
         header('Content-Length: ' . filesize($realTarget));
         header('Cache-Control: public, max-age=2592000');
         header('X-Content-Type-Options: nosniff');
+        header('Cross-Origin-Resource-Policy: same-site');
+        if ($ext === 'svg') {
+            header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        }
         readfile($realTarget);
         exit;
     }
