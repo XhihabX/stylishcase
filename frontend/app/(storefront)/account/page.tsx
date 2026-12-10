@@ -17,6 +17,7 @@ import {
   X,
   RotateCcw,
   FileText,
+  Lock,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,6 +32,44 @@ export default function AccountPage() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [returnModalOrder, setReturnModalOrder] = useState<Order | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwSubmitting, setPwSubmitting] = useState(false);
+  const [pwNotice, setPwNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwNotice(null);
+    if (newPassword.length < 8) {
+      setPwNotice({ type: "error", text: "New password must be at least 8 characters long." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwNotice({ type: "error", text: "New password and confirmation do not match." });
+      return;
+    }
+    setPwSubmitting(true);
+    try {
+      const { apiClient } = await import("@/lib/api/client");
+      await apiClient.post("/auth/change-password", {
+        current_password: currentPassword,
+        password: newPassword,
+        password_confirmation: confirmPassword,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPwNotice({ type: "success", text: "Password updated successfully." });
+    } catch (err: any) {
+      setPwNotice({
+        type: "error",
+        text: err.response?.data?.message || "Unable to update password. Check your current password.",
+      });
+    } finally {
+      setPwSubmitting(false);
+    }
+  };
   const [returnReason, setReturnReason] = useState("");
   const [returnSelectedIds, setReturnSelectedIds] = useState<number[]>([]);
   const [returnSubmitting, setReturnSubmitting] = useState(false);
@@ -253,6 +292,79 @@ export default function AccountPage() {
                         <p className="text-sm font-bold text-[#12231E] truncate">{value}</p>
                       </div>
                     ))}
+                  </div>
+
+                  {/* Account Security — Change Password */}
+                  <div className="pt-4 border-t border-[#EAE8E2] space-y-4">
+                    <div className="flex items-center gap-2">
+                      <Lock className="h-4 w-4 text-[#0E3A2F]" />
+                      <h3 className="text-base font-serif font-bold text-[#12231E]">
+                        Change Password
+                      </h3>
+                    </div>
+                    <form onSubmit={handleChangePassword} className="space-y-3.5 max-w-md">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#5A6B65] mb-1">
+                          Current Password
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Enter current password"
+                          className="w-full h-11 rounded-2xl border border-[#E0DDD5] bg-[#F8F7F4] px-4 text-sm text-[#12231E] outline-none focus:border-[#0E3A2F] focus:bg-white transition-colors"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#5A6B65] mb-1">
+                            New Password
+                          </label>
+                          <input
+                            type="password"
+                            required
+                            minLength={8}
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="Min 8 characters"
+                            className="w-full h-11 rounded-2xl border border-[#E0DDD5] bg-[#F8F7F4] px-4 text-sm text-[#12231E] outline-none focus:border-[#0E3A2F] focus:bg-white transition-colors"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#5A6B65] mb-1">
+                            Confirm New Password
+                          </label>
+                          <input
+                            type="password"
+                            required
+                            minLength={8}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Re-enter password"
+                            className="w-full h-11 rounded-2xl border border-[#E0DDD5] bg-[#F8F7F4] px-4 text-sm text-[#12231E] outline-none focus:border-[#0E3A2F] focus:bg-white transition-colors"
+                          />
+                        </div>
+                      </div>
+                      {pwNotice && (
+                        <div
+                          className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold ${
+                            pwNotice.type === "success"
+                              ? "bg-[#E6F1ED] text-[#1D7A57]"
+                              : "bg-[#F8EAE8] text-[#C94A3D]"
+                          }`}
+                        >
+                          {pwNotice.text}
+                        </div>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={pwSubmitting}
+                        className="inline-flex items-center justify-center gap-2 px-6 h-10 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {pwSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Update Password"}
+                      </button>
+                    </form>
                   </div>
                 </div>
               )}

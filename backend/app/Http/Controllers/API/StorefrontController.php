@@ -247,9 +247,56 @@ class StorefrontController extends Controller
             }
         }
 
+        // Smart Complementary Bundle Upsells ("Combo Offer"):
+        // Prioritize in-stock active products from DIFFERENT categories (e.g. Case -> Lens Protector / Charger),
+        // then fill with other in-stock active products if needed.
+        $upsellBaseQuery = Product::with(['category:id,name,slug', 'images', 'variants.stocks'])
+            ->where('is_ecom_active', true)
+            ->active()
+            ->where('id', '!=', $product->id)
+            ->whereHas('variants.stocks', function ($q) {
+                $q->where('quantity', '>', 0);
+            });
+
+        $upsells = collect();
+        if ($product->category_id) {
+            $crossCategory = (clone $upsellBaseQuery)
+                ->where(function ($q) use ($product) {
+                    $q->whereNull('category_id')
+                      ->orWhere('category_id', '!=', $product->category_id);
+                })
+                ->orderByDesc('is_featured')
+                ->latest('id')
+                ->take(2)
+                ->get();
+            $upsells = $upsells->concat($crossCategory);
+        }
+
+        if ($upsells->count() < 2) {
+            $excludeIds = $upsells->pluck('id')->push($product->id)->all();
+            $fallback = (clone $upsellBaseQuery)
+                ->whereNotIn('id', $excludeIds)
+                ->orderByDesc('is_featured')
+                ->latest('id')
+                ->take(2 - $upsells->count())
+                ->get();
+            $upsells = $upsells->concat($fallback);
+        }
+
+        $sanitizedUpsells = $upsells->map(function ($up) {
+            $up->makeHidden(['cost_price']);
+            if ($up->relationLoaded('variants')) {
+                foreach ($up->variants as $v) {
+                    $v->makeHidden(['cost_price']);
+                }
+            }
+            return $up;
+        })->values();
+
         return response()->json([
-            'success' => true,
-            'data'    => $product
+            'success'        => true,
+            'data'           => $product,
+            'bundle_upsells' => $sanitizedUpsells,
         ]);
     }
 

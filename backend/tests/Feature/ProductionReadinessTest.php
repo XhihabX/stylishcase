@@ -7,6 +7,7 @@ use App\Models\JournalEntry;
 use App\Models\Location;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\ProductStock;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -254,5 +255,67 @@ class ProductionReadinessTest extends TestCase
             'code'     => 'GUESS16',
             'subtotal' => 1000,
         ])->assertStatus(429);
+    }
+
+    public function test_product_details_returns_complementary_bundle_upsells_without_cost_price(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $location = Location::create(['name' => 'Dhaka Hub', 'code' => 'DHK-B', 'type' => 'warehouse', 'is_active' => true]);
+        $catCase = ProductCategory::create(['name' => 'Phone Cases', 'slug' => 'phone-cases-bundle', 'is_active' => true]);
+        $catLens = ProductCategory::create(['name' => 'Lens Protectors', 'slug' => 'lens-protectors-bundle', 'is_active' => true]);
+
+        $mainProduct = Product::create([
+            'name'           => 'iPhone 16 Pro MagSafe Case',
+            'slug'           => 'iphone-16-pro-magsafe-case-bundle',
+            'sku_prefix'     => 'IP16-CASE',
+            'category_id'    => $catCase->id,
+            'base_price'     => 850,
+            'cost_price'     => 320,
+            'status'         => 'active',
+            'is_ecom_active' => true,
+        ]);
+        $mainVariant = ProductVariant::create([
+            'product_id' => $mainProduct->id,
+            'sku'        => 'IP16-CASE-BLK',
+            'size'       => 'iPhone 16 Pro',
+            'color'      => 'Black',
+            'price'      => 850,
+            'cost_price' => 320,
+            'is_active'  => true,
+        ]);
+        ProductStock::create(['product_variant_id' => $mainVariant->id, 'location_id' => $location->id, 'quantity' => 10]);
+
+        $upsellProduct = Product::create([
+            'name'           => '9H Camera Lens Shield',
+            'slug'           => '9h-camera-lens-shield-bundle',
+            'sku_prefix'     => 'LENS-9H',
+            'category_id'    => $catLens->id,
+            'base_price'     => 250,
+            'cost_price'     => 75,
+            'status'         => 'active',
+            'is_ecom_active' => true,
+        ]);
+        $upsellVariant = ProductVariant::create([
+            'product_id' => $upsellProduct->id,
+            'sku'        => 'LENS-9H-CLR',
+            'size'       => 'iPhone 16 Pro',
+            'color'      => 'Clear',
+            'price'      => 250,
+            'cost_price' => 75,
+            'is_active'  => true,
+        ]);
+        ProductStock::create(['product_variant_id' => $upsellVariant->id, 'location_id' => $location->id, 'quantity' => 15]);
+
+        $res = $this->getJson('/api/v1/storefront/products/iphone-16-pro-magsafe-case-bundle')
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $upsells = $res->json('bundle_upsells');
+        $this->assertIsArray($upsells);
+        $this->assertCount(1, $upsells);
+        $this->assertEquals($upsellProduct->id, $upsells[0]['id']);
+        $this->assertArrayNotHasKey('cost_price', $upsells[0]);
+        $this->assertArrayNotHasKey('cost_price', $upsells[0]['variants'][0]);
     }
 }

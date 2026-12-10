@@ -1,3 +1,30 @@
+### [2026-12-10] — Zero-Laziness Polish Pack (Admin Order Thumbnails, Customer Change Password & Same-Category Recommendations)
+
+**What:**
+- **Admin Order Details Product Thumbnails (`AdminOrderController.php`, `orders/[id]/client-page.tsx`):** Eager-loaded `items.variant.product.images` in `AdminOrderController::show()` and rendered real product/variant thumbnails (with `PLACEHOLDER_PRODUCT_SVG` fallback) inside the ordered-items boxes instead of empty grey squares.
+- **Customer Self-Service Change Password (`account/page.tsx`):** Added a **Change Password** security card inside the `/account` Profile tab wired to the existing rate-limited `POST /api/v1/auth/change-password` endpoint.
+- **Same-Category "You May Also Like" (`products/[slug]/client-page.tsx`):** Updated `RelatedCases` to prioritize products from the same category first before falling back to other catalog items.
+
+**Why:** Eliminate the last remaining visual/UX shortcuts in Admin order packing, customer account self-service, and product discovery.
+**How:** Small, isolated edits with zero database schema changes.
+**Impact:** Cleaner Admin packing workflow, complete customer account security management, and more relevant product recommendations.
+
+---
+
+### [2026-12-10] — Bangladesh-First Bangla Combo & Bundle Upsells ("একসাথে অর্ডার করুন")
+
+**What:**
+- **Smart Complementary Upsell Engine (`backend/app/Http/Controllers/API/StorefrontController.php`):** Added automatic `bundle_upsells` to `GET /api/v1/storefront/products/{slug}` returning up to 2 active, in-stock complementary products (prioritizing different categories — e.g., Phone Case → Camera Lens Protector / Charger — with fallback to other in-stock products) while strictly hiding `cost_price`.
+- **Batch Cart Helper (`frontend/lib/context/CartContext.tsx`, `frontend/lib/api/storefront.ts`):** Added atomic `addItems()` batch cart addition with combined Meta Pixel `AddToCart` tracking, and attached `bundle_upsells` in `storefrontApi.getProductDetails()`.
+- **Bangla BD Combo Upsell Component (`frontend/components/storefront/BundleUpsellBox.tsx`, `products/[slug]/client-page.tsx`):** Built a mobile-first Bangla combo widget (`কম্বো অফার · ডেলিভারি চার্জ বাঁচান`) highlighting single-delivery-charge savings (`inside_dhaka_fee` / `outside_dhaka_fee`), live Bangla Free Delivery progress bar, variant dropdowns for add-ons, 1-tap **`কম্বো অর্ডার করুন (COD)`** direct checkout via `sessionStorage.stylishcase_direct_buy`, **`ব্যাগে যোগ করুন`** batch button, and doorstep inspection reassurance.
+- **Automated Verification (`ProductionReadinessTest.php`):** Added `test_product_details_returns_complementary_bundle_upsells_without_cost_price()`.
+
+**Why:** Increase Average Order Value (AOV) using familiar Bangladeshi COD copy and single-delivery-charge motivation without requiring manual product-to-product pairing in Admin.
+**How:** Layered a lightweight cross-category in-stock query on PDP with a Bangla-first interactive combo card supporting both direct COD and batch cart checkout.
+**Impact:** Purely additive storefront conversion booster with zero database migrations or accounting changes.
+
+---
+
 ### [2026-12-10] — Branded Downloadable Order Invoices, Mobile Live Admin Alert Badges & GitHub Sync
 
 **What:**

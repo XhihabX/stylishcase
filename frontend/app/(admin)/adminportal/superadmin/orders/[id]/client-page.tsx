@@ -2,7 +2,7 @@
 
 import { useOrder, useUpdateOrderStatus, useUpdateAdminNotes, useMarkPaid, useCreateShipment } from "@/lib/hooks/useOrders";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import { EditOrderModal } from "../edit-order-modal";
 import { BdCourierModal } from "../bd-courier-modal";
 import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
@@ -190,9 +190,26 @@ export default function OrderDetailsPage() {
               <span className="text-xs font-bold text-muted-foreground">{order.items?.length || 0} Total</span>
             </div>
             <div className="divide-y divide-border/40">
-              {order.items?.map(item => (
+              {order.items?.map(item => {
+                const rawImg =
+                  (item as any).variant?.image_url ||
+                  (item as any).variant?.product?.images?.[0]?.url ||
+                  (item as any).variant?.product?.images?.[0]?.image_url;
+                const thumbSrc = rawImg ? getImageUrl(rawImg) : PLACEHOLDER_PRODUCT_SVG;
+                return (
                 <div key={item.id} className="p-5 flex gap-4">
                   <div className="h-14 w-14 shrink-0 rounded-xl bg-accent/20 border border-border flex items-center justify-center relative">
+                    <img
+                      src={thumbSrc}
+                      alt={item.name_snapshot || "Order item"}
+                      loading="lazy"
+                      className="h-full w-full object-cover rounded-xl"
+                      onError={(e) => {
+                        const target = e.currentTarget as HTMLImageElement;
+                        target.onerror = null;
+                        target.src = PLACEHOLDER_PRODUCT_SVG;
+                      }}
+                    />
                     <span className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shadow">{item.quantity}</span>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -204,7 +221,8 @@ export default function OrderDetailsPage() {
                     <p className="text-xs text-muted-foreground">{formatCurrency(item.unit_price)} each</p>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
             {/* Totals */}
             <div className="p-5 bg-accent/5 border-t border-border space-y-2">

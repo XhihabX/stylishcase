@@ -14,6 +14,7 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   addItem: (product: Product, variant: ProductVariant, quantity: number) => void;
+  addItems: (entries: Array<{ product: Product; variant: ProductVariant; quantity: number }>) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
@@ -71,6 +72,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setIsCartOpen(true);
   };
 
+  const addItems = (entries: Array<{ product: Product; variant: ProductVariant; quantity: number }>) => {
+    if (!entries || entries.length === 0) return;
+    const totalVal = entries.reduce((sum, { product, variant, quantity }) => {
+      const p = Number(variant.discount_price || variant.price || product.discount_price || product.base_price || 0);
+      return sum + p * quantity;
+    }, 0);
+    trackFbEvent("AddToCart", {
+      content_ids: entries.map((e) => e.variant.id),
+      content_name: entries.map((e) => e.product.name).join(" + "),
+      value: totalVal,
+      currency: "BDT",
+    });
+
+    setItems((prev) => {
+      const next = [...prev];
+      for (const { product, variant, quantity } of entries) {
+        const key = variant.id.toString();
+        const idx = next.findIndex((i) => i.id === key);
+        if (idx >= 0) {
+          next[idx] = { ...next[idx], quantity: next[idx].quantity + quantity };
+        } else {
+          next.push({ id: key, product, variant, quantity });
+        }
+      }
+      return next;
+    });
+    setIsCartOpen(true);
+  };
+
   const removeItem = (id: string) => {
     setItems(prev => prev.filter(i => i.id !== id));
   };
@@ -94,7 +124,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, 0);
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, isCartOpen, setIsCartOpen, cartTotal }}>
+    <CartContext.Provider value={{ items, addItem, addItems, removeItem, updateQuantity, clearCart, isCartOpen, setIsCartOpen, cartTotal }}>
       {children}
     </CartContext.Provider>
   );

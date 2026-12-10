@@ -13,6 +13,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useMemo, useEffect } from "react";
 import { trackFbEvent } from "@/components/storefront/FacebookPixel";
 import ProductCard from "@/components/storefront/ProductCard";
+import BundleUpsellBox from "@/components/storefront/BundleUpsellBox";
 
 function getWhatsAppUrl(phone?: string, productName?: string): string {
   let cleanPhone = (phone || "").replace(/[^0-9]/g, "");
@@ -601,6 +602,19 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
+        {/* ── Bangladesh-First Bangla Combo / Bundle Upsell Box ── */}
+        {Array.isArray((product as any).bundle_upsells) && (product as any).bundle_upsells.length > 0 && (
+          <BundleUpsellBox
+            mainProduct={product}
+            mainVariant={selectedVariant}
+            mainQuantity={quantity}
+            upsells={(product as any).bundle_upsells}
+            insideDhakaFee={insideDhakaFee}
+            outsideDhakaFee={outsideDhakaFee}
+            freeShippingThreshold={freeShippingThreshold}
+          />
+        )}
+
         {/* ── Product Description & Shipping Cards ── */}
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="bg-white rounded-3xl p-6 border border-[#EAE8E2] shadow-[0_2px_12px_rgba(14,58,47,0.03)]">
@@ -801,7 +815,7 @@ export default function ProductDetailPage() {
           <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#12231E] mb-5">
             You May Also Like
           </h2>
-          <RelatedCases currentSlug={slug} />
+          <RelatedCases currentSlug={slug} categoryId={product.category_id} />
         </div>
       </div>
 
@@ -841,7 +855,7 @@ export default function ProductDetailPage() {
   );
 }
 
-function RelatedCases({ currentSlug }: { currentSlug: string }) {
+function RelatedCases({ currentSlug, categoryId }: { currentSlug: string; categoryId?: number | null }) {
   const { data, isLoading } = useStorefrontProducts();
 
   if (isLoading) {
@@ -854,7 +868,14 @@ function RelatedCases({ currentSlug }: { currentSlug: string }) {
     );
   }
 
-  const products = (data?.data || []).filter((p: any) => p.slug !== currentSlug).slice(0, 4);
+  const allOthers = (data?.data || []).filter((p: any) => p.slug !== currentSlug);
+  const sameCategory = categoryId
+    ? allOthers.filter((p: any) => Number(p.category_id) === Number(categoryId))
+    : [];
+  const otherCategory = categoryId
+    ? allOthers.filter((p: any) => Number(p.category_id) !== Number(categoryId))
+    : allOthers;
+  const products = [...sameCategory, ...otherCategory].slice(0, 4);
   if (!products.length) return null;
 
   return (

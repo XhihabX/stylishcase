@@ -109,7 +109,7 @@ class AdminOrderController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data'    => $order->load(['customer', 'items.variant.product', 'statusHistory.changer', 'payments', 'location', 'shipment'])
+            'data'    => $order->load(['customer', 'items.variant.product.images', 'statusHistory.changer', 'payments', 'location', 'shipment'])
         ]);
     }
 
