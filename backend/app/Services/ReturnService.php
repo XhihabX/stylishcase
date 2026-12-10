@@ -29,6 +29,38 @@ class ReturnService
         }
 
         return DB::transaction(function () use ($order, $items, $reason, $customerId) {
+            $order = Order::where('id', $order->id)->lockForUpdate()->with('items')->firstOrFail();
+
+            // Validate every requested item belongs to THIS order and does not exceed remaining returnable quantity
+            $validatedItems = [];
+            foreach ($items as $item) {
+                $orderItem = $order->items->firstWhere('id', (int) $item['order_item_id']);
+                if (!$orderItem) {
+                    throw new InvalidArgumentException("Order item #{$item['order_item_id']} does not belong to Order #{$order->order_number}.");
+                }
+
+                $qty = (int) ($item['quantity'] ?? 0);
+                if ($qty < 1) {
+                    throw new InvalidArgumentException("Return quantity must be at least 1.");
+                }
+
+                $alreadyReturned = (int) OrderReturnItem::where('order_item_id', $orderItem->id)
+                    ->whereHas('orderReturn', fn($q) => $q->where('status', '!=', 'rejected'))
+                    ->sum('quantity');
+
+                $remaining = max(0, (int) $orderItem->quantity - $alreadyReturned);
+                if ($qty > $remaining) {
+                    throw new InvalidArgumentException("Cannot return {$qty} of {$orderItem->name_snapshot}; only {$remaining} unit(s) remain returnable.");
+                }
+
+                $validatedItems[] = [
+                    'order_item_id'       => $orderItem->id,
+                    'quantity'            => $qty,
+                    'condition'           => $item['condition'] ?? 'sellable',
+                    'restock_location_id' => $item['restock_location_id'] ?? $order->location_id,
+                ];
+            }
+
             $orderReturn = OrderReturn::create([
                 'order_id'     => $order->id,
                 'customer_id'  => $customerId ?? $order->customer_id,
@@ -37,13 +69,13 @@ class ReturnService
                 'requested_at' => now(),
             ]);
 
-            foreach ($items as $item) {
+            foreach ($validatedItems as $vItem) {
                 OrderReturnItem::create([
                     'return_id'           => $orderReturn->id,
-                    'order_item_id'       => $item['order_item_id'],
-                    'quantity'            => $item['quantity'],
-                    'condition'           => $item['condition'] ?? 'sellable',
-                    'restock_location_id' => $item['restock_location_id'] ?? $order->location_id,
+                    'order_item_id'       => $vItem['order_item_id'],
+                    'quantity'            => $vItem['quantity'],
+                    'condition'           => $vItem['condition'],
+                    'restock_location_id' => $vItem['restock_location_id'],
                 ]);
             }
 
@@ -81,11 +113,13 @@ class ReturnService
      */
     public function receive(OrderReturn $return, array $receivedItems, int $userId): void
     {
-        if (!in_array($return->status, ['approved', 'requested'])) {
-            throw new RuntimeException("Return #{$return->id} cannot be received in status: {$return->status}");
-        }
-
         DB::transaction(function () use ($return, $receivedItems, $userId) {
+            $return = OrderReturn::where('id', $return->id)->lockForUpdate()->with(['items.orderItem', 'order'])->firstOrFail();
+
+            if (!in_array($return->status, ['approved', 'requested'], true)) {
+                throw new RuntimeException("Return #{$return->id} cannot be received in status: {$return->status}");
+            }
+
             foreach ($receivedItems as $itemData) {
                 /** @var OrderReturnItem $item */
                 $item = $return->items()->findOrFail($itemData['id']);
@@ -134,6 +168,17 @@ class ReturnService
     public function refund(OrderReturn $return, float $refundAmount, string $refundMethod, int $userId): void
     {
         DB::transaction(function () use ($return, $refundAmount, $refundMethod, $userId) {
+            $return = OrderReturn::where('id', $return->id)->lockForUpdate()->with('order')->firstOrFail();
+
+            if ($return->status !== 'received') {
+                throw new InvalidArgumentException("Return #{$return->id} must be in 'received' status before refunding (current: {$return->status}).");
+            }
+
+            $maxRefund = (float) ($return->order?->grand_total ?? 0);
+            if ($refundAmount <= 0 || ($maxRefund > 0 && $refundAmount > $maxRefund)) {
+                throw new InvalidArgumentException("Refund amount must be between 0.01 and the order total ({$maxRefund}).");
+            }
+
             $category = ExpenseCategory::firstOrCreate(
                 ['name' => 'Customer Refunds & Returns'],
                 ['description' => 'Outflows for customer order returns and refunds']

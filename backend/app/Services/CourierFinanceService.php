@@ -56,12 +56,12 @@ class CourierFinanceService
             $receivableAccId = $this->accountingService->getAccountIdByCode('1070');
             $revenueAccId    = $this->accountingService->getAccountIdByCode($order->channel === 'pos' ? '4020' : '4010');
 
-            // Check if already posted for this order reference
-            $existingLine = JournalEntryLine::where('account_id', $receivableAccId)
+            // Check if COD receivable OR revenue was already posted for this order (prevents double revenue if Admin marked paid first)
+            $alreadyPosted = JournalEntryLine::whereIn('account_id', [$receivableAccId, $revenueAccId])
                 ->whereHas('journalEntry', fn($q) => $q->where('reference_type', Order::class)->where('reference_id', $order->id))
-                ->first();
+                ->exists();
 
-            if ($existingLine) {
+            if ($alreadyPosted) {
                 return; // Already posted
             }
 

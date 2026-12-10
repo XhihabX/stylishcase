@@ -41,7 +41,8 @@ class AdminOrderController extends Controller
                 });
             });
 
-        $orders = (clone $query)->orderBy('created_at', 'desc')->paginate($request->per_page ?? 20);
+        $perPage = min(100, max(1, (int) $request->input('per_page', 20)));
+        $orders = (clone $query)->orderBy('created_at', 'desc')->paginate($perPage);
 
         // 6 Core Order Status Counts dynamically calculated from the filtered view
         $rawStatusCounts = (clone $query)

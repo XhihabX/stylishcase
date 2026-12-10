@@ -60,11 +60,25 @@ class CustomerAuthController extends Controller
         }
 
         if (!$user || !\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+            if ($user) {
+                $attempts = (int) ($user->failed_login_attempts ?? 0) + 1;
+                $updates = ['failed_login_attempts' => $attempts];
+                if ($attempts >= 5) {
+                    $updates['locked_until'] = now()->addMinutes(15);
+                    $updates['failed_login_attempts'] = 0;
+                }
+                $user->update($updates);
+            }
+
             activity('auth')
                 ->withProperties(['email' => $email, 'ip' => $request->ip()])
                 ->log('Failed customer login attempt');
 
             return response()->json(['success' => false, 'message' => 'Invalid credentials.'], 401);
+        }
+
+        if (($user->failed_login_attempts ?? 0) > 0 || $user->locked_until) {
+            $user->update(['failed_login_attempts' => 0, 'locked_until' => null]);
         }
 
         if (($user->status ?? 'active') !== 'active') {
@@ -113,10 +127,10 @@ class CustomerAuthController extends Controller
         }
 
         $orders = \App\Models\Order::with([
-                'items.variant:id,product_id,sku,size,color,sell_price,discount_price',
+                'items.variant:id,product_id,sku,size,color,price,discount_price',
                 'items.variant.product:id,name,slug',
                 'statusHistory',
-                'shipment:id,order_id,courier_name,tracking_number,status,delivered_at',
+                'shipment:id,order_id,courier,tracking_number,status,delivered_at',
             ])
             ->where('customer_id', $customer->id)
             ->latest()

@@ -16,7 +16,7 @@
 | **Hosting Provider** | cPanel Shared Hosting on **MirHostBD** |
 | **Server Public IP** | `43.246.200.234` |
 | **cPanel User / Home** | `stylishc` (`/home/stylishc`) |
-| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`, 17/17 PHPUnit Feature Tests / 102 assertions passing) |
+| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`, 22/22 PHPUnit Feature Tests passing) |
 | **Frontend Directory** | `/home/stylishc/public_html` (Next.js 15 static export — 57 routes + `/api` & `/storage` PHP bridges, `-92.6%` compressed images) |
 | **Database** | MySQL (`stylishc_store` — upgraded 70-table schema with 72 `DECIMAL` columns & 24 `UNIQUE`/index blocks) |
 | **Codebase Status** | **100% Launch-Complete & Hardened** (POS cleanly removed, 100% Dynamic Homepage Builder, MagSafe Unboxing Splash, Unified Luxury Animations, Mobile-First Admin Portal with Live Pending-Order Alert Badges, Customer & Admin Downloadable PDF Invoices, Guest Order Tracking, Customer Forgot/Reset Password, Verified Reviews, Self-Service Returns, Scannable Code128B + QR Steadfast Labels, Full-Stack Speed Optimization & Defense-in-Depth Security Hardening) |

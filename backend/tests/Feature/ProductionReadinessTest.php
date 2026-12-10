@@ -318,4 +318,164 @@ class ProductionReadinessTest extends TestCase
         $this->assertArrayNotHasKey('cost_price', $upsells[0]);
         $this->assertArrayNotHasKey('cost_price', $upsells[0]['variants'][0]);
     }
+
+    public function test_customer_order_history_returns_200_with_variant_and_shipment(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $location = Location::create(['name' => 'Dhaka', 'code' => 'DHK-H', 'type' => 'warehouse', 'is_active' => true]);
+        $user = User::factory()->create(['status' => 'active']);
+        $customer = Customer::create(['user_id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => '01711112222']);
+
+        $product = Product::create(['name' => 'MagSafe Clear', 'slug' => 'magsafe-clear-hist', 'base_price' => 900, 'status' => 'active', 'is_ecom_active' => true]);
+        $variant = ProductVariant::create(['product_id' => $product->id, 'sku' => 'MS-HIST-1', 'size' => 'iPhone 16', 'color' => 'Clear', 'price' => 900, 'is_active' => true]);
+        ProductStock::create(['product_variant_id' => $variant->id, 'location_id' => $location->id, 'quantity' => 5]);
+
+        $token = $user->createToken('storefront', ['storefront'])->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/storefront/checkout', [
+                'shipping_address' => ['line' => 'Banani', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+                'payment_method'   => 'cod',
+                'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+            ])
+            ->assertStatus(201);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/v1/storefront/customer/orders')
+            ->assertStatus(200)
+            ->assertJson(['success' => true])
+            ->assertJsonCount(1, 'data');
+    }
+
+    public function test_checkout_idempotency_duplicate_variant_bypass_and_last_unit_reservation(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $location = Location::create(['name' => 'Dhaka', 'code' => 'DHK-I', 'type' => 'warehouse', 'is_active' => true]);
+        $product = Product::create(['name' => 'Limited Case', 'slug' => 'limited-case-idem', 'base_price' => 1200, 'status' => 'active', 'is_ecom_active' => true]);
+        $variant = ProductVariant::create(['product_id' => $product->id, 'sku' => 'LIM-01', 'price' => 1200, 'is_active' => true]);
+        ProductStock::create(['product_variant_id' => $variant->id, 'location_id' => $location->id, 'quantity' => 1]);
+
+        // 1. Duplicate variant_id bypass attempt (1 + 1 = 2 > 1 stock) must fail 422
+        $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Buyer A',
+            'guest_phone'      => '01722223333',
+            'shipping_address' => ['line' => 'Dhanmondi', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [
+                ['variant_id' => $variant->id, 'quantity' => 1],
+                ['variant_id' => $variant->id, 'quantity' => 1],
+            ],
+        ])->assertStatus(422);
+
+        // 2. First valid checkout with Idempotency-Key succeeds (201)
+        $first = $this->withHeader('Idempotency-Key', 'idem-uuid-001')
+            ->postJson('/api/v1/storefront/checkout', [
+                'guest_name'       => 'Buyer A',
+                'guest_phone'      => '01722223333',
+                'shipping_address' => ['line' => 'Dhanmondi', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+                'payment_method'   => 'cod',
+                'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+            ])
+            ->assertStatus(201);
+        $orderId = $first->json('data.id');
+
+        // 3. Replaying same Idempotency-Key returns same order (200 deduplicated) instead of creating duplicate
+        $this->withHeader('Idempotency-Key', 'idem-uuid-001')
+            ->postJson('/api/v1/storefront/checkout', [
+                'guest_name'       => 'Buyer A',
+                'guest_phone'      => '01722223333',
+                'shipping_address' => ['line' => 'Dhanmondi', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+                'payment_method'   => 'cod',
+                'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.id', $orderId)
+            ->assertJsonPath('deduplicated', true);
+
+        // 4. Second different buyer attempting to buy the same last 1 unit must fail (422)
+        $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Buyer B',
+            'guest_phone'      => '01799998888',
+            'shipping_address' => ['line' => 'Uttara', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(422);
+    }
+
+    public function test_order_state_machine_and_locked_order_edit_guards(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $location = Location::create(['name' => 'Dhaka', 'code' => 'DHK-S', 'type' => 'warehouse', 'is_active' => true]);
+        $product = Product::create(['name' => 'State Case', 'slug' => 'state-case', 'base_price' => 1000, 'status' => 'active', 'is_ecom_active' => true]);
+        $variant = ProductVariant::create(['product_id' => $product->id, 'sku' => 'ST-01', 'price' => 1000, 'is_active' => true]);
+        ProductStock::create(['product_variant_id' => $variant->id, 'location_id' => $location->id, 'quantity' => 5]);
+
+        $orderId = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'State Buyer',
+            'guest_phone'      => '01733334444',
+            'shipping_address' => ['line' => 'Mirpur', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(201)->json('data.id');
+
+        // Cancel order -> terminal state
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'cancelled'])
+            ->assertStatus(200);
+
+        // Invalid transition: cancelled -> shipped must be blocked (422)
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'shipped'])
+            ->assertStatus(422);
+
+        // Marking cancelled order as paid must be blocked (422)
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/orders/{$orderId}/pay", ['method' => 'cod', 'transaction_id' => 'X1'])
+            ->assertStatus(422);
+
+        // Editing a cancelled order must be blocked (422)
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/orders/{$orderId}/update", ['discount_total' => 200])
+            ->assertStatus(422);
+    }
+
+    public function test_settings_secret_masking_and_invalid_group_rejected(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        // Save a secret token
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/settings/marketing', [
+                'settings' => [
+                    'facebook_capi_token' => ['value' => 'EAAGSuperSecretToken1234', 'is_encrypted' => false],
+                ],
+            ])
+            ->assertStatus(200);
+
+        // GET /settings must return masked value, never plaintext secret
+        $res = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/settings')
+            ->assertStatus(200);
+
+        $returnedToken = $res->json('data.marketing.facebook_capi_token');
+        $this->assertEquals('••••••••1234', $returnedToken);
+        $this->assertStringNotContainsString('EAAGSuperSecret', (string) $returnedToken);
+
+        // Arbitrary invalid group must be rejected (422)
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/settings/evil_random_group', [
+                'settings' => ['foo' => 'bar'],
+            ])
+            ->assertStatus(422);
+    }
 }

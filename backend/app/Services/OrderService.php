@@ -84,19 +84,55 @@ class OrderService
                  $data['customer_id'] = $customer->id;
             }
 
-            // Calculate totals and validate stock loosely (strict validation happens on confirm)
+            // Aggregate quantities per variant_id first (prevents duplicate-line stock bypass)
+            $aggregatedItems = [];
+            foreach ($data['items'] as $itemData) {
+                $vId = (int) $itemData['variant_id'];
+                $qty = (int) $itemData['quantity'];
+                if ($qty < 1) {
+                    throw new InvalidArgumentException("Invalid item quantity.");
+                }
+                $aggregatedItems[$vId] = ($aggregatedItems[$vId] ?? 0) + $qty;
+            }
+            ksort($aggregatedItems); // deterministic lock ordering to prevent deadlocks
+
             $subtotal = 0;
             $items = [];
-            foreach ($data['items'] as $itemData) {
-                $variant = ProductVariant::with('product')->findOrFail($itemData['variant_id']);
-                
-                if (!$variant->is_active || $variant->product->status !== 'active') {
-                    throw new InvalidArgumentException("Product {$variant->product->name} is not available.");
+            $isOnline = ($data['channel'] ?? 'online') === 'online';
+
+            foreach ($aggregatedItems as $variantId => $qty) {
+                $variant = ProductVariant::with('product')->findOrFail($variantId);
+
+                if (!$variant->product || !$variant->is_active || $variant->product->status !== 'active') {
+                    $name = $variant->product?->name ?? ('Item #' . $variantId);
+                    throw new InvalidArgumentException("Product {$name} is not available.");
                 }
 
-                $qty = (int) $itemData['quantity'];
-                if (($data['channel'] ?? 'online') === 'online') {
-                    $availableStock = (float) \App\Models\ProductStock::where('product_variant_id', $variant->id)->sum('quantity');
+                if ($isOnline && !$variant->product->is_ecom_active) {
+                    throw new InvalidArgumentException("Product {$variant->product->name} is not available for online ordering.");
+                }
+
+                // Lock variant stock row(s) inside transaction to prevent concurrent overselling of last unit
+                $stockQuery = \App\Models\ProductStock::where('product_variant_id', $variant->id);
+                if ($locationId) {
+                    $stockQuery->where('location_id', $locationId);
+                }
+                $lockedStocks = $stockQuery->lockForUpdate()->get();
+                $stockObj = $lockedStocks->first();
+
+                if ($isOnline) {
+                    $physicalStock = (float) $lockedStocks->sum('quantity');
+                    // Account for pending/on_hold orders not yet confirmed/deducted so two buyers cannot buy the last unit
+                    $pendingReserved = (float) OrderItem::where('product_variant_id', $variant->id)
+                        ->whereHas('order', function ($q) use ($locationId) {
+                            $q->whereIn('status', ['pending', 'on_hold']);
+                            if ($locationId) {
+                                $q->where('location_id', $locationId);
+                            }
+                        })
+                        ->sum('quantity');
+                    $availableStock = max(0.0, $physicalStock - $pendingReserved);
+
                     if ($availableStock < $qty) {
                         $label = trim(($variant->size ?? '') . ' ' . ($variant->color ?? ''));
                         $suffix = $label ? " ({$label})" : '';
@@ -108,7 +144,6 @@ class OrderService
                 $lineTotal = $qty * $price;
                 $subtotal += $lineTotal;
 
-                $stockObj = \App\Models\ProductStock::where('product_variant_id', $variant->id)->where('location_id', $locationId)->first();
                 $costAtSale = ($stockObj && $stockObj->average_cost > 0) ? $stockObj->average_cost : $variant->effective_cost_price;
 
                 $items[] = [
@@ -121,7 +156,7 @@ class OrderService
             }
 
             // Secure server-side calculation for online storefront checkout
-            if (($data['channel'] ?? 'online') === 'online') {
+            if ($isOnline) {
                 $shipCfg = $this->resolveShippingConfig();
                 $zone = strtolower((string) ($data['shipping_address']['zone'] ?? ''));
                 $city = strtolower((string) ($data['shipping_address']['city'] ?? ''));
@@ -141,18 +176,28 @@ class OrderService
 
                 $discountTotal = 0.0;
                 if (!empty($data['coupon_code'])) {
-                    $coupon = Coupon::where('code', trim($data['coupon_code']))->where('is_active', true)->first();
-                    if ($coupon && $coupon->isValid() && ($coupon->min_order_amount ?? 0) <= $subtotal) {
-                        if ($coupon->type === 'percentage') {
-                            $discountTotal = $subtotal * ($coupon->value / 100);
-                        } else {
-                            $discountTotal = (float) $coupon->value;
-                        }
-                        $discountTotal = min($discountTotal, $subtotal);
-                        
-                        // Increment coupon usage count to enforce limits
-                        $coupon->increment('usage_count');
+                    $couponCode = trim((string) $data['coupon_code']);
+                    $coupon = Coupon::where('code', $couponCode)
+                        ->where('is_active', true)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$coupon || !$coupon->isValid()) {
+                        throw new InvalidArgumentException("Coupon code '{$couponCode}' is invalid or has expired.");
                     }
+                    if (($coupon->min_order_amount ?? 0) > $subtotal) {
+                        throw new InvalidArgumentException("Minimum order amount of ৳" . number_format((float) $coupon->min_order_amount, 0) . " required for coupon '{$couponCode}'.");
+                    }
+
+                    if ($coupon->type === 'percentage') {
+                        $discountTotal = $subtotal * ($coupon->value / 100);
+                    } else {
+                        $discountTotal = (float) $coupon->value;
+                    }
+                    $discountTotal = min($discountTotal, $subtotal);
+
+                    // Increment coupon usage count inside lock to prevent usage_limit race
+                    $coupon->increment('usage_count');
                 }
             } else {
                 $shippingFee = max(0, (float) ($data['shipping_fee'] ?? 0));
@@ -255,14 +300,34 @@ class OrderService
      */
     public function updateStatus(Order $order, string $newStatus, ?int $userId = null, ?string $note = null): Order
     {
-        if ($order->status === $newStatus) {
-            return $order;
-        }
-
         return DB::transaction(function () use ($order, $newStatus, $userId, $note) {
-            // Lock order
-            $order = Order::where('id', $order->id)->lockForUpdate()->first();
+            // Lock order before checking current status or transitions
+            $order = Order::where('id', $order->id)->lockForUpdate()->firstOrFail();
             $oldStatus = $order->status;
+
+            if ($oldStatus === $newStatus) {
+                return $order;
+            }
+
+            // Strict Order Status State Machine (prevents stock bypass & permanent stock leaks)
+            $allowedTransitions = [
+                'pending'    => ['confirmed', 'processing', 'on_hold', 'packed', 'shipped', 'delivered', 'cancelled'],
+                'on_hold'    => ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'cancelled'],
+                'confirmed'  => ['processing', 'on_hold', 'packed', 'shipped', 'delivered', 'cancelled'],
+                'processing' => ['packed', 'shipped', 'delivered', 'on_hold', 'cancelled'],
+                'packed'     => ['shipped', 'delivered', 'cancelled'],
+                'shipped'    => ['delivered', 'completed', 'returned', 'cancelled'],
+                'delivered'  => ['completed', 'returned', 'refunded'],
+                'completed'  => ['returned', 'refunded'],
+                'cancelled'  => [],
+                'returned'   => ['refunded'],
+                'refunded'   => [],
+            ];
+
+            $allowed = $allowedTransitions[$oldStatus] ?? [];
+            if (!in_array($newStatus, $allowed, true)) {
+                throw new InvalidArgumentException("Invalid order status transition from '{$oldStatus}' to '{$newStatus}'.");
+            }
 
             // Log history
             OrderStatusHistory::create([
@@ -277,16 +342,16 @@ class OrderService
             $order->save();
 
             // Side Effects
-            // 1. Moving from pending to any active/fulfilled status -> Deduct Stock
+            // 1. Moving from pending/on_hold to any active/fulfilled status -> Deduct Stock
             $activeStatuses = ['confirmed', 'processing', 'packed', 'shipped', 'delivered', 'completed'];
             $cancelStatuses = ['cancelled', 'returned', 'refunded'];
 
-            if (($oldStatus === 'pending' || $oldStatus === 'on_hold') && in_array($newStatus, $activeStatuses)) {
+            if (($oldStatus === 'pending' || $oldStatus === 'on_hold') && in_array($newStatus, $activeStatuses, true)) {
                 $this->deductStockForOrder($order, $userId);
             }
 
-            // 2. Cancelling a confirmed/fulfilled order -> Restore Stock
-            if (in_array($oldStatus, $activeStatuses) && in_array($newStatus, $cancelStatuses)) {
+            // 2. Cancelling/returning a confirmed/fulfilled order -> Restore Stock (idempotent)
+            if (in_array($oldStatus, $activeStatuses, true) && in_array($newStatus, $cancelStatuses, true)) {
                 $this->restoreStockForOrder($order, $userId, $newStatus);
             }
 
@@ -303,7 +368,13 @@ class OrderService
     public function updateOrderDetails(Order $order, array $data, ?int $userId = null): Order
     {
         return DB::transaction(function () use ($order, $data, $userId) {
-            $order = Order::where('id', $order->id)->lockForUpdate()->first();
+            $order = Order::where('id', $order->id)->lockForUpdate()->firstOrFail();
+
+            // Prevent financial/ledger desync by blocking edits to locked/terminal or paid orders
+            $lockedStatuses = ['shipped', 'delivered', 'completed', 'cancelled', 'returned', 'refunded'];
+            if (in_array($order->status, $lockedStatuses, true) || $order->payment_status === 'paid') {
+                throw new InvalidArgumentException("Cannot edit order #{$order->order_number} once it is {$order->status} or marked as paid.");
+            }
 
             // 1. Update basic info & guest details if present
             if (array_key_exists('guest_name', $data))  $order->guest_name  = $data['guest_name'];
@@ -366,35 +437,41 @@ class OrderService
 
                 $subtotal = 0;
                 foreach ($data['items'] as $itemData) {
-                    $qty = (int) $itemData['quantity'];
-                    $unitPrice = (float) ($itemData['unit_price'] ?? 0);
-                    $lineTotal = $qty * $unitPrice;
-                    $subtotal += $lineTotal;
+                    $qty = max(1, (int) $itemData['quantity']);
+                    $rawUnitPrice = (float) ($itemData['unit_price'] ?? 0);
 
                     if (!empty($itemData['id'])) {
-                        $orderItem = OrderItem::find($itemData['id']);
-                        if ($orderItem) {
-                            $orderItem->update([
-                                'quantity'   => $qty,
-                                'unit_price' => $unitPrice,
-                                'line_total' => $lineTotal,
-                            ]);
+                        // Strictly scope lookup to THIS order (prevents cross-order item IDOR)
+                        $orderItem = $order->items()->find($itemData['id']);
+                        if (!$orderItem) {
+                            throw new InvalidArgumentException("Order item #{$itemData['id']} does not belong to order #{$order->order_number}.");
                         }
+                        $effectivePrice = $rawUnitPrice > 0 ? $rawUnitPrice : (float) $orderItem->unit_price;
+                        $lineTotal = $qty * $effectivePrice;
+                        $subtotal += $lineTotal;
+
+                        $orderItem->update([
+                            'quantity'   => $qty,
+                            'unit_price' => $effectivePrice,
+                            'line_total' => $lineTotal,
+                        ]);
                     } else if (!empty($itemData['product_variant_id'])) {
-                        $variant = ProductVariant::with('product')->find($itemData['product_variant_id']);
-                        if ($variant) {
-                            OrderItem::create([
-                                'order_id'           => $order->id,
-                                'product_variant_id' => $variant->id,
-                                'sku_snapshot'       => $variant->sku,
-                                'name_snapshot'      => $variant->product->name,
-                                'quantity'           => $qty,
-                                'unit_price'         => $unitPrice ?: $variant->effective_price,
-                                'cost_at_sale'       => $variant->effective_cost_price,
-                                'discount'           => 0,
-                                'line_total'         => $lineTotal ?: ($qty * $variant->effective_price),
-                            ]);
-                        }
+                        $variant = ProductVariant::with('product')->findOrFail($itemData['product_variant_id']);
+                        $effectivePrice = $rawUnitPrice > 0 ? $rawUnitPrice : (float) $variant->effective_price;
+                        $lineTotal = $qty * $effectivePrice;
+                        $subtotal += $lineTotal;
+
+                        OrderItem::create([
+                            'order_id'           => $order->id,
+                            'product_variant_id' => $variant->id,
+                            'sku_snapshot'       => $variant->sku,
+                            'name_snapshot'      => $variant->product?->name ?? $variant->sku,
+                            'quantity'           => $qty,
+                            'unit_price'         => $effectivePrice,
+                            'cost_at_sale'       => $variant->effective_cost_price,
+                            'discount'           => 0,
+                            'line_total'         => $lineTotal,
+                        ]);
                     }
                 }
 
@@ -439,6 +516,10 @@ class OrderService
     ): void {
         DB::transaction(function () use ($order, $method, $transactionId, $userId, $failIfAlreadyPaid, $skipCashRevenueEntry) {
             $order = Order::where('id', $order->id)->lockForUpdate()->with('items')->firstOrFail();
+
+            if (in_array($order->status, ['cancelled', 'returned', 'refunded'], true)) {
+                throw new InvalidArgumentException("Cannot mark a {$order->status} order as paid.");
+            }
 
             if ($order->payment_status === 'paid') {
                 if ($failIfAlreadyPaid) {
@@ -545,12 +626,21 @@ class OrderService
             ->where('type', 'sale_out')
             ->sum('quantity');
 
-        $restored = (float) \App\Models\ProductStockMovement::where('reference_type', 'Order')
+        $restoredDirect = (float) \App\Models\ProductStockMovement::where('reference_type', 'Order')
             ->where('reference_id', $order->id)
             ->whereIn('type', ['return_in', 'adjustment_in'])
             ->sum('quantity');
 
-        return ($saleOut - $restored) > 0.0001;
+        // Also count restocks already processed via ReturnService::receive() so stock is never double-restored
+        $returnIds = \App\Models\OrderReturn::where('order_id', $order->id)->pluck('id');
+        $restoredViaReturns = $returnIds->isNotEmpty()
+            ? (float) \App\Models\ProductStockMovement::where('reference_type', \App\Models\OrderReturn::class)
+                ->whereIn('reference_id', $returnIds)
+                ->where('type', 'return_in')
+                ->sum('quantity')
+            : 0.0;
+
+        return ($saleOut - ($restoredDirect + $restoredViaReturns)) > 0.0001;
     }
 
     public function deductStockForOrder(Order $order, ?int $userId): void

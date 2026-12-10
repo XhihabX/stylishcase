@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -64,6 +64,8 @@ export default function CheckoutPage() {
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discount: number } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const idempotencyKeyRef = useRef<string>("");
 
   // Direct checkout isolation & state (ONLY activates when ?mode=direct is present in URL)
   const [checkoutItems, setCheckoutItems] = useState<CartItem[]>([]);
@@ -217,11 +219,20 @@ export default function CheckoutPage() {
   };
 
   const onSubmit = async (data: CheckoutForm) => {
-    if (checkoutItems.length === 0) return;
+    if (checkoutItems.length === 0 || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitError(null);
+
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `ord-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
 
     try {
       const payload = {
+        idempotency_key: idempotencyKeyRef.current,
         guest_name: data.name,
         guest_phone: data.phone,
         guest_email: data.email || null,
@@ -240,14 +251,21 @@ export default function CheckoutPage() {
       };
 
       const res = await checkout.mutateAsync(payload);
+      idempotencyKeyRef.current = "";
       setSuccessOrder(res);
 
-      trackFbEvent("Purchase", {
-        content_ids: checkoutItems.map((i) => i.variant?.id || i.product?.id),
-        value: grandTotal,
-        currency: "BDT",
-        order_id: res?.id || res?.order_number,
-      });
+      // Deduplicate Browser Pixel Purchase with Server Meta CAPI via matching eventID
+      const purchaseEventId = res?.id ? `order_${res.id}_purchase` : undefined;
+      trackFbEvent(
+        "Purchase",
+        {
+          content_ids: checkoutItems.map((i) => i.variant?.id || i.product?.id),
+          value: Number(res?.grand_total ?? grandTotal),
+          currency: "BDT",
+          order_id: res?.id || res?.order_number,
+        },
+        purchaseEventId ? { eventID: purchaseEventId } : undefined
+      );
 
       if (isDirectBuy) {
         if (typeof window !== "undefined") {
@@ -258,6 +276,8 @@ export default function CheckoutPage() {
       }
     } catch (err: any) {
       setSubmitError(err.response?.data?.message || err.message || "Failed to place order. Please try again.");
+    } finally {
+      submittingRef.current = false;
     }
   };
 

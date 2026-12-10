@@ -69,16 +69,17 @@ class MetaCapiService
             ];
 
             $payload = [
-                'data' => [$eventData]
+                'data'         => [$eventData],
+                'access_token' => $accessToken,
             ];
 
             if (!empty($testEventCode)) {
                 $payload['test_event_code'] = $testEventCode;
             }
 
-            $endpoint = "https://graph.facebook.com/v19.0/{$pixelId}/events?access_token={$accessToken}";
+            $endpoint = "https://graph.facebook.com/v19.0/{$pixelId}/events";
 
-            $response = Http::post($endpoint, $payload);
+            $response = Http::timeout(4)->connectTimeout(2)->post($endpoint, $payload);
 
             if ($response->successful()) {
                 Log::info("Meta CAPI Event '{$eventName}' sent for Order #{$order->order_number}");
@@ -146,9 +147,10 @@ class MetaCapiService
             if (!empty($testCode)) {
                 $payload['test_event_code'] = $testCode;
             }
+            $payload['access_token'] = $accessToken;
 
-            $endpoint = "https://graph.facebook.com/v19.0/{$pixelId}/events?access_token={$accessToken}";
-            $response = Http::post($endpoint, $payload);
+            $endpoint = "https://graph.facebook.com/v19.0/{$pixelId}/events";
+            $response = Http::timeout(6)->connectTimeout(3)->post($endpoint, $payload);
             $resData  = $response->json();
 
             if ($response->successful()) {

@@ -66,8 +66,44 @@ class CheckoutController extends Controller
         $data['channel'] = 'online';
         $data['notes'] = $request->input('notes') ?? $request->input('delivery_note') ?? ($request->input('shipping_address.notes') ?? null);
 
+        // Server-side duplicate-order / idempotency guard:
+        // 1. Explicit Idempotency-Key header or body key (5-minute window)
+        // 2. Fallback payload fingerprint (same buyer + cart items within 15 seconds)
+        $explicitKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
+        $sortedItems = collect($data['items'])
+            ->map(fn($i) => [(int) $i['variant_id'], (int) $i['quantity']])
+            ->sortBy(0)
+            ->values()
+            ->all();
+        $buyerIdentity = $resolvedCustomerId ? ('u:' . $resolvedCustomerId) : ('p:' . preg_replace('/\D+/', '', (string) ($data['guest_phone'] ?? '')));
+        $fingerprintKey = 'checkout_fp:' . hash('sha256', $buyerIdentity . '|' . json_encode($sortedItems) . '|' . trim((string) ($data['coupon_code'] ?? '')));
+        $idemCacheKey = $explicitKey !== '' ? ('checkout_idem:' . hash('sha256', $buyerIdentity . '|' . $explicitKey)) : null;
+
+        $existingOrderId = ($idemCacheKey ? \Illuminate\Support\Facades\Cache::get($idemCacheKey) : null)
+            ?? \Illuminate\Support\Facades\Cache::get($fingerprintKey);
+
+        if ($existingOrderId) {
+            $existingOrder = \App\Models\Order::with(['items.variant.product', 'payments', 'shipment'])->find($existingOrderId);
+            if ($existingOrder) {
+                $existingOrder->makeHidden(['admin_notes']);
+                $existingOrder->items->each(fn($i) => $i->makeHidden(['cost_price_snapshot', 'cost_price']));
+                return response()->json([
+                    'success'      => true,
+                    'message'      => 'Order already received.',
+                    'deduplicated' => true,
+                    'data'         => $existingOrder,
+                ], 200);
+            }
+        }
+
         try {
             $order = $this->orderService->createOrder($data);
+
+            if ($idemCacheKey) {
+                \Illuminate\Support\Facades\Cache::put($idemCacheKey, $order->id, now()->addMinutes(5));
+            }
+            \Illuminate\Support\Facades\Cache::put($fingerprintKey, $order->id, now()->addSeconds(15));
+
             $order->makeHidden(['admin_notes']);
             if ($order->relationLoaded('items')) {
                 $order->items->each(fn($i) => $i->makeHidden(['cost_price_snapshot', 'cost_price']));

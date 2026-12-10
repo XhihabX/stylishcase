@@ -11,34 +11,119 @@ class SettingsController extends Controller
 {
     public function __construct(private SettingsService $settingsService) {}
 
+    private const ALLOWED_GROUPS = [
+        'general',
+        'shipping',
+        'marketing',
+        'integrations',
+        'courier',
+        'couriers',
+        'homepage',
+        'seo',
+        'auth',
+        'notifications',
+        'payment',
+        'payments',
+        'storefront',
+        'appearance',
+        'email',
+        'social',
+    ];
+
+    private const SECRET_KEY_PATTERNS = [
+        'token',
+        'secret',
+        'password',
+        'api_key',
+    ];
+
+    private function isSecretKey(string $key): bool
+    {
+        $lower = strtolower($key);
+        foreach (self::SECRET_KEY_PATTERNS as $pattern) {
+            if (str_contains($lower, $pattern)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function maskSecretValue(mixed $val): mixed
+    {
+        if (!is_string($val) || $val === '') {
+            return $val;
+        }
+        $len = strlen($val);
+        if ($len <= 4) {
+            return '••••••••';
+        }
+        return '••••••••' . substr($val, -4);
+    }
+
     public function index(): JsonResponse
     {
         try {
+            $all = $this->settingsService->all();
+            $masked = [];
+            foreach ($all as $group => $items) {
+                if (!is_array($items)) {
+                    $masked[$group] = $items;
+                    continue;
+                }
+                foreach ($items as $k => $v) {
+                    $masked[$group][$k] = $this->isSecretKey((string) $k) ? $this->maskSecretValue($v) : $v;
+                }
+            }
             return response()->json([
                 'success' => true,
-                'data'    => $this->settingsService->all(),
+                'data'    => $masked,
             ]);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
                 'data'    => [],
-                'message' => 'Error retrieving settings: ' . $e->getMessage()
-            ]);
+                'message' => config('app.debug') ? ('Error retrieving settings: ' . $e->getMessage()) : 'Error retrieving settings.',
+            ], 500);
         }
     }
 
     public function updateGroup(Request $request, string $group): JsonResponse
     {
         try {
+            $normalizedGroup = strtolower(trim($group));
+            if (!in_array($normalizedGroup, self::ALLOWED_GROUPS, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid settings group.',
+                ], 422);
+            }
+
             $data = $request->validate([
                 'settings' => ['required', 'array'],
             ]);
 
-            $this->settingsService->updateGroup($group, $data['settings']);
+            // Preserve existing secrets when client sends back masked placeholder (••••••••xxxx),
+            // and enforce server-side encryption for secret keys regardless of client payload.
+            $sanitized = [];
+            foreach ($data['settings'] as $key => $item) {
+                $val = is_array($item) && array_key_exists('value', $item) ? $item['value'] : $item;
+                if ($this->isSecretKey((string) $key) && is_string($val) && str_starts_with($val, '••••••••')) {
+                    continue; // Unchanged masked secret
+                }
+                if ($this->isSecretKey((string) $key)) {
+                    $sanitized[$key] = ['value' => $val, 'is_encrypted' => true];
+                } else {
+                    $sanitized[$key] = $item;
+                }
+            }
+
+            if (!empty($sanitized)) {
+                $this->settingsService->updateGroup($normalizedGroup, $sanitized);
+            }
 
             return response()->json([
                 'success' => true,
-                'message' => ucfirst($group) . ' settings updated successfully.'
+                'message' => ucfirst($normalizedGroup) . ' settings updated successfully.'
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
@@ -48,7 +133,7 @@ class SettingsController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Server error: ' . $e->getMessage(),
+                'message' => config('app.debug') ? ('Server error: ' . $e->getMessage()) : 'Unable to save settings.',
             ], 500);
         }
     }
@@ -67,7 +152,7 @@ class SettingsController extends Controller
     {
         try {
             $request->validate([
-                'logo' => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,svg', 'max:5120'],
+                'logo' => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,avif', 'max:5120'],
             ]);
 
             $path = $this->storeFileSafely($request->file('logo'), 'settings', 'public');
@@ -93,7 +178,7 @@ class SettingsController extends Controller
     {
         try {
             $request->validate([
-                'image'  => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,svg', 'max:10240'],
+                'image'  => ['required', 'file', 'mimes:jpeg,png,jpg,gif,webp,avif', 'max:10240'],
                 'folder' => ['nullable', 'string', 'max:50'],
             ]);
 

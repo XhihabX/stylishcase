@@ -1,3 +1,18 @@
+### [2026-12-10] — Pre-Launch Audit Critical & High Remediation Sprint (22/22 Tests Passing)
+
+**What:**
+- **Customer Order History 500 Fix (`CustomerAuthController.php`):** Fixed non-existent eager-load columns (`sell_price` → `price`, `courier_name` → `courier`) and added failed-login lockout counter (`5` attempts → `15 min` lock).
+- **Checkout Idempotency, Last-Unit Reservation & Coupon Locking (`CheckoutController.php`, `OrderService.php`, `checkout/page.tsx`):** Added `Idempotency-Key` + 15-second payload-fingerprint deduplication, `useRef` submit lock, per-variant quantity aggregation, `is_ecom_active` & soft-deleted product checks, `lockForUpdate()` stock & pending-reservation check (prevents last-unit overselling), and locked coupon validation returning `422` on invalid/expired codes.
+- **Order State Machine, Edit Guards & COD Double-Revenue Prevention (`OrderService.php`, `CourierFinanceService.php`):** Enforced strict `$allowedTransitions` state machine, blocked editing of shipped/delivered/cancelled/paid orders, scoped `OrderItem` updates to `$order->items()` (fixed cross-order IDOR + `subtotal=0` bug), blocked `markPaid()` on cancelled/returned orders, and guarded `CourierFinanceService::postCodDeliveryLedgerEntry()` against crediting `4010` Revenue twice.
+- **Returns & Refunds Integrity (`ReturnService.php`, `OrderService.php`):** Enforced `order_item_id` ownership & remaining returnable quantity caps, unified `OrderReturn` restock accounting in `isStockCurrentlyDeducted()` (prevents double stock restoration), and added `lockForUpdate()` + `status === 'received'` + order-total cap on `ReturnService::refund()`.
+- **Security, Tracking, DB Indexes & Safe Re-Deploy (`SettingsController.php`, `MetaCapiService.php`, `FacebookPixel.tsx`, `routes/api.php`, `stylishcase_database.sql`, `build_cpanel_zips.py`):** Removed `.svg` upload acceptance, masked secret keys in `GET /settings` & allowlisted setting groups, added Meta Pixel/CAPI `eventID` deduplication + `4s` CAPI timeout + POST body token, clamped `per_page` to `100`, restricted `/system/migrate` to `POST` + header key, added `UNIQUE` keys on `shipments.order_id` & `courier_remittances.remittance_id` + webhook indexes, and changed `build_cpanel_zips.py` to embed `.env.cpanel.example` by default (preventing live `.env` / `APP_KEY` overwrite).
+
+**Why:** Resolve every Critical and High defect uncovered by the Pre-Launch Production Readiness Audit before live customer launch.
+**How:** Isolated, transaction-safe backend and frontend fixes verified by 4 new PHPUnit regression tests (22 total passing).
+**Impact:** Eliminates Customer 500 crashes, overselling, duplicate COD orders, ledger double-revenue, return IDORs, SVG XSS, secret leakage, and destructive re-deploys.
+
+---
+
 ### [2026-12-10] — Zero-Laziness Polish Pack (Admin Order Thumbnails, Customer Change Password & Same-Category Recommendations)
 
 **What:**

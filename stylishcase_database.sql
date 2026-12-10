@@ -557,13 +557,15 @@ ALTER TABLE `product_variants` ADD UNIQUE KEY `product_variants_sku_unique` (`sk
 ALTER TABLE `product_stock` ADD UNIQUE KEY `product_stock_variant_loc_unique` (`product_variant_id`, `location_id`);
 ALTER TABLE `product_stock_movements` ADD KEY `product_stock_movements_ref_idx` (`reference_type`(100), `reference_id`, `type`(50)), ADD KEY `product_stock_movements_variant_idx` (`product_variant_id`);
 ALTER TABLE `customers` ADD KEY `customers_user_idx` (`user_id`), ADD KEY `customers_phone_idx` (`phone`(50)), ADD KEY `customers_email_idx` (`email`(191));
-ALTER TABLE `orders` ADD UNIQUE KEY `orders_order_number_unique` (`order_number`(100)), ADD KEY `orders_status_created_idx` (`status`(50), `created_at`), ADD KEY `orders_payment_status_idx` (`payment_status`(50)), ADD KEY `orders_customer_idx` (`customer_id`), ADD KEY `orders_guest_phone_idx` (`guest_phone`(50));
+ALTER TABLE `orders` ADD UNIQUE KEY `orders_order_number_unique` (`order_number`(100)), ADD KEY `orders_status_created_idx` (`status`(50), `created_at`), ADD KEY `orders_payment_status_idx` (`payment_status`(50)), ADD KEY `orders_customer_idx` (`customer_id`), ADD KEY `orders_guest_phone_idx` (`guest_phone`(50)), ADD KEY `orders_guest_email_idx` (`guest_email`(191)), ADD KEY `orders_deleted_at_idx` (`deleted_at`);
 ALTER TABLE `order_items` ADD KEY `order_items_order_idx` (`order_id`), ADD KEY `order_items_variant_idx` (`product_variant_id`);
 ALTER TABLE `order_status_history` ADD KEY `order_status_history_order_idx` (`order_id`);
 ALTER TABLE `payments` ADD KEY `payments_order_idx` (`order_id`), ADD KEY `payments_status_idx` (`status`(50));
 ALTER TABLE `settings` ADD UNIQUE KEY `settings_group_key_unique` (`group`(100), `key`(100));
 ALTER TABLE `coupons` ADD UNIQUE KEY `coupons_code_unique` (`code`(100));
-ALTER TABLE `shipments` ADD KEY `shipments_order_idx` (`order_id`), ADD KEY `shipments_tracking_idx` (`tracking_number`(100)), ADD KEY `shipments_status_idx` (`status`(50));
+ALTER TABLE `shipments` ADD UNIQUE KEY `shipments_order_unique` (`order_id`), ADD KEY `shipments_tracking_idx` (`tracking_number`(100)), ADD KEY `shipments_tracking_code_idx` (`tracking_code`(100)), ADD KEY `shipments_consignment_idx` (`consignment_id`(100)), ADD KEY `shipments_invoice_idx` (`invoice`(100)), ADD KEY `shipments_status_idx` (`status`(50));
+ALTER TABLE `courier_remittances` ADD UNIQUE KEY `courier_remittances_remittance_unique` (`remittance_id`(100));
+ALTER TABLE `order_returns` ADD KEY `order_returns_status_idx` (`status`(50));
 ALTER TABLE `accounts` ADD UNIQUE KEY `accounts_code_unique` (`code`(50));
 ALTER TABLE `journal_entries` ADD UNIQUE KEY `journal_entries_number_unique` (`entry_number`(100)), ADD KEY `journal_entries_ref_idx` (`reference_type`(100), `reference_id`), ADD KEY `journal_entries_date_idx` (`entry_date`);
 ALTER TABLE `journal_entry_lines` ADD KEY `journal_entry_lines_entry_idx` (`journal_entry_id`), ADD KEY `journal_entry_lines_account_idx` (`account_id`);

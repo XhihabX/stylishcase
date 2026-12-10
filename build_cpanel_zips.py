@@ -178,9 +178,18 @@ FACEBOOK_PIXEL_ID=
 FACEBOOK_CAPI_TOKEN=
 FACEBOOK_TEST_EVENT_CODE=
 """
-        zf.writestr(".env", cpanel_env)
+        # Safe Re-Deploy Guard: by default write .env.cpanel.example so extracting an update zip
+        # NEVER overwrites a live production .env or rotates APP_KEY (which breaks encrypted settings).
+        # Pass --initial-install to embed .env directly for a brand-new server setup.
+        import sys
+        initial_install = "--initial-install" in sys.argv
+        env_filename = ".env" if initial_install else ".env.cpanel.example"
+        zf.writestr(env_filename, cpanel_env)
         count += 1
-        print("  [INFO] Embedded production .env (with fresh APP_KEY + SYSTEM_MIGRATE_KEY) and runtime storage folders.")
+        if initial_install:
+            print("  [INFO] Embedded production .env (--initial-install mode) with fresh APP_KEY + SYSTEM_MIGRATE_KEY.")
+        else:
+            print("  [INFO] Embedded .env.cpanel.example (safe update mode — will NOT overwrite existing live .env / APP_KEY).")
 
     b_size_mb = os.path.getsize(backend_zip_path) / (1024 * 1024)
     print(f"[SUCCESS] Backend Zip Created: {backend_zip_path} ({b_size_mb:.2f} MB, {count} files)")

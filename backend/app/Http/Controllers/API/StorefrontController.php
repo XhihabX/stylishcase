@@ -178,7 +178,8 @@ class StorefrontController extends Controller
             $query->orderByDesc('created_at');
         }
 
-        $products = $query->paginate($request->per_page ?? 12);
+        $perPage = min(100, max(1, (int) $request->input('per_page', 12)));
+        $products = $query->paginate($perPage);
 
         // Hide sensitive cost_price from public storefront listing
         $sanitizedItems = array_map(function($product) {

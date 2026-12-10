@@ -80,17 +80,18 @@ Route::get('/health', function () {
     return response()->json($checks, $status);
 });
 
-// Web migration runner for cPanel environments (Guarded by auth or SYSTEM_MIGRATE_KEY)
-Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Request $request) {
+// Web migration runner for cPanel environments (POST-only; guarded by active admin token or X-Migration-Key header)
+Route::post('/system/migrate', function (\Illuminate\Http\Request $request) {
     try {
         $secretKey = config('services.system.migrate_key');
-        $headerKey = $request->header('X-Migration-Key') ?? $request->query('key');
+        $headerKey = $request->header('X-Migration-Key');
 
-        $isKeyAuthorized = !empty($secretKey) && hash_equals((string)$secretKey, (string)$headerKey);
-        $isAuthAuthorized = auth('sanctum')->check() && (
-            auth('sanctum')->user()->can('users.manage') || 
-            auth('sanctum')->user()->hasRole('super_admin')
-        );
+        $isKeyAuthorized = !empty($secretKey) && !empty($headerKey) && hash_equals((string)$secretKey, (string)$headerKey);
+        $authUser = auth('sanctum')->user();
+        $isAuthAuthorized = $authUser
+            && ($authUser->status ?? 'active') === 'active'
+            && $authUser->tokenCan('admin')
+            && ($authUser->can('users.manage') || $authUser->hasRole('super_admin'));
 
         if (!$isKeyAuthorized && !$isAuthAuthorized) {
             return response()->json([
@@ -146,7 +147,7 @@ Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Requ
                 $artisanOutput = "Migration: " . \Illuminate\Support\Facades\Artisan::output();
             }
 
-            if ($request->query('seed') === 'true') {
+            if ($request->query('seed') === 'true' && !app()->environment('production')) {
                 \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
                 $artisanOutput .= "\nSeeding: " . \Illuminate\Support\Facades\Artisan::output();
             }
@@ -170,7 +171,7 @@ Route::match(['get', 'post'], '/system/migrate', function (\Illuminate\Http\Requ
     } catch (\Throwable $e) {
         return response()->json([
             'success' => false,
-            'error'   => $e->getMessage(),
+            'error'   => config('app.debug') ? $e->getMessage() : 'Migration execution failed. Check server logs.',
         ], 500);
     }
 })->middleware('throttle:5,1');

@@ -5,9 +5,17 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 
-export function trackFbEvent(eventName: string, params?: Record<string, any>) {
+export function trackFbEvent(
+  eventName: string,
+  params?: Record<string, any>,
+  options?: { eventID?: string }
+) {
   if (typeof window !== "undefined" && (window as any).fbq) {
-    (window as any).fbq("track", eventName, params);
+    if (options?.eventID) {
+      (window as any).fbq("track", eventName, params, { eventID: options.eventID });
+    } else {
+      (window as any).fbq("track", eventName, params);
+    }
   }
 }
 
@@ -15,17 +23,19 @@ export default function FacebookPixel() {
   const pathname = usePathname();
   const { data: sfConfig } = useStorefrontConfig();
 
-  const pixelId = (
+  const rawPixelId = (
     sfConfig?.marketing?.facebook_pixel_id ||
     process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID ||
     ""
   ).trim();
+  const pixelId = /^\d{5,25}$/.test(rawPixelId) ? rawPixelId : "";
 
-  const ga4Id = (
+  const rawGa4Id = (
     sfConfig?.marketing?.ga4_measurement_id ||
     process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID ||
     ""
   ).trim();
+  const ga4Id = /^(G|AW|GT)-[A-Z0-9]{4,20}$/i.test(rawGa4Id) ? rawGa4Id : "";
 
   useEffect(() => {
     if (pixelId && typeof window !== "undefined" && (window as any).fbq) {
