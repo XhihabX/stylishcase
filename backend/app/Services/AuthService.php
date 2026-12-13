@@ -25,17 +25,7 @@ class AuthService
             abort(429, 'Account temporarily locked due to too many failed attempts. Please try again later.');
         }
 
-        // Reject inactive / disabled staff accounts
-        if ($user->status !== 'active') {
-            abort(403, 'This staff account is inactive. Please contact Super Admin.');
-        }
-
-        // Reject storefront customers (admin login requires at least one assigned staff role)
-        if (! $user->roles()->exists()) {
-            abort(403, 'Access denied. Admin portal privileges are required.');
-        }
-
-        // Verify password securely
+        // Verify password BEFORE revealing account status or role privileges (prevents email/role enumeration)
         if (! Hash::check($password, $user->password)) {
             try {
                 $attempts = ((int) ($user->failed_login_attempts ?? 0)) + 1;
@@ -53,6 +43,16 @@ class AuthService
                 ->log('Failed admin login attempt');
 
             abort(401, 'Invalid login credentials.');
+        }
+
+        // Reject inactive / disabled staff accounts
+        if ($user->status !== 'active') {
+            abort(403, 'This staff account is inactive. Please contact Super Admin.');
+        }
+
+        // Reject storefront customers (admin login requires at least one assigned staff role)
+        if (! $user->roles()->exists()) {
+            abort(403, 'Access denied. Admin portal privileges are required.');
         }
 
         // Reset lockout counter on successful authentication

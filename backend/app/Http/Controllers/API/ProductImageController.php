@@ -84,8 +84,10 @@ class ProductImageController extends Controller
 
     private function storeFileSafely($file, string $folder = 'products', string $disk = 'public'): string
     {
-        $extension = $file->getClientOriginalExtension() ?: 'jpg';
-        $filename = \Illuminate\Support\Str::random(40) . '.' . strtolower($extension);
+        $guessedExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: 'jpg'));
+        $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        $extension = in_array($guessedExt, $allowedExts, true) ? $guessedExt : 'jpg';
+        $filename = \Illuminate\Support\Str::random(40) . '.' . $extension;
         $relativePath = $folder . '/' . $filename;
 
         $targetDir = storage_path('app/public/' . $folder);

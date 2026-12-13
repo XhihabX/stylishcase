@@ -212,26 +212,31 @@ class AdminOrderController extends Controller
 
     public function destroy(Order $order): JsonResponse
     {
+        if (
+            in_array($order->status, ['delivered', 'completed'], true) ||
+            $order->payment_status === 'paid'
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Delivered, completed, or paid orders cannot be deleted to preserve financial audit trails.',
+            ], 422);
+        }
+
         try {
             \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
-                // If order was in active status where stock was deducted, restore stock first
-                $activeStatuses = ['confirmed', 'processing', 'packed', 'shipped', 'delivered', 'completed'];
-                if (in_array($order->status, $activeStatuses)) {
-                    $this->orderService->updateStatus($order, 'cancelled', auth()->id(), 'Order deleted by admin');
+                // If order was in an active pre-delivery status where stock was deducted, cancel & restore stock first
+                $activeStatuses = ['confirmed', 'processing', 'packed', 'shipped'];
+                if (in_array($order->status, $activeStatuses, true)) {
+                    $this->orderService->updateStatus($order, 'cancelled', auth()->id(), 'Order moved to recycle bin by admin');
                 }
 
-                $order->items()->delete();
-                $order->statusHistory()->delete();
-                $order->payments()->delete();
-                if ($order->shipment) {
-                    $order->shipment()->delete();
-                }
+                // Soft-delete only the parent Order so items, history & shipment remain intact for Recycle Bin recovery
                 $order->delete();
             });
 
             return response()->json([
                 'success' => true,
-                'message' => 'Order deleted successfully.'
+                'message' => 'Order moved to recycle bin successfully.'
             ]);
         } catch (\Throwable $e) {
             return response()->json([

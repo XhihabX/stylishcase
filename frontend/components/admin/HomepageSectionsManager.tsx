@@ -17,9 +17,12 @@ import {
   Layers,
   ChevronUp,
   ChevronDown,
+  Search,
+  Check,
+  RotateCcw,
 } from "lucide-react";
-import { getImageUrl } from "@/lib/utils";
-import { useStorefrontCategories } from "@/lib/hooks/useStorefront";
+import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { useStorefrontCategories, useStorefrontProducts } from "@/lib/hooks/useStorefront";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 export interface HeroSlideItem {
@@ -69,6 +72,11 @@ export interface HomepageConfigState {
   hero_badges: string[];
   show_categories: boolean;
   categories_limit: number;
+  show_cover_spotlight: boolean;
+  cover_spotlight_title: string;
+  cover_spotlight_subtitle: string;
+  cover_spotlight_product_ids: number[];
+  cover_spotlight_images: Record<string, string>;
   show_top_picks: boolean;
   top_picks_title: string;
   top_picks_cta_text: string;
@@ -127,6 +135,11 @@ export const DEFAULT_HOMEPAGE_STATE: HomepageConfigState = {
   hero_badges: ["Premium Quality", "Best Prices", "Nationwide COD"],
   show_categories: true,
   categories_limit: 7,
+  show_cover_spotlight: true,
+  cover_spotlight_title: "Covers in Focus",
+  cover_spotlight_subtitle: "Handpicked magnetic cases & everyday essentials",
+  cover_spotlight_product_ids: [],
+  cover_spotlight_images: {},
   show_top_picks: true,
   top_picks_title: "Top Picks For You",
   top_picks_cta_text: "See All Deals",
@@ -205,8 +218,44 @@ export default function HomepageSectionsManager({
   fc,
 }: Props) {
   const { data: categories } = useStorefrontCategories();
+  const { data: productsRes } = useStorefrontProducts({ per_page: 100 });
   const { toast } = useAdminFeedback();
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [spotlightSearch, setSpotlightSearch] = useState("");
+
+  const allCatalogProducts: any[] = Array.isArray(productsRes)
+    ? productsRes
+    : productsRes?.data || [];
+
+  const selectedSpotlightIds: number[] = Array.isArray(homepage.cover_spotlight_product_ids)
+    ? homepage.cover_spotlight_product_ids
+    : [];
+
+  const toggleSpotlightProduct = (productId: number) => {
+    const exists = selectedSpotlightIds.includes(productId);
+    const next = exists
+      ? selectedSpotlightIds.filter((id) => id !== productId)
+      : [...selectedSpotlightIds, productId];
+    setHomepage({ ...homepage, cover_spotlight_product_ids: next });
+  };
+
+  const moveSpotlightProduct = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= selectedSpotlightIds.length) return;
+    const next = [...selectedSpotlightIds];
+    [next[index], next[target]] = [next[target], next[index]];
+    setHomepage({ ...homepage, cover_spotlight_product_ids: next });
+  };
+
+  const filteredCatalogForSpotlight = allCatalogProducts.filter((p: any) => {
+    const q = spotlightSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.name || "").toLowerCase().includes(q) ||
+      String(p.sku_prefix || "").toLowerCase().includes(q) ||
+      String(p.category?.name || "").toLowerCase().includes(q)
+    );
+  });
 
   const parentCategories = (Array.isArray(categories) ? categories : []).filter(
     (c: any) => !c.parent_id
@@ -553,6 +602,227 @@ export default function HomepageSectionsManager({
                 }}
               />
             ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 2B: SPOTLIGHT HIGHLIGHTED PRODUCTS CAROUSEL ── */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="h-4 w-4 text-amber-400" />
+            <div>
+              <h3 className="text-sm font-bold text-foreground">
+                2B. Spotlight Products Showcase (Sliding Highlight Carousel)
+              </h3>
+              <p className="text-[11px] text-muted-foreground">
+                Pick specific products to highlight right under Categories — or leave empty to auto-select featured covers.
+              </p>
+            </div>
+          </div>
+          <ToggleButton
+            checked={homepage.show_cover_spotlight}
+            onChange={(v) => setHomepage({ ...homepage, show_cover_spotlight: v })}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Section Title</label>
+            <input
+              className={fc}
+              value={homepage.cover_spotlight_title}
+              onChange={(e) => setHomepage({ ...homepage, cover_spotlight_title: e.target.value })}
+              placeholder="Covers in Focus"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-muted-foreground">Section Subtitle</label>
+            <input
+              className={fc}
+              value={homepage.cover_spotlight_subtitle}
+              onChange={(e) => setHomepage({ ...homepage, cover_spotlight_subtitle: e.target.value })}
+              placeholder="Handpicked magnetic cases & everyday essentials"
+            />
+          </div>
+        </div>
+
+        {/* Selected Highlighted Products (Ordered) */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-foreground">
+              Highlighted Products ({selectedSpotlightIds.length === 0 ? "Automatic Mode" : `${selectedSpotlightIds.length} Selected`})
+            </span>
+            {selectedSpotlightIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setHomepage({ ...homepage, cover_spotlight_product_ids: [] })}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset to Automatic
+              </button>
+            )}
+          </div>
+
+          {selectedSpotlightIds.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border/80 bg-accent/15 px-4 py-3 text-xs text-muted-foreground">
+              <strong>Automatic Selection Active:</strong> The storefront automatically highlights your top featured phone covers. Select products below to pin your own custom lineup.
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {selectedSpotlightIds.map((pid, idx) => {
+                const prod = allCatalogProducts.find((p: any) => Number(p.id) === Number(pid));
+                const rawImg = prod?.images?.[0]?.url || prod?.images?.[0]?.image_url;
+                const imgSrc = rawImg ? getImageUrl(rawImg) : PLACEHOLDER_PRODUCT_SVG;
+                return (
+                  <div
+                    key={pid}
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-accent/25 border border-border/70"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-[11px] font-mono font-bold text-muted-foreground w-5 text-center shrink-0">
+                        #{idx + 1}
+                      </span>
+                      <img
+                        src={imgSrc}
+                        alt={prod?.name || `Product #${pid}`}
+                        className="h-9 w-9 rounded-lg object-cover border border-border shrink-0 bg-muted"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-foreground truncate">
+                          {prod?.name || `Product #${pid}`}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {prod?.category?.name || "Catalog"} · {prod ? formatCurrency(Number(prod.discount_price || prod.base_price || 0)) : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <label
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-border hover:bg-accent text-[10px] font-bold text-foreground cursor-pointer"
+                        title="Upload transparent phone-back PNG for this highlighted product"
+                      >
+                        {uploadingKey === `spotlight-${pid}` ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <UploadCloud className="h-3 w-3 text-primary" />
+                        )}
+                        <span className="hidden sm:inline">
+                          {homepage.cover_spotlight_images?.[String(pid)] ? "Change PNG" : "Phone PNG"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            uploadImage(file, `spotlight-${pid}`, (url) => {
+                              setHomepage({
+                                ...homepage,
+                                cover_spotlight_images: {
+                                  ...(homepage.cover_spotlight_images || {}),
+                                  [String(pid)]: url,
+                                },
+                              });
+                            });
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => moveSpotlightProduct(idx, -1)}
+                        disabled={idx === 0}
+                        className="p-1.5 rounded-lg border border-border hover:bg-accent disabled:opacity-30 cursor-pointer"
+                        title="Move up"
+                      >
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveSpotlightProduct(idx, 1)}
+                        disabled={idx === selectedSpotlightIds.length - 1}
+                        className="p-1.5 rounded-lg border border-border hover:bg-accent disabled:opacity-30 cursor-pointer"
+                        title="Move down"
+                      >
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleSpotlightProduct(pid)}
+                        className="p-1.5 rounded-lg border border-rose-500/30 text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                        title="Remove from highlight"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Search & Pick Products from Live Catalog */}
+        <div className="space-y-2 pt-1 border-t border-border/60">
+          <div className="relative">
+            <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={spotlightSearch}
+              onChange={(e) => setSpotlightSearch(e.target.value)}
+              placeholder="Search products to highlight (name, category, SKU)..."
+              className={`${fc} pl-8`}
+            />
+          </div>
+
+          <div className="max-h-56 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
+            {filteredCatalogForSpotlight.length === 0 ? (
+              <p className="col-span-full text-center text-xs text-muted-foreground py-4">
+                No active products found.
+              </p>
+            ) : (
+              filteredCatalogForSpotlight.map((prod: any) => {
+                const isSelected = selectedSpotlightIds.includes(Number(prod.id));
+                const rawImg = prod.images?.[0]?.url || prod.images?.[0]?.image_url;
+                const imgSrc = rawImg ? getImageUrl(rawImg) : PLACEHOLDER_PRODUCT_SVG;
+                return (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    onClick={() => toggleSpotlightProduct(Number(prod.id))}
+                    className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-primary/10 border-primary/50"
+                        : "bg-accent/15 border-border/60 hover:bg-accent/35"
+                    }`}
+                  >
+                    <div
+                      className={`h-4 w-4 rounded flex items-center justify-center shrink-0 border ${
+                        isSelected
+                          ? "bg-primary border-primary text-primary-foreground"
+                          : "border-border bg-background"
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                    </div>
+                    <img
+                      src={imgSrc}
+                      alt={prod.name}
+                      className="h-8 w-8 rounded-lg object-cover border border-border shrink-0 bg-muted"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-foreground truncate">{prod.name}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">
+                        {prod.category?.name || "Accessory"} · {formatCurrency(Number(prod.discount_price || prod.base_price || 0))}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>
       </div>

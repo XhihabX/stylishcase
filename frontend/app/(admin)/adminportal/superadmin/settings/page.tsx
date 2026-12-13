@@ -406,6 +406,21 @@ function SettingsFormContent() {
           hero_badges: parseJson(hp.hero_badges, DEFAULT_HOMEPAGE_STATE.hero_badges),
           show_categories: toBool(hp.show_categories, true),
           categories_limit: Number(hp.categories_limit) || DEFAULT_HOMEPAGE_STATE.categories_limit,
+          show_cover_spotlight: toBool(hp.show_cover_spotlight, true),
+          cover_spotlight_title: hp.cover_spotlight_title || DEFAULT_HOMEPAGE_STATE.cover_spotlight_title,
+          cover_spotlight_subtitle: hp.cover_spotlight_subtitle || DEFAULT_HOMEPAGE_STATE.cover_spotlight_subtitle,
+          cover_spotlight_product_ids: parseJson<number[]>(hp.cover_spotlight_product_ids, []).map((n: any) => Number(n)).filter((n: number) => n > 0),
+          cover_spotlight_images: (() => {
+            const raw = hp.cover_spotlight_images;
+            if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
+            if (typeof raw === "string" && raw.trim()) {
+              try {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+              } catch {}
+            }
+            return {};
+          })(),
           show_top_picks: toBool(hp.show_top_picks, true),
           top_picks_title: hp.top_picks_title || DEFAULT_HOMEPAGE_STATE.top_picks_title,
           top_picks_cta_text: hp.top_picks_cta_text || DEFAULT_HOMEPAGE_STATE.top_picks_cta_text,
@@ -466,6 +481,11 @@ function SettingsFormContent() {
           hero_badges: { value: JSON.stringify(homepageConfig.hero_badges), is_encrypted: false },
           show_categories: { value: String(homepageConfig.show_categories), is_encrypted: false },
           categories_limit: { value: String(homepageConfig.categories_limit), is_encrypted: false },
+          show_cover_spotlight: { value: String(homepageConfig.show_cover_spotlight), is_encrypted: false },
+          cover_spotlight_title: { value: homepageConfig.cover_spotlight_title, is_encrypted: false },
+          cover_spotlight_subtitle: { value: homepageConfig.cover_spotlight_subtitle, is_encrypted: false },
+          cover_spotlight_product_ids: { value: JSON.stringify(homepageConfig.cover_spotlight_product_ids || []), is_encrypted: false },
+          cover_spotlight_images: { value: JSON.stringify(homepageConfig.cover_spotlight_images || {}), is_encrypted: false },
           show_top_picks: { value: String(homepageConfig.show_top_picks), is_encrypted: false },
           top_picks_title: { value: homepageConfig.top_picks_title, is_encrypted: false },
           top_picks_cta_text: { value: homepageConfig.top_picks_cta_text, is_encrypted: false },

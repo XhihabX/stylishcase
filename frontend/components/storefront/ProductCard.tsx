@@ -7,10 +7,25 @@ import { useCart } from "@/lib/context/CartContext";
 import { useWishlist, useToggleWishlist } from "@/lib/hooks/useStorefront";
 import { CUSTOMER_TOKEN_KEY } from "@/lib/auth-keys";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
-import { Check, Heart, ShoppingCart, Star, Zap } from "lucide-react";
+import { Check, Heart, ShoppingBag, Star, Zap } from "lucide-react";
 
 export interface ProductCardProps {
   product: any;
+}
+
+function resolveColorDot(colorName: string): string {
+  const c = (colorName || "").toLowerCase();
+  if (c.includes("pine") || c.includes("forest") || c.includes("green") || c.includes("olive")) return "#0E3A2F";
+  if (c.includes("black") || c.includes("obsidian") || c.includes("midnight") || c.includes("graphite")) return "#1A1E22";
+  if (c.includes("navy") || c.includes("blue") || c.includes("cobalt")) return "#1E3A5F";
+  if (c.includes("titanium") || c.includes("gray") || c.includes("grey") || c.includes("silver")) return "#8E949A";
+  if (c.includes("sand") || c.includes("gold") || c.includes("beige") || c.includes("desert") || c.includes("champagne")) return "#CBB496";
+  if (c.includes("rose") || c.includes("pink") || c.includes("blush")) return "#D49B9B";
+  if (c.includes("red") || c.includes("burgundy") || c.includes("wine") || c.includes("coral")) return "#A63A3A";
+  if (c.includes("purple") || c.includes("lavender") || c.includes("violet")) return "#7B6896";
+  if (c.includes("clear") || c.includes("transparent") || c.includes("crystal")) return "#E8ECEF";
+  if (c.includes("white") || c.includes("pearl") || c.includes("cream")) return "#F5F4F0";
+  return "#5A6B65";
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
@@ -51,20 +66,38 @@ export default function ProductCard({ product }: ProductCardProps) {
     }
   };
 
-  const firstVariant = product?.variants?.[0];
+  const variants: any[] = Array.isArray(product?.variants) ? product.variants : [];
+  const firstVariant = variants[0];
   const rawBase = Number(product?.base_price) || Number(firstVariant?.price) || 0;
   const rawDiscount = Number(product?.discount_price) || Number(firstVariant?.discount_price) || 0;
   const hasDiscount = rawDiscount > 0 && rawDiscount < rawBase;
   const currentPrice = hasDiscount ? rawDiscount : rawBase;
   const basePrice = rawBase;
+  const savingsAmount = hasDiscount ? Math.max(0, Math.round(basePrice - currentPrice)) : 0;
   const discountPercentage =
     hasDiscount && basePrice > 0 ? Math.round((1 - currentPrice / basePrice) * 100) : 0;
 
   const productSlug = product?.slug || product?.id;
 
+  // Primary & optional secondary gallery angle for smooth hover cross-fade
+  const rawPrimaryImg = product?.images?.[0]?.url || product?.images?.[0]?.image_url || product?.images?.[0] || product?.primary_image;
+  const rawSecondaryImg = product?.images?.[1]?.url || product?.images?.[1]?.image_url || product?.images?.[1] || null;
+  const primaryImgUrl = getImageUrl(rawPrimaryImg);
+  const secondaryImgUrl = rawSecondaryImg ? getImageUrl(rawSecondaryImg) : null;
+
+  // Unique models & colors for quick visual scanning
+  const uniqueModels = useMemo(
+    () => Array.from(new Set(variants.map((v) => v?.size).filter(Boolean))) as string[],
+    [variants]
+  );
+  const uniqueColors = useMemo(
+    () => Array.from(new Set(variants.map((v) => v?.color).filter(Boolean))) as string[],
+    [variants]
+  );
+
   const getDefaultVariant = () => {
     return (
-      product?.variants?.[0] || {
+      firstVariant || {
         id: product.id,
         size: null,
         color: null,
@@ -102,12 +135,14 @@ export default function ProductCard({ product }: ProductCardProps) {
     if (typeof window !== "undefined") {
       sessionStorage.setItem(
         "stylishcase_direct_buy",
-        JSON.stringify({
-          id: variantToAdd.id.toString(),
-          product,
-          variant: variantToAdd,
-          quantity: 1,
-        })
+        JSON.stringify([
+          {
+            id: variantToAdd.id.toString(),
+            product,
+            variant: variantToAdd,
+            quantity: 1,
+          },
+        ])
       );
     }
 
@@ -115,19 +150,26 @@ export default function ProductCard({ product }: ProductCardProps) {
     router.push("/checkout?mode=direct");
   };
 
+  const reviewsCount = Number(product?.reviews_count || 0);
+  const avgRating = Number(product?.average_rating || 5).toFixed(1);
+
   return (
-    <div className="group editorial-card-hover flex flex-col justify-between bg-white rounded-2xl overflow-hidden border border-[#ECEAE4] shadow-[0_2px_10px_rgba(14,58,47,0.03)] hover:shadow-[0_10px_26px_rgba(14,58,47,0.08)] hover:border-[#0E3A2F]/20 relative h-full p-2.5">
-      {/* ── Soft Stone Square Image Frame ── */}
+    <article className="group editorial-card-hover flex flex-col bg-white rounded-2xl overflow-hidden border border-[#E8E5DD] shadow-[0_2px_10px_rgba(14,58,47,0.03)] hover:shadow-[0_14px_30px_rgba(14,58,47,0.10)] hover:border-[#0E3A2F]/25 transition-all duration-300 h-full">
+      {/* ── 1. Edge-to-Edge Editorial 4:5 Portrait Image Stage (with 2nd-Angle Hover Swap) ── */}
       <Link
         href={`/products/${productSlug}`}
-        className="block relative aspect-square w-full overflow-hidden rounded-xl bg-[#F4F3EF]"
+        className="block relative aspect-[4/5] w-full overflow-hidden bg-[#F4F2EC]"
       >
         <img
-          src={getImageUrl(product?.images?.[0]?.url || product?.images?.[0] || product?.primary_image)}
+          src={primaryImgUrl}
           alt={product?.name || "Phone Case"}
           loading="lazy"
           decoding="async"
-          className="object-cover w-full h-full editorial-img-zoom"
+          className={`object-cover w-full h-full transition-all duration-500 ease-out ${
+            secondaryImgUrl
+              ? "group-hover:opacity-0 group-hover:scale-105"
+              : "group-hover:scale-[1.06]"
+          }`}
           onError={(e) => {
             const target = e.currentTarget as HTMLImageElement;
             target.onerror = null;
@@ -135,112 +177,161 @@ export default function ProductCard({ product }: ProductCardProps) {
           }}
         />
 
-        {/* Top-Left Coral-Red Rounded Discount Badge */}
+        {secondaryImgUrl && (
+          <img
+            src={secondaryImgUrl}
+            alt={`${product?.name || "Phone Case"} — alternate view`}
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 object-cover w-full h-full opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out"
+            onError={(e) => {
+              const target = e.currentTarget as HTMLImageElement;
+              target.style.display = "none";
+            }}
+          />
+        )}
+
+        {/* Top-Left Refined Discount Pill */}
         {hasDiscount && discountPercentage > 0 && (
-          <span className="absolute top-2.5 left-2.5 bg-[#D9534F] text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shadow-sm z-10">
+          <span className="absolute top-2.5 left-2.5 bg-[#0E3A2F] text-white text-[10px] font-extrabold tracking-wide px-2.5 py-0.5 rounded-full shadow-sm z-10">
             -{discountPercentage}%
           </span>
         )}
 
-        {/* Top-Right Wishlist Heart Toggle */}
+        {/* Top-Right Frosted Wishlist Heart */}
         <button
           type="button"
           onClick={handleToggleWishlist}
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           title={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all z-10 cursor-pointer ${
+          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md shadow-sm transition-all z-10 cursor-pointer active:scale-90 ${
             isWishlisted
               ? "bg-[#D9534F] text-white"
-              : "bg-white/90 text-[#5A6B65] hover:text-[#D9534F] hover:bg-white"
+              : "bg-white/85 text-[#465952] hover:text-[#D9534F] hover:bg-white"
           }`}
         >
           <Heart className={`w-3.5 h-3.5 ${isWishlisted ? "fill-current" : ""}`} />
         </button>
+
+        {/* Bottom-Left Frosted Model Compatibility Chip */}
+        {uniqueModels.length > 0 && (
+          <span className="absolute bottom-2 left-2 right-2 w-fit max-w-[calc(100%-1rem)] truncate px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-white/70 text-[10px] font-semibold text-[#12231E] shadow-sm z-10">
+            {uniqueModels[0]}
+            {uniqueModels.length > 1 ? ` +${uniqueModels.length - 1}` : ""}
+          </span>
+        )}
       </Link>
 
-      {/* ── Product Info, Rating (only when real reviews exist), Price + Circular Forest Pine Cart Button ── */}
-      <div className="pt-3 px-1 pb-1 flex flex-col flex-1 justify-between gap-2.5">
-        <Link href={`/products/${productSlug}`} className="block space-y-1.5">
-          <h3
-            className="text-[13px] sm:text-[14px] font-semibold text-[#12231E] leading-[1.35] line-clamp-2 min-h-[2.7em] group-hover:text-[#0E3A2F] transition-colors"
-            title={product?.name}
-          >
-            {product?.name}
-          </h3>
-
-          <div className="flex items-center gap-1 min-h-[16px]">
-            {Number(product?.reviews_count || 0) > 0 && (
-              <div className="flex items-center gap-0.5 text-[#F4B400] mr-1">
-                {Array.from({ length: 5 }).map((_, i) => {
-                  const filled = i < Math.round(Number(product?.average_rating || 5));
-                  return (
-                    <Star
-                      key={i}
-                      className={`w-3 h-3 ${filled ? "fill-[#F4B400] text-[#F4B400]" : "text-[#D8D4C9]"}`}
-                    />
-                  );
-                })}
-                <span className="text-[10px] text-[#5A6B65] ml-0.5">({product.reviews_count})</span>
-              </div>
-            )}
-            {product?.category?.name && (
-              <span className="text-[10.5px] text-[#7B8B85] truncate">
-                {product.category.name}
+      {/* ── 2. Clean Scannable Product Details & Unified Action Bar ── */}
+      <div className="p-3 sm:p-3.5 flex flex-col flex-1 justify-between gap-2.5">
+        <div className="space-y-1.5">
+          {/* Category + Rating Micro-Row (100% Dynamic from Admin) */}
+          {(product?.category?.name || reviewsCount > 0) && (
+            <div className="flex items-center justify-between gap-2 text-[10.5px]">
+              <span className="font-semibold uppercase tracking-[0.06em] text-[#6B7C76] truncate">
+                {product?.category?.name || ""}
               </span>
-            )}
-          </div>
-        </Link>
+              {reviewsCount > 0 && (
+                <span className="inline-flex items-center gap-0.5 font-bold text-[#12231E] shrink-0">
+                  <Star className="w-3 h-3 fill-[#F4B400] text-[#F4B400]" />
+                  <span>{avgRating}</span>
+                  <span className="text-[#7B8B85] font-normal">({reviewsCount})</span>
+                </span>
+              )}
+            </div>
+          )}
 
-        <div className="space-y-2.5 mt-auto pt-1">
-          {/* Price Row + Signature Deep Forest Pine Circular Add-to-Cart Button */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
-              <span className="text-[15px] sm:text-[17px] font-bold text-[#C94A3D] tracking-tight">
+          {/* Product Title */}
+          <Link href={`/products/${productSlug}`} className="block">
+            <h3
+              className="text-[13px] sm:text-[13.5px] font-semibold text-[#12231E] leading-[1.35] line-clamp-2 min-h-[2.7em] group-hover:text-[#0E3A2F] transition-colors"
+              title={product?.name}
+            >
+              {product?.name}
+            </h3>
+          </Link>
+
+          {/* Live Color Swatch Dots */}
+          {uniqueColors.length > 0 && (
+            <div className="flex items-center gap-1.5 pt-0.5">
+              {uniqueColors.slice(0, 4).map((color) => (
+                <span
+                  key={color}
+                  title={color}
+                  style={{ backgroundColor: resolveColorDot(color) }}
+                  className="w-3 h-3 rounded-full ring-1 ring-black/15 shadow-inner shrink-0"
+                />
+              ))}
+              {uniqueColors.length > 4 && (
+                <span className="text-[10px] font-medium text-[#6B7C76]">
+                  +{uniqueColors.length - 4}
+                </span>
+              )}
+              <span className="text-[10px] text-[#7B8B85] truncate ml-0.5">
+                {uniqueColors[0]}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Price + Unified CTA Bar */}
+        <div className="space-y-2.5 pt-1.5 border-t border-[#F1EFE9] mt-auto">
+          {/* Clean Price & Savings Line */}
+          <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[15.5px] sm:text-[17px] font-extrabold text-[#12231E] tracking-tight">
                 {formatCurrency(currentPrice)}
               </span>
               {hasDiscount && (
-                <span className="text-[12px] text-[#9CA3AF] line-through font-normal">
+                <span className="text-[11.5px] text-[#9CA3AF] line-through font-normal">
                   {formatCurrency(basePrice)}
                 </span>
               )}
             </div>
+            {hasDiscount && savingsAmount > 0 && (
+              <span className="hidden sm:inline-block text-[10px] font-bold text-[#1D7A57] bg-[#E6F1ED] px-2 py-0.5 rounded-full">
+                Save {formatCurrency(savingsAmount)}
+              </span>
+            )}
+          </div>
+
+          {/* Unified Thumb-Friendly Action Row: Primary Order Now + Outlined Bag Button */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleOrderNow}
+              disabled={isOrdering}
+              className="flex-1 h-9 px-3 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-[11.5px] font-bold tracking-wide transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 shadow-[0_3px_10px_rgba(14,58,47,0.18)]"
+            >
+              {isOrdering ? (
+                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" />
+              ) : (
+                <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
+              )}
+              <span>Order Now</span>
+            </button>
 
             <button
               type="button"
               onClick={handleAddToCart}
               disabled={isAdding}
-              title="Add to Cart"
-              aria-label="Add to Cart"
-              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-sm ${
+              title={isAdding ? "Added to Bag" : "Add to Bag"}
+              aria-label="Add to Bag"
+              className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 border transition-all cursor-pointer active:scale-95 ${
                 isAdding
-                  ? "bg-[#1D7A57] text-white"
-                  : "bg-[#0E3A2F] hover:bg-[#0A2B23] text-white active:scale-95"
+                  ? "bg-[#1D7A57] border-[#1D7A57] text-white"
+                  : "bg-[#F8F7F4] border-[#DCD8CE] text-[#0E3A2F] hover:bg-[#E6F1ED] hover:border-[#0E3A2F]/40"
               }`}
             >
               {isAdding ? (
                 <Check className="w-4 h-4 stroke-[2.5]" />
               ) : (
-                <ShoppingCart className="w-4 h-4 stroke-[2]" />
+                <ShoppingBag className="w-4 h-4 stroke-[1.9]" />
               )}
             </button>
           </div>
-
-          {/* Sleek 1-Click COD Order Now Pill */}
-          <button
-            type="button"
-            onClick={handleOrderNow}
-            disabled={isOrdering}
-            className="w-full py-2 px-3 rounded-full bg-[#E6F1ED] hover:bg-[#0E3A2F] text-[#0E3A2F] hover:text-white text-[11.5px] font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-          >
-            {isOrdering ? (
-              <span className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin inline-block" />
-            ) : (
-              <Zap className="w-3.5 h-3.5" />
-            )}
-            <span>Order Now</span>
-          </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -156,6 +156,12 @@ class ShipmentService
         }
 
         DB::transaction(function () use ($shipment, $newStatus, $payload) {
+            // Lock shipment row to serialize duplicate/concurrent courier webhook deliveries
+            $shipment = Shipment::where('id', $shipment->id)->lockForUpdate()->first();
+            if (!$shipment) {
+                return;
+            }
+
             $shipment->status = $newStatus;
             $shipment->last_synced_at = now();
 

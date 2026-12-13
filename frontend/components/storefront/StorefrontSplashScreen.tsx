@@ -2,19 +2,25 @@
 
 import { useEffect, useState } from "react";
 
-// In-memory module flag: plays once on initial site arrival / full page reload,
-// never replays during client-side Next.js navigation between storefront pages.
+// Plays once per browser session on first arrival (hydration-safe: SSR & initial client render match as null).
 let hasShownSplash = false;
+const SPLASH_SESSION_KEY = "stylishcase_splash_seen";
 
 export default function StorefrontSplashScreen() {
-  const [visible, setVisible] = useState<boolean>(() => !hasShownSplash);
+  const [visible, setVisible] = useState<boolean>(false);
   const [exiting, setExiting] = useState<boolean>(false);
 
   useEffect(() => {
-    if (hasShownSplash) {
-      setVisible(false);
-      return;
-    }
+    if (hasShownSplash) return;
+
+    try {
+      if (sessionStorage.getItem(SPLASH_SESSION_KEY) === "1") {
+        hasShownSplash = true;
+        return;
+      }
+      sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
+    } catch {}
+
     hasShownSplash = true;
 
     // Respect OS accessibility preference for reduced motion
@@ -22,17 +28,18 @@ export default function StorefrontSplashScreen() {
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     ) {
-      setVisible(false);
       return;
     }
 
+    setVisible(true);
+
     const liftTimer = window.setTimeout(() => {
       setExiting(true);
-    }, 820);
+    }, 520);
 
     const unmountTimer = window.setTimeout(() => {
       setVisible(false);
-    }, 1360);
+    }, 960);
 
     return () => {
       window.clearTimeout(liftTimer);

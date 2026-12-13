@@ -478,4 +478,132 @@ class ProductionReadinessTest extends TestCase
             ])
             ->assertStatus(422);
     }
+
+    public function test_admin_login_prevents_status_enumeration_before_password_check(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $inactiveAdmin = User::factory()->create([
+            'email'    => 'inactive.staff@stylishcase.test',
+            'password' => \Illuminate\Support\Facades\Hash::make('CorrectPass123'),
+            'status'   => 'inactive',
+        ]);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $inactiveAdmin->assignRole($superRole);
+
+        // Wrong password on inactive staff must return 401 (never reveal inactive status via 403)
+        $this->postJson('/api/v1/auth/admin/login', [
+            'email'    => 'inactive.staff@stylishcase.test',
+            'password' => 'WrongPassword999',
+        ])->assertStatus(401);
+
+        // Correct password on inactive staff returns 403
+        $this->postJson('/api/v1/auth/admin/login', [
+            'email'    => 'inactive.staff@stylishcase.test',
+            'password' => 'CorrectPass123',
+        ])->assertStatus(403);
+    }
+
+    public function test_change_password_enforces_strength_and_revokes_other_tokens(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create([
+            'password' => \Illuminate\Support\Facades\Hash::make('OldPass123'),
+            'status'   => 'active',
+        ]);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $currentToken = $admin->createToken('current-device')->plainTextToken;
+        $otherToken   = $admin->createToken('stolen-device')->plainTextToken;
+
+        $this->assertEquals(2, $admin->tokens()->count());
+
+        // Weak numeric-only password rejected (422)
+        $this->withHeader('Authorization', 'Bearer ' . $currentToken)
+            ->postJson('/api/v1/admin/auth/change-password', [
+                'current_password'          => 'OldPass123',
+                'new_password'              => '12345678',
+                'new_password_confirmation' => '12345678',
+            ])->assertStatus(422);
+
+        // Strong password accepted & revokes other sessions
+        $this->withHeader('Authorization', 'Bearer ' . $currentToken)
+            ->postJson('/api/v1/admin/auth/change-password', [
+                'current_password'          => 'OldPass123',
+                'new_password'              => 'NewStrongPass99',
+                'new_password_confirmation' => 'NewStrongPass99',
+            ])->assertStatus(200);
+
+        $this->assertEquals(1, $admin->fresh()->tokens()->count());
+        $this->assertNotEmpty($otherToken);
+    }
+
+    public function test_order_soft_delete_preserves_items_and_blocks_paid_order_deletion(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->seed(\Database\Seeders\ChartOfAccountsSeeder::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $location = Location::create(['name' => 'Main Warehouse', 'code' => 'DHK-SD', 'type' => 'warehouse', 'is_active' => true]);
+        $product = Product::create([
+            'name'           => 'Soft Delete Test Case',
+            'slug'           => 'soft-delete-test-case',
+            'sku_prefix'     => 'SDT',
+            'base_price'     => 900,
+            'status'         => 'active',
+            'is_ecom_active' => true,
+        ]);
+        $variant = ProductVariant::create([
+            'product_id' => $product->id,
+            'sku'        => 'SDT-BLK',
+            'size'       => 'S24 Ultra',
+            'color'      => 'Black',
+            'price'      => 900,
+            'cost_price' => 350,
+            'is_active'  => true,
+        ]);
+        ProductStock::create([
+            'product_variant_id' => $variant->id,
+            'location_id'        => $location->id,
+            'quantity'           => 5,
+        ]);
+
+        // Order 1: unpaid pending -> soft-delete allowed AND child items preserved
+        $order1Id = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Pending Buyer',
+            'guest_phone'      => '01744445555',
+            'shipping_address' => ['line' => 'Uttara', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(201)->json('data.id');
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/v1/orders/{$order1Id}")
+            ->assertStatus(200);
+
+        $this->assertSoftDeleted('orders', ['id' => $order1Id]);
+        $this->assertDatabaseHas('order_items', ['order_id' => $order1Id]);
+
+        // Order 2: paid order -> deletion must be blocked (422)
+        $order2Id = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Paid Buyer',
+            'guest_phone'      => '01755556666',
+            'shipping_address' => ['line' => 'Banani', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(201)->json('data.id');
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/orders/{$order2Id}/pay", ['method' => 'cod', 'transaction_id' => 'PAID-TEST'])
+            ->assertStatus(200);
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/v1/orders/{$order2Id}")
+            ->assertStatus(422);
+    }
 }

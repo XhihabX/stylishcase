@@ -261,6 +261,64 @@ export default function ProductDetailPage() {
 
   const whatsappLink = getWhatsAppUrl(sitePhone, product?.name);
 
+  // Dynamic SEO title, meta description & Product JSON-LD structured data
+  useEffect(() => {
+    if (!product?.name || typeof document === "undefined") return;
+    document.title = `${product.name} | Stylish Case BD`;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && product.description) {
+      const cleanDesc = String(product.description).replace(/\s+/g, " ").trim().slice(0, 155);
+      if (cleanDesc) metaDesc.setAttribute("content", cleanDesc);
+    }
+  }, [product?.name, product?.description]);
+
+  const productJsonLd = useMemo(() => {
+    if (!product?.name) return null;
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://stylishcasebd.com").replace(/\/+$/, "");
+    const reviewsList = Array.isArray((product as any).reviews) ? (product as any).reviews : [];
+    const avgRating =
+      reviewsList.length > 0
+        ? Number(
+            (
+              reviewsList.reduce((acc: number, r: any) => acc + Number(r.rating || 5), 0) /
+              reviewsList.length
+            ).toFixed(1)
+          )
+        : null;
+
+    return {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description: String(product.description || product.name).slice(0, 300),
+      sku: selectedVariant?.sku || product.sku_prefix || String(product.id),
+      image: images.filter((u) => u && !u.startsWith("data:")),
+      brand: {
+        "@type": "Brand",
+        name: product.brand || "Stylish Case BD",
+      },
+      offers: {
+        "@type": "Offer",
+        url: `${siteBase}/products/${product.slug}`,
+        priceCurrency: "BDT",
+        price: Number(currentPrice || 0).toFixed(2),
+        availability: isOutOfStock
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/InStock",
+        itemCondition: "https://schema.org/NewCondition",
+      },
+      ...(avgRating && reviewsList.length > 0
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: avgRating,
+              reviewCount: reviewsList.length,
+            },
+          }
+        : {}),
+    };
+  }, [product, selectedVariant, images, currentPrice, isOutOfStock]);
+
   const handleAddToCart = () => {
     if (!product) return;
     const variantToAdd = selectedVariant || product.variants?.[0] || {
@@ -324,6 +382,12 @@ export default function ProductDetailPage() {
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] py-4 sm:py-8 px-3.5 sm:px-6 lg:px-8 text-[#12231E] pb-28 md:pb-16">
+      {productJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        />
+      )}
       <div className="max-w-6xl mx-auto">
 
         {/* ── Breadcrumb Navigation ── */}

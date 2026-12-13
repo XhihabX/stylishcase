@@ -83,7 +83,12 @@ class AuthController extends Controller
     {
         $request->validate([
             'current_password' => ['required', 'string'],
-            'new_password'     => ['required', 'string', 'min:8', 'confirmed'],
+            'new_password'     => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers(),
+                'confirmed',
+            ],
         ]);
 
         $user = $request->user();
@@ -100,9 +105,15 @@ class AuthController extends Controller
             'password' => \Illuminate\Support\Facades\Hash::make($request->new_password)
         ]);
 
+        // Revoke all other active tokens so compromised sessions are immediately signed out
+        $currentTokenId = $user->currentAccessToken()?->id;
+        if ($currentTokenId) {
+            $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'Password changed successfully.'
+            'message' => 'Password changed successfully. Other active sessions have been signed out.'
         ]);
     }
 }

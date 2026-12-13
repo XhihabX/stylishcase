@@ -69,6 +69,19 @@ class ProductionCheckCommand extends Command
             $issues[] = '❌ Storage failed: ' . $e->getMessage();
         }
 
+        // Security & webhook tokens
+        if (empty(config('services.steadfast.webhook_token'))) {
+            $issues[] = '⚠️  STEADFAST_WEBHOOK_TOKEN not set — Steadfast webhooks will be rejected in production';
+        } else {
+            $this->line('✅ STEADFAST_WEBHOOK_TOKEN configured');
+        }
+
+        if (empty(config('services.system.migrate_key'))) {
+            $issues[] = '⚠️  SYSTEM_MIGRATE_KEY not set — /api/v1/system/migrate key auth disabled';
+        } else {
+            $this->line('✅ SYSTEM_MIGRATE_KEY configured');
+        }
+
         // Sentry check
         if (empty(config('services.sentry.dsn'))) {
             $issues[] = '⚠️  SENTRY_LARAVEL_DSN not set — no error tracking';

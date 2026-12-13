@@ -185,7 +185,7 @@ Route::post('/system/migrate', function (\Illuminate\Http\Request $request) {
 Route::prefix('storefront')->group(function () {
     Route::get('/config', [StorefrontController::class, 'config']);
     Route::get('/categories', [StorefrontController::class, 'categories']);
-    Route::get('/products', [StorefrontController::class, 'products']);
+    Route::get('/products', [StorefrontController::class, 'products'])->middleware('throttle:120,1');
     Route::get('/products/{slug}', [StorefrontController::class, 'productDetails']);
 
     Route::post('/checkout', [CheckoutController::class, 'process'])->middleware('throttle:6,1');
@@ -225,7 +225,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/storefront/customer/orders', [CustomerAuthController::class, 'orders']);
     Route::post('/storefront/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/storefront/wishlist', [WishlistController::class, 'index']);
-    Route::post('/storefront/wishlist', [WishlistController::class, 'toggle']);
+    Route::post('/storefront/wishlist', [WishlistController::class, 'toggle'])->middleware('throttle:30,1');
 
     // ─── Dashboard ──────────────────────────────────────────────────────────
     Route::middleware('permission:dashboard.view')->group(function () {
@@ -374,7 +374,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ─── Order Returns ──────────────────────────────────────────────────────────
-    Route::post('/storefront/returns/request', [ReturnController::class, 'store']);
+    Route::post('/storefront/returns/request', [ReturnController::class, 'store'])->middleware('throttle:10,1');
     Route::middleware('permission:orders.view')->group(function () {
         Route::get('/returns',                  [ReturnController::class, 'index']);
         Route::get('/returns/{return}',         [ReturnController::class, 'show']);
@@ -466,4 +466,4 @@ Route::middleware('auth:sanctum')->group(function () {
 // ═══════════════════════════════════════════════════════════════════════
 // PHASE 6 — PUBLIC WEBHOOKS
 // ═══════════════════════════════════════════════════════════════════════
-Route::post('/webhooks/courier/{provider}', [ShipmentController::class, 'webhook']);
+Route::post('/webhooks/courier/{provider}', [ShipmentController::class, 'webhook'])->middleware('throttle:120,1');

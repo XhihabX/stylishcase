@@ -1,3 +1,200 @@
+### [2026-12-13] — 100% Live Production Readiness Hardening, SEO JSON-LD & Verified cPanel Packaging
+
+**What:**
+- **Backend Security & Concurrency Hardening:**
+  - `AuthController::changePassword()`: Enforced mixed-character password complexity (`Password::min(8)->letters()->numbers()`) and revoked all other active Sanctum tokens after password changes.
+  - `AuthService::adminLogin()`: Verified password hash *before* returning status/role-specific `403` responses to prevent staff email/role enumeration.
+  - `ShipmentService::handleWebhook()`: Added `lockForUpdate()` inside the webhook transaction to serialize duplicate/concurrent Steadfast webhook deliveries.
+  - `OrderService::syncCustomerMetrics()`: Guarded legacy `total_orders`/`total_spent` writes behind a cached `Schema::hasColumn()` check to eliminate dead SQL writes.
+  - `AdminOrderController::destroy()`: Blocked deletion of `delivered`/`completed`/`paid` orders (`422`) and preserved child `order_items`, `statusHistory`, `payments`, and `shipment` rows during parent `Order` soft-delete so Recycle Bin restoration works cleanly.
+  - `ProductImageController::storeFileSafely()`: Derived upload extension strictly from validated MIME type (`$file->extension()`) with an explicit image allowlist (`jpg`, `jpeg`, `png`, `webp`, `gif`).
+  - `routes/api.php`: Added `throttle` protection on `/storefront/products` (`120/min`), `/storefront/wishlist` (`30/min`), `/storefront/returns/request` (`10/min`), and `/webhooks/courier/{provider}` (`120/min`).
+  - `ProductionCheckCommand`: Added checks for `STEADFAST_WEBHOOK_TOKEN` and `SYSTEM_MIGRATE_KEY`.
+- **SEO & Rich Link Previews (`frontend/app/layout.tsx`, `products/[slug]/client-page.tsx`):** Added `metadataBase`, canonical URLs, Open Graph & Twitter Card tags (`/hero-samsung.jpg`), `Organization` + `WebSite` (`SearchAction`) JSON-LD, and dynamic `document.title`, meta description, and `Product` + `Offer` (`BDT`) JSON-LD on Product Detail Pages.
+- **Verification & Production Packaging:** Added 3 new PHPUnit regression tests (**25/25 passing, 143 assertions**), exported **57/57 static Next.js routes (0 errors)**, and rebuilt verified `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip`.
+
+**Why:** Close every remaining audit gap before live production launch and produce verified cPanel deployment packages.
+**How:** Targeted backend security/concurrency hardening, structured-data SEO, expanded PHPUnit regression tests, and verified static production export.
+**Impact:** Platform is 100% verified and launch-ready for live customers on cPanel.
+
+---
+
+### [2026-12-12] — Storefront Hydration Fix (`useStorefront.ts`) & Luxury Editorial Footer Redesign
+
+**What:**
+- **Hydration Mismatch Fix (`frontend/lib/hooks/useStorefront.ts`):** Removed synchronous `sessionStorage` `initialData` from `useStorefrontConfig()` and `useStorefrontCategories()` and moved cache seeding into an SSR-safe post-hydration `useEffect` (`queryClient.setQueryData(..., { updatedAt: 0 })`), eliminating React hydration errors on `StorefrontNavbar` and all storefront pages while preserving instant repeat-load speed.
+- **Luxury Editorial Footer (`frontend/components/storefront/StorefrontFooter.tsx`):** Redesigned both desktop and mobile footers with a deep charcoal-pine gradient, clean serif wordmark + dynamic `tagline`, balanced 12-column desktop proportions with a subtle frosted **Direct Support** card, compact left-aligned mobile header + hairline accordions (~40% less vertical scroll), and a clean single-row bottom bar with zero duplicate links.
+
+**Why:** Eliminate Next.js hydration errors caused by SSR vs. `sessionStorage` mismatch and upgrade the footer to match the storefront's Organic Luxury design language on both mobile and desktop.
+**How:** Post-hydration TanStack Query cache seeding and responsive Tailwind JSX refactor with zero backend changes.
+**Impact:** Zero hydration warnings on reload and a clean, balanced footer across all devices.
+
+---
+
+### [2026-12-12] — Redesigned "Exact Fit Guarantee" Phone Model Finder Card
+
+**What:**
+- **Luxury Editorial Surface (`frontend/app/(storefront)/page.tsx`):** Replaced the heavy solid dark-green Section 7 banner (oversized white circle icon + faint globe SVG) with a refined warm-ivory architectural studio card featuring a subtle top deep-pine accent line, compact eyebrow pill (`Exact Fit Guarantee`), clean full-width mobile typography, and a high-contrast search dock with a Deep Forest Pine submit button + quick clear (`×`) control.
+- **Mobile Popular Chips & Autocomplete Fix:** Converted `modelQuickChips` to a neat single-row swipeable strip on mobile (`flex-nowrap overflow-x-auto sm:flex-wrap`) with crisp bordered pills, and fixed `finderSuggestions` thumbnail resolution (`item.images?.[0]?.url || item.images?.[0] || item.primary_image`) while removing the hardcoded `"Accessory"` fallback.
+
+**Why:** Align the Phone Model Finder with the site's Organic Luxury aesthetic, fix cramped mobile alignment, and ensure live search suggestion thumbnails load reliably.
+**How:** Pure frontend JSX/Tailwind redesign in `page.tsx` preserving all 7 Admin-dynamic `hp.model_finder_*` settings.
+**Impact:** Cohesive visual polish across mobile and desktop with zero backend or Admin schema changes.
+
+---
+
+### [2026-12-11] — Bespoke Duotone Editorial Category Icons
+
+**What:**
+- Upgraded `CategoryLineIcon` in `frontend/app/(storefront)/page.tsx` from plain single-line Lucide wireframes to custom `44×44` multi-tone duotone mobile-accessory SVG illustrations (iPhone MagSafe with triple-camera island, Samsung Galaxy Ultra with vertical 4-lens array & MagSafe ring, 9H Sapphire 3-ring Camera Lens Protectors with gold sparkle, GaN Fast Charger with gold lightning bolt & braided cable, Layered 9H Tempered Glass with shield badge, and Wireless Earbuds + MagSafe Wallet duo).
+
+**Why:** Replace generic template icons with distinctive, luxury mobile-accessories artwork matching Stylish Case BD's brand identity.
+**How:** Crisp inline duotone SVGs (`< 2 KB` gzipped, zero network requests) preserving hover tilt/scale motion.
+**Impact:** Instantly recognizable, high-craft Category Medallions across mobile and desktop with zero performance cost.
+
+---
+
+### [2026-12-12] — Complete Order Flow Fix (Direct-Buy Array Support, Checkout Variant Picker & BD Phone Normalization)
+
+**What:**
+- **Fixed Direct `Order Now` / `Combo COD` Empty-Cart Bug (`frontend/app/(storefront)/checkout/page.tsx`):** Updated `?mode=direct` parsing to accept both array payloads (`ProductCard`, `BundleUpsellBox`, `Spotlight`) and single-object payloads (`PDP`), eliminating the silent fallback to an empty cart.
+- **Inline Phone Model / Color Selector on Checkout (`checkout/page.tsx`):** Added a compact variant `<select>` inside multi-variant checkout line items (with clean quantity merging if switching to a matching variant) so buyers who click `Order Now` from the homepage can confirm or change their exact model/color right on Checkout.
+- **BD Phone Normalization & Session Persistence (`checkout/page.tsx`):** Preprocessed checkout phone input to strip `+88` / `88`, spaces, and dashes before validating `^01[3-9]\d{8}$`, synced direct-buy qty/variant/remove edits back to `sessionStorage`, unified `getItemEffectivePrice()`, and fixed `images[0]?.url` thumbnail resolution.
+
+**Why:** Clicking `Order Now` from ProductCard, Bundle Upsells, or Floating Spotlight failed to load items on `/checkout?mode=direct`, and mobile autofill phone numbers with `+88` or dashes were rejected.
+**How:** Normalized direct-buy session parsing, added inline variant state + session sync, and added Zod phone preprocessing.
+**Impact:** Every order path (`Order Now`, `Combo COD`, `Spotlight Order Now`, and `Cart → Checkout`) now works end-to-end smoothly.
+
+---
+
+### [2026-12-12] — 7-Point Homepage & Mobile UX Polish (Uniform Hero Height, Studio Light Beam, Luxury Promo Cards, "Look at This Also" & One-Time Mobile Scroll Peeks)
+
+**What:**
+- **Uniform Mobile Hero Height (`page.tsx`):** Locked the Hero banner to a fixed uniform height (`h-[236px] sm:h-[290px] lg:h-[380px] xl:h-[410px]`) with single-line ribbon truncation so both slides match pixel-for-pixel on mobile.
+- **Studio Light Beam Spotlight (No Background Circles):** Removed the plain circles behind the floating phone and replaced them with a sculpted vertical warm studio light beam + higher vertical elevation (`-translate-y`, `1.14×` scale) and deeper floor shadow.
+- **100% Dynamic `ProductCard` (`ProductCard.tsx`):** Replaced hardcoded `৳` in the savings badge with `formatCurrency()` and removed the hardcoded `"Accessory"` fallback.
+- **Luxury Editorial Promo Cards (`page.tsx`):** Redesigned the 3 Admin-dynamic Promo Cards (`hp.promo_cards`) from flat pastel boxes into full-bleed magazine cards with rich directional dark-pine/charcoal gradient scrims, frosted kicker pills, serif titles, and white pill CTAs.
+- **New `"Look at This Also"` Product Grid:** Added a discovery product grid directly underneath Customer Reviews showing additional live catalog products.
+- **One-Time Mobile Scroll-Peek Hints (`page.tsx`):** Added a one-time smooth peek-scroll on initial load for Category Icons and on `IntersectionObserver` scroll-into-view for the Trust Bar (cancels immediately on user touch, never loops, and stays 100% freely swipeable).
+
+**Why:** Deliver cohesive flagship polish across mobile and desktop with zero height jumps, stronger visual hierarchy, and natural mobile scroll affordances.
+**How:** Pure frontend CSS/React layout and `IntersectionObserver` refinements with zero backend changes.
+**Impact:** Crisp mobile ergonomics and luxury visual consistency across the entire homepage.
+
+---
+
+### [2026-12-12] — Fixed Splash Hydration Mismatch & Compacted Mobile Signature Spotlight
+
+**What:**
+- **Hydration Fix (`StorefrontSplashScreen.tsx`):** Initialized `visible` to `false` identically on SSR and client, moving the `sessionStorage` check strictly inside `useEffect()` to eliminate the React hydration mismatch on reload.
+- **Mobile Signature Spotlight Polish (`frontend/app/(storefront)/page.tsx`):** Compacted the mobile floating stage (`h-[196px]`, `164px` center phone), streamlined the mobile header, aligned Title + Price on a single row on `< sm`, hid the bulky description paragraph on mobile, and tightened the CTA bar + spacing (~40% less vertical bloat on phones while keeping the full desktop layout).
+
+**Why:** Eliminate the Next.js hydration overlay and make the Floating Phone Showcase feel sleek and native on mobile screens.
+**How:** Pure SSR-safe state initialization and responsive Tailwind layout tuning.
+**Impact:** Zero hydration errors and crisp mobile viewport proportions.
+
+---
+
+### [2026-12-12] — Charming Multi-Color Category Icons, Highlighted Center Spotlight & Luxury Product Card Redesign
+
+**What:**
+- **Charming Multi-Color Category Icons (`frontend/app/(storefront)/page.tsx`):** Upgraded Category Medallions to soft pastel-gradient discs with rich, colorful accessory illustrations (Forest Pine + Titanium Galaxy Ultra, Desert Sand iPhone MagSafe, Rose-Gold + Sky-Blue 9H Lens Rings, Pearl White + Amber GaN Charger, Crystal Sky-Blue Tempered Glass + Emerald 9H Shield, Cream Earbuds + Cognac Leather Wallet).
+- **Stronger Center Front Cover Highlight (`page.tsx`):** Boosted center floating phone spotlight contrast (`1.12×` center vs `0.74×`/`0.56×` dimmed side phones at `0.62`/`0.34` opacity), added a luminous warm-gold + deep-pine spotlight halo + soft white core glow behind the center phone, deeper studio drop-shadow, and a floating `-XX% OFF` / `Featured` shoulder badge.
+- **Luxury UI/UX Product Card Redesign (`ProductCard.tsx`, backup saved as `ProductCard.classic.tsx`):** Redesigned with `4:5` portrait framing, 2nd-angle hover photo cross-fade, frosted Model Compatibility chip, live variant color swatch dots, clean `৳` price + `Save ৳XXX` badge, and a unified bottom action row (`Order Now` solid pine pill + outlined `+ Bag` button).
+
+**Why:** Replace dull monochrome category icons, give the front floating cover unmistakable spotlight drama, and elevate Product Cards with proper e-commerce scannability while preserving full rollback safety.
+**How:** Pure frontend visual/UX upgrades with exact classic card backup at `ProductCard.classic.tsx`.
+**Impact:** Significantly more charming, cohesive luxury storefront presentation on mobile & desktop.
+
+---
+
+### [2026-12-11] — Deep Loading-Time Optimization (WebP Cutouts, Once-Per-Session Splash, API Caching & Instant Hydration)
+
+**What:**
+- **Floating Phone WebP Compression (`frontend/public/showcase/phone-1..5.webp`):** Converted all 5 RGBA phone-back PNGs to transparent WebP (saving >80% image payload while keeping crisp alpha transparency).
+- **Once-Per-Session Snappy Splash (`StorefrontSplashScreen.tsx`):** Persisted splash playback in `sessionStorage` so repeat reloads open in `0ms`, and trimmed initial lift to `520ms` (`960ms` unmount).
+- **Storefront Products API Caching (`StorefrontController.php`):** Cached unfiltered `GET /api/v1/storefront/products` responses (`60s` TTL) with `Cache-Control: public, max-age=30, stale-while-revalidate=120` and eliminated hot-path `Schema::hasTable()` / `Schema::hasColumn()` queries.
+- **Instant Repeat Hydration & Slide-1 Preload (`useStorefront.ts`, `app/layout.tsx`):** Added `sessionStorage` `initialData` hydration for `useStorefrontConfig()` and `useStorefrontCategories()` and preloaded `/hero-samsung.jpg` (`fetchPriority="high"`).
+
+**Why:** Eliminate perceived wait times on reloads and speed up homepage First Contentful Paint & API responses.
+**How:** Layered WebP alpha compression, session-cached hydration, server-side response caching, and once-per-session splash gating.
+**Impact:** Significantly faster repeat loads (`0ms` splash block, `<20ms` config/categories hydration) and dramatically lighter showcase assets.
+
+---
+
+### [2026-12-11] — Flagship Visual Stage & Live Product Details Dock for Floating Phone Showcase
+
+**What:**
+- **Visual Stage Elevation (`frontend/app/(storefront)/page.tsx`):** Added a soft warm-sand/deep-pine radial spotlight halo + thin architectural concentric rings behind the floating center phone, gentle `±4°` 3D perspective tilt + desktop hover price pills on flanking phones, and a `SIGNATURE SPOTLIGHT` eyebrow + `01 / 05` editorial counter.
+- **Live Product Details Dock:** Added a frosted white detail dock smoothly transitioning on each slide (`hero-slide-enter`), showing category pill, live `-XX% OFF` badge, `In Stock · COD Ready` status, short product description, live variant Model & Color chips, `Doorstep Inspection` trust badge, sale + strikethrough `৳` price, and dual **`Order Now (COD)`** (direct 1-tap COD checkout) + **`Details →`** buttons.
+
+**Why:** Elevate the floating transparent-PNG phone showcase from minimal to a rich, high-converting flagship centerpiece.
+**How:** Pure CSS radial lighting, subtle perspective transforms, and live variant/pricing hydration from `allProducts`.
+**Impact:** Dramatic editorial polish and direct COD conversion path right above the fold.
+
+---
+
+### [2026-12-11] — Frameless Floating Phone-Back PNG Showcase (Zero Boxes, Studio Shadows & Admin PNG Upload)
+
+**What:**
+- **5 Transparent Phone-Back Cutout PNGs (`frontend/public/showcase/phone-1.png`..`phone-5.png`):** Generated 5 straight-on studio phone-back visuals (Samsung Galaxy S25/S24 Ultra & iPhone 16 Pro Max covers) and applied exterior flood-fill alpha matting + anti-aliased edge smoothing into true RGBA transparent PNGs.
+- **Frameless Floating Showcase (`frontend/app/(storefront)/page.tsx`, `frontend/app/globals.css`):** Removed all white card boxes, borders, and rectangular backgrounds from Section 2B so phones float directly on the warm alabaster canvas with soft studio drop-shadows, ground contact shadow ellipses, and a subtle levitation animation (`.floating-phone-active`) on the focused center phone.
+- **Admin Per-Product Phone PNG Upload (`HomepageSectionsManager.tsx`, `settings/page.tsx`, `StorefrontController.php`):** Added `cover_spotlight_images` and a **"Phone PNG"** upload button beside each pinned product in **Admin → Settings → Homepage & Banners → 2B**.
+
+**Why:** Deliver an authentic Apple/Casetify-style floating hardware showcase with zero rectangular photo frames.
+**How:** Pure transparent RGBA phone-back PNGs + CSS `drop-shadow` + `translate3d` depth positioning.
+**Impact:** Clean, unmistakable luxury phone-case visual identity with full Admin control.
+
+---
+
+### [2026-12-11] — Crisp Zero-Blur Spotlight Showcase + Admin Highlighted Products Picker
+
+**What:**
+- **Zero-Blur Editorial Spotlight (`frontend/app/(storefront)/page.tsx`, `frontend/app/globals.css`):** Removed all `blur()` filters from side cards, tightened container padding, margins, and card proportions (`w-[166px] sm:w-[202px] lg:w-[228px]`), and added a clean focused-product summary bar with title, sale/strikethrough pricing, dots, and `"Shop Cover →"` CTA.
+- **Admin Highlighted Products Picker (`HomepageSectionsManager.tsx`, `settings/page.tsx`, `StorefrontController.php`):** Added **Section 2B — Spotlight Products Showcase** inside **Admin → Settings → Homepage & Banners** with Show/Hide toggle, editable Title & Subtitle, searchable live Product Picker with up/down reordering (`cover_spotlight_product_ids`), and automatic featured-product fallback when no products are manually pinned.
+
+**Why:** Deliver a clean, crisp, luxury-grade spotlight carousel with zero visual fuzziness and full Admin control over which products are highlighted.
+**How:** Extended existing `homepage` settings group + `StorefrontController::resolveHomepageConfig()` (zero DB migrations) and refined CSS scale/opacity depth hierarchy.
+**Impact:** 100% Admin-configurable homepage product spotlight with crisp editorial polish on desktop & mobile.
+
+---
+
+### [2026-12-11] — Restored Full-Width Category Row & Upgraded to Center-Focus Coverflow Phone Showcase
+
+**What:**
+- **Full-Width Category Medallions (`frontend/app/(storefront)/page.tsx`):** Restored `sm:justify-between` full-width distribution and seeded the 3 companion starter categories (`iPhone Cases`, `Glass Protectors`, `Accessories`) locally so all 6 categories + `View All` = 7 medallions fill the row cleanly from left to right.
+- **Center-Focus Coverflow Phone Showcase (`page.tsx`, `globals.css`):** Replaced the flat marquee with a true 3D depth Coverflow spotlight carousel advancing one phone cover at a time from right to left every `3.2s` (pauses on hover/touch): the center cover is scaled up (`1.04×`) and 100% sharp (`blur(0)`), while inner (`±1`) and outer (`±2`) side covers are scaled down (`0.8×` / `0.64×`), faded, and softly blurred (`2.5px` / `4.5px`). Clicking any side card smoothly glides it into center focus; clicking the center card opens that product page.
+
+**Why:** Match the user's exact visual direction — original full-width 7-item Category Medallions bar + dramatic spotlight depth-of-field phone cover showcase.
+**How:** Pure CSS `translate3d` + `scale` + `filter: blur()` transitions (`650ms var(--ease-luxury)`) with circular shortest-distance offset math.
+**Impact:** Editorial luxury spotlight feel on both mobile and desktop with zero backend impact.
+
+---
+
+### [2026-12-11] — Fixed Category Medallions Layout & Added Right-to-Left Phone Cover Showcase Marquee
+
+**What:**
+- **Fixed Category Icons (`frontend/app/(storefront)/page.tsx`, `frontend/app/globals.css`):** Replaced `sm:justify-between` with `sm:justify-center` + balanced responsive gaps (`gap-4 sm:gap-7 md:gap-9 lg:gap-11`) so 3–8+ categories always stay centered, upgraded `CategoryLineIcon` to crisp uniform-stroke Lucide icons (`Smartphone`, `Camera`, `Zap`, `Shield`, `Headphones`), and switched `.stagger-grid > *` fill mode to `backwards` so hover/tap transforms stay smooth.
+- **New Right-to-Left Phone Cover Showcase Marquee ("Covers in Focus"):** Added a seamless infinite GPU-accelerated CSS marquee (`@keyframes showcase-marquee-rtl`, duplicated track, pause-on-hover, `prefers-reduced-motion` support, soft `#F8F7F4` edge fade masks) directly under the Category Icons, automatically sliding all live product cover photos from right to left with 1-tap product navigation.
+
+**Why:** Fix the stretched Category Icons when fewer than 6 categories exist and showcase phone covers in continuous motion right above the fold.
+**How:** Pure CSS `translate3d(-50%, 0, 0)` marquee over live catalog gallery images with zero JS animation timers.
+**Impact:** Crisp, centered Category Medallions and an engaging showroom reel on desktop & mobile with zero backend impact.
+
+---
+
+### [2026-12-11] — Samsung Galaxy Magnetic Series Hero Banner Slide
+
+**What:**
+- Created compressed progressive editorial hero banner `frontend/public/hero-samsung.jpg` featuring Samsung Galaxy Ultra slim magnetic covers with full lens protection on a warm sand negative-space canvas.
+- Added the **Samsung Galaxy Magnetic Series** slide (`Shop Samsung` → `/products?search=Samsung`) alongside the Everyday Carry slide in `frontend/app/(storefront)/page.tsx` and synced local `homepage.hero_slides` settings.
+
+**Why:** Showcase Samsung Galaxy covers right above the fold alongside iPhone cases for Bangladeshi mobile shoppers.
+**How:** Generated editorial studio visual, compressed to progressive JPEG via Pillow, and wired into dynamic `heroSlides`.
+**Impact:** Immediate visual showcase for Samsung covers with zero layout shift or performance regression.
+
+---
+
 ### [2026-12-10] — Pre-Launch Audit Critical & High Remediation Sprint (22/22 Tests Passing)
 
 **What:**

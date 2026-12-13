@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { storefrontApi } from "@/lib/api/storefront";
 
@@ -7,18 +8,64 @@ const STOREFRONT_CONFIG_KEY = "storefront_config";
 const STOREFRONT_CATEGORIES_KEY = "storefront-categories";
 const STOREFRONT_PRODUCTS_KEY = "storefront-products";
 
+function readSessionCache<T>(key: string): T | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return undefined;
+    return JSON.parse(raw) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeSessionCache(key: string, value: unknown): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
 export function useStorefrontConfig() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (queryClient.getQueryData([STOREFRONT_CONFIG_KEY])) return;
+    const cached = readSessionCache<any>("sc_cache_config");
+    if (cached) {
+      queryClient.setQueryData([STOREFRONT_CONFIG_KEY], cached, { updatedAt: 0 });
+    }
+  }, [queryClient]);
+
   return useQuery({
     queryKey: [STOREFRONT_CONFIG_KEY],
-    queryFn: () => storefrontApi.getConfig(),
+    queryFn: async () => {
+      const data = await storefrontApi.getConfig();
+      writeSessionCache("sc_cache_config", data);
+      return data;
+    },
     staleTime: 5 * 60 * 1000, // 5 min cache (Admin saves invalidate immediately)
   });
 }
 
 export function useStorefrontCategories() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (queryClient.getQueryData([STOREFRONT_CATEGORIES_KEY])) return;
+    const cached = readSessionCache<any>("sc_cache_categories");
+    if (cached) {
+      queryClient.setQueryData([STOREFRONT_CATEGORIES_KEY], cached, { updatedAt: 0 });
+    }
+  }, [queryClient]);
+
   return useQuery({
     queryKey: [STOREFRONT_CATEGORIES_KEY],
-    queryFn: () => storefrontApi.getCategories(),
+    queryFn: async () => {
+      const data = await storefrontApi.getCategories();
+      writeSessionCache("sc_cache_categories", data);
+      return data;
+    },
     staleTime: 5 * 60 * 1000,
   });
 }

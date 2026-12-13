@@ -694,11 +694,22 @@ class OrderService
     }
 
     /**
-     * Recalculate and sync customer total orders & lifetime spend KPIs.
+     * Recalculate and sync customer total orders & lifetime spend KPIs
+     * (safely skipped when aggregate columns are computed dynamically via queries).
      */
     public function syncCustomerMetrics(?int $customerId): void
     {
         if (!$customerId) return;
+
+        static $hasMetricColumns = null;
+        if ($hasMetricColumns === null) {
+            $hasMetricColumns = \Illuminate\Support\Facades\Schema::hasColumn('customers', 'total_orders')
+                && \Illuminate\Support\Facades\Schema::hasColumn('customers', 'total_spent');
+        }
+        if (!$hasMetricColumns) {
+            return;
+        }
+
         $customer = \App\Models\Customer::find($customerId);
         if (!$customer) return;
 

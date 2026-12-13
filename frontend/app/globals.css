@@ -965,7 +965,7 @@
 }
 
 .stagger-grid > * {
-  animation: stagger-item-in 440ms var(--ease-luxury) both;
+  animation: stagger-item-in 440ms var(--ease-luxury) backwards;
 }
 .stagger-grid > *:nth-child(1) { animation-delay: 0ms; }
 .stagger-grid > *:nth-child(2) { animation-delay: 50ms; }
@@ -1032,6 +1032,36 @@
 
 .group:hover .category-viewall-icon {
   transform: rotate(90deg) scale(1.08);
+}
+
+/* ── Frameless Floating Phone-Back PNG Spotlight Carousel ── */
+.coverflow-card {
+  transition: transform 620ms var(--ease-luxury),
+              opacity 620ms var(--ease-luxury);
+  will-change: transform, opacity;
+}
+
+@keyframes phone-float {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+.floating-phone-active {
+  animation: phone-float 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverflow-card {
+    transition: none !important;
+  }
+  .floating-phone-active {
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

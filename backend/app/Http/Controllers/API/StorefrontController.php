@@ -113,93 +113,102 @@ class StorefrontController extends Controller
 
     public function products(Request $request): JsonResponse
     {
-        $query = Product::with(['category', 'images', 'variants.stocks'])
-            ->where('is_ecom_active', true)
-            ->active();
-
-        if (Schema::hasTable('reviews')) {
-            $query->withCount(['reviews as reviews_count' => fn($q) => $q->where('status', 'approved')])
-                  ->withAvg(['reviews as average_rating' => fn($q) => $q->where('status', 'approved')], 'rating');
-        }
-
-        $query
-            ->when($request->category_id, function ($q) use ($request) {
-                $catId = $request->category_id;
-                $q->where(function ($sub) use ($catId) {
-                    $sub->where('category_id', $catId)
-                        ->orWhereHas('category', function ($q2) use ($catId) {
-                            $q2->where('parent_id', $catId);
-                        });
-                });
-            })
-            ->when($request->category && !$request->category_id, function ($q) use ($request) {
-                $catSlug = strtolower(trim((string) $request->category));
-                if ($catSlug !== 'new-arrivals' && $catSlug !== 'deals') {
-                    $q->whereHas('category', function ($cq) use ($catSlug) {
-                        $cq->whereRaw('LOWER(name) = ?', [$catSlug])
-                            ->orWhereRaw('LOWER(REPLACE(REPLACE(name, " ", "-"), "&", "-")) LIKE ?', ["%{$catSlug}%"]);
-                    });
-                }
-            })
-            ->when($request->filled('search'), function ($q) use ($request) {
-                $term = trim((string) $request->search);
-                $like = "%{$term}%";
-                $q->where(function ($sub) use ($like) {
-                    $sub->where('name', 'like', $like)
-                        ->orWhere('description', 'like', $like)
-                        ->orWhere('brand', 'like', $like)
-                        ->orWhere('sku_prefix', 'like', $like)
-                        ->orWhereHas('category', function ($cq) use ($like) {
-                            $cq->where('name', 'like', $like);
-                        })
-                        ->orWhereHas('variants', function ($vq) use ($like) {
-                            $vq->where('size', 'like', $like)
-                                ->orWhere('color', 'like', $like)
-                                ->orWhere('sku', 'like', $like);
-                        });
-                });
-            });
-
-        $sort = strtolower(trim((string) $request->input('sort', '')));
-        if ($sort === 'price_asc') {
-            $query->orderByRaw('COALESCE(NULLIF(discount_price, 0), base_price) ASC');
-        } elseif ($sort === 'price_desc') {
-            $query->orderByRaw('COALESCE(NULLIF(discount_price, 0), base_price) DESC');
-        } elseif ($sort === 'deals') {
-            $query->orderByRaw('CASE WHEN discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN 0 ELSE 1 END ASC')
-                ->orderByRaw('CASE WHEN base_price > 0 AND discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN (base_price - discount_price) / base_price ELSE 0 END DESC')
-                ->orderByDesc('created_at');
-        } elseif ($sort === 'newest') {
-            $query->orderByDesc('created_at');
-        } else {
-            if (Schema::hasColumn('products', 'is_featured')) {
-                $query->orderByDesc('is_featured');
-            }
-            $query->orderByDesc('created_at');
-        }
-
         $perPage = min(100, max(1, (int) $request->input('per_page', 12)));
-        $products = $query->paginate($perPage);
+        $page = max(1, (int) $request->input('page', 1));
+        $sort = strtolower(trim((string) $request->input('sort', '')));
+        $isDefaultUnfiltered = !$request->filled('category_id')
+            && !$request->filled('category')
+            && !$request->filled('search')
+            && $sort === '';
 
-        // Hide sensitive cost_price from public storefront listing
-        $sanitizedItems = array_map(function($product) {
-            $product->makeHidden(['cost_price']);
-            if ($product->relationLoaded('variants')) {
-                foreach ($product->variants as $v) {
-                    $v->makeHidden(['cost_price']);
-                }
+        $buildPayload = function () use ($request, $perPage, $sort) {
+            $query = Product::with(['category', 'images', 'variants.stocks'])
+                ->where('is_ecom_active', true)
+                ->active()
+                ->withCount(['reviews as reviews_count' => fn($q) => $q->where('status', 'approved')])
+                ->withAvg(['reviews as average_rating' => fn($q) => $q->where('status', 'approved')], 'rating');
+
+            $query
+                ->when($request->category_id, function ($q) use ($request) {
+                    $catId = $request->category_id;
+                    $q->where(function ($sub) use ($catId) {
+                        $sub->where('category_id', $catId)
+                            ->orWhereHas('category', function ($q2) use ($catId) {
+                                $q2->where('parent_id', $catId);
+                            });
+                    });
+                })
+                ->when($request->category && !$request->category_id, function ($q) use ($request) {
+                    $catSlug = strtolower(trim((string) $request->category));
+                    if ($catSlug !== 'new-arrivals' && $catSlug !== 'deals') {
+                        $q->whereHas('category', function ($cq) use ($catSlug) {
+                            $cq->whereRaw('LOWER(name) = ?', [$catSlug])
+                                ->orWhereRaw('LOWER(REPLACE(REPLACE(name, " ", "-"), "&", "-")) LIKE ?', ["%{$catSlug}%"]);
+                        });
+                    }
+                })
+                ->when($request->filled('search'), function ($q) use ($request) {
+                    $term = trim((string) $request->search);
+                    $like = "%{$term}%";
+                    $q->where(function ($sub) use ($like) {
+                        $sub->where('name', 'like', $like)
+                            ->orWhere('description', 'like', $like)
+                            ->orWhere('brand', 'like', $like)
+                            ->orWhere('sku_prefix', 'like', $like)
+                            ->orWhereHas('category', function ($cq) use ($like) {
+                                $cq->where('name', 'like', $like);
+                            })
+                            ->orWhereHas('variants', function ($vq) use ($like) {
+                                $vq->where('size', 'like', $like)
+                                    ->orWhere('color', 'like', $like)
+                                    ->orWhere('sku', 'like', $like);
+                            });
+                    });
+                });
+
+            if ($sort === 'price_asc') {
+                $query->orderByRaw('COALESCE(NULLIF(discount_price, 0), base_price) ASC');
+            } elseif ($sort === 'price_desc') {
+                $query->orderByRaw('COALESCE(NULLIF(discount_price, 0), base_price) DESC');
+            } elseif ($sort === 'deals') {
+                $query->orderByRaw('CASE WHEN discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN 0 ELSE 1 END ASC')
+                    ->orderByRaw('CASE WHEN base_price > 0 AND discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN (base_price - discount_price) / base_price ELSE 0 END DESC')
+                    ->orderByDesc('created_at');
+            } elseif ($sort === 'newest') {
+                $query->orderByDesc('created_at');
+            } else {
+                $query->orderByDesc('is_featured')->orderByDesc('created_at');
             }
-            return $product;
-        }, $products->items());
 
-        return response()->json([
-            'success' => true,
-            'data'    => $sanitizedItems,
-            'meta'    => [
-                'current_page' => $products->currentPage(),
-                'last_page'    => $products->lastPage(),
-            ]
-        ]);
+            $products = $query->paginate($perPage);
+
+            $sanitizedItems = array_map(function($product) {
+                $product->makeHidden(['cost_price']);
+                if ($product->relationLoaded('variants')) {
+                    foreach ($product->variants as $v) {
+                        $v->makeHidden(['cost_price']);
+                    }
+                }
+                return $product;
+            }, $products->items());
+
+            return [
+                'success' => true,
+                'data'    => $sanitizedItems,
+                'meta'    => [
+                    'current_page' => $products->currentPage(),
+                    'last_page'    => $products->lastPage(),
+                ],
+            ];
+        };
+
+        $payload = $isDefaultUnfiltered
+            ? \Illuminate\Support\Facades\Cache::remember("storefront_products_def_p{$page}_pp{$perPage}", 60, $buildPayload)
+            : $buildPayload();
+
+        return response()
+            ->json($payload)
+            ->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
     }
 
     public function productDetails($slug): JsonResponse
@@ -542,8 +551,13 @@ class StorefrontController extends Controller
             'model_finder_placeholder' => trim((string) ($hp['model_finder_placeholder'] ?? '')) ?: 'Type phone model (e.g. iPhone 16 Pro, S24 Ultra)...',
             'model_finder_button_text' => trim((string) ($hp['model_finder_button_text'] ?? '')) ?: 'Search',
             'model_finder_chips'       => $decodeJson($hp['model_finder_chips'] ?? null, []),
-            'show_trust_bar'           => $toBool($hp['show_trust_bar'] ?? null, true),
-            'trust_bar_items'          => $trustBar,
+            'show_trust_bar'              => $toBool($hp['show_trust_bar'] ?? null, true),
+            'trust_bar_items'             => $trustBar,
+            'show_cover_spotlight'        => $toBool($hp['show_cover_spotlight'] ?? null, true),
+            'cover_spotlight_title'       => trim((string) ($hp['cover_spotlight_title'] ?? '')) ?: 'Covers in Focus',
+            'cover_spotlight_subtitle'    => trim((string) ($hp['cover_spotlight_subtitle'] ?? '')) ?: 'Handpicked magnetic cases & everyday essentials',
+            'cover_spotlight_product_ids' => array_values(array_filter(array_map('intval', $decodeJson($hp['cover_spotlight_product_ids'] ?? null, [])), fn($id) => $id > 0)),
+            'cover_spotlight_images'      => is_array($decodedImgs = is_string($hp['cover_spotlight_images'] ?? null) ? json_decode($hp['cover_spotlight_images'], true) : ($hp['cover_spotlight_images'] ?? [])) ? $decodedImgs : [],
         ];
     }
 

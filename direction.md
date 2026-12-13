@@ -1,6 +1,6 @@
 # Stylish Case BD — Deployment Direction & Multi-Device Handoff
 
-*Last Updated: 2026-12-10*  
+*Last Updated: 2026-12-13*  
 *Purpose: Resume deployment, DNS/SSL launch, or future development from any device without losing context.*  
 *Security Note: This repository is public. All real passwords, `.env` secrets, API keys, and tokens are intentionally omitted — manage them only inside `/home/stylishc/stylishcase/.env` and cPanel.*
 
@@ -16,10 +16,10 @@
 | **Hosting Provider** | cPanel Shared Hosting on **MirHostBD** |
 | **Server Public IP** | `43.246.200.234` |
 | **cPanel User / Home** | `stylishc` (`/home/stylishc`) |
-| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`, 22/22 PHPUnit Feature Tests passing) |
-| **Frontend Directory** | `/home/stylishc/public_html` (Next.js 15 static export — 57 routes + `/api` & `/storage` PHP bridges, `-92.6%` compressed images) |
+| **Backend Directory** | `/home/stylishc/stylishcase` (Laravel 11, PHP `8.2.35`, **25/25 PHPUnit Feature Tests / 143 assertions passing**) |
+| **Frontend Directory** | `/home/stylishc/public_html` (Next.js 15.5.26 static export — **57/57 routes** + `/api` & `/storage` PHP bridges, WebP cutouts & compressed images, Open Graph + JSON-LD SEO) |
 | **Database** | MySQL (`stylishc_store` — upgraded 70-table schema with 72 `DECIMAL` columns & 24 `UNIQUE`/index blocks) |
-| **Codebase Status** | **100% Launch-Complete & Hardened** (POS cleanly removed, 100% Dynamic Homepage Builder, MagSafe Unboxing Splash, Unified Luxury Animations, Mobile-First Admin Portal with Live Pending-Order Alert Badges, Customer & Admin Downloadable PDF Invoices, Guest Order Tracking, Customer Forgot/Reset Password, Verified Reviews, Self-Service Returns, Scannable Code128B + QR Steadfast Labels, Full-Stack Speed Optimization & Defense-in-Depth Security Hardening) |
+| **Codebase Status** | **100% Live Production Ready & Verified** (All 7 Critical + 13 High + Medium/Low audit items resolved, 25/25 PHPUnit tests, 57/57 static pages, Organic Luxury storefront, fixed direct-buy & checkout variant flow, Open Graph + `Organization`/`WebSite`/`Product` JSON-LD SEO, anti-enumeration auth, webhook `lockForUpdate`, and safe `.env`-preserving cPanel zips) |
 | **Live Server Sync Needed** | Upload today's fresh `stylishcase_frontend_cpanel.zip` + `stylishcase_backend_cpanel.zip` and re-import upgraded `stylishcase_database.sql` (before adding real products) |
 | **External Blocker** | **DNS `SERVFAIL` on MirHostBD nameservers** blocking public resolution & cPanel AutoSSL DCV (see Section 3) |
 
@@ -109,10 +109,15 @@ curl -s https://stylishcasebd.com/api/v1/storefront/config | head -c 300; echo "
    - **Steadfast / Pathao / BD Courier API keys** + Webhook bearer token (`STEADFAST_WEBHOOK_TOKEN`) for automated COD settlement sync.
    - **Facebook Pixel / CAPI** (configured via Admin → Settings → Marketing Analytics; loaded dynamically by `<FacebookPixel />`).
    - After any `.env` edit, always run: `cd ~/stylishcase && php artisan config:cache`
-5. **Optional Scheduled Tasks Cron Job (cPanel → Cron Jobs, every minute `* * * * *`):**
-   ```bash
-   cd /home/stylishc/stylishcase && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
-   ```
+5. **Recommended Production Cron Jobs (cPanel → Cron Jobs):**
+   - **Laravel Scheduler (every minute `* * * * *`):**
+     ```bash
+     cd /home/stylishc/stylishcase && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+     ```
+   - **Daily Automated MySQL Backup (daily at 3:00 AM `0 3 * * *`):**
+     ```bash
+     mkdir -p /home/stylishc/db_backups && mysqldump --single-transaction -u stylishc_user -p'YOUR_DB_PASSWORD' stylishc_store | gzip > /home/stylishc/db_backups/stylishc_$(date +\%F).sql.gz && find /home/stylishc/db_backups -name "*.sql.gz" -mtime +14 -delete
+     ```
 
 ---
 

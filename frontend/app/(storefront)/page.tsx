@@ -30,6 +30,8 @@ import {
   ChevronRight,
   MapPin,
   Award,
+  Zap,
+  X,
 } from "lucide-react";
 
 const DEFAULT_HOME_CATEGORIES = [
@@ -42,12 +44,12 @@ const DEFAULT_HOME_CATEGORIES = [
 ];
 
 const PASTEL_CIRCLE_CLASSES = [
-  "bg-[#E6F1ED] text-[#0E3A2F]",
-  "bg-[#F8EAE8] text-[#7D2E28]",
-  "bg-[#F6EFE2] text-[#6E4D1F]",
-  "bg-[#F6E6EB] text-[#7A2B46]",
-  "bg-[#E6EEF6] text-[#1E456B]",
-  "bg-[#F7ECE2] text-[#7A441D]",
+  "bg-gradient-to-br from-[#E2F2EC] via-[#F2F9F6] to-[#CBE5DC] text-[#0E3A2F]",
+  "bg-gradient-to-br from-[#FCEAE6] via-[#FFF6F4] to-[#F5D4CC] text-[#7D2E28]",
+  "bg-gradient-to-br from-[#FBF0DA] via-[#FFF9EE] to-[#F2DFB8] text-[#6E4D1F]",
+  "bg-gradient-to-br from-[#E4F0FA] via-[#F3F9FF] to-[#CBE0F4] text-[#1E456B]",
+  "bg-gradient-to-br from-[#F4E7F8] via-[#FBF5FD] to-[#E5CEF0] text-[#5B2E73]",
+  "bg-gradient-to-br from-[#F9EDE0] via-[#FFF7EF] to-[#F0D7BC] text-[#7A441D]",
 ];
 
 const PROMO_THEME_STYLES: Record<
@@ -160,68 +162,126 @@ function TrustIcon({ icon }: { icon: string }) {
 
 function CategoryLineIcon({ name }: { name: string }) {
   const n = (name || "").toLowerCase();
+  const cls = "w-10 h-10 sm:w-11 sm:h-11 drop-shadow-[0_2px_4px_rgba(14,58,47,0.12)]";
 
+  // 1. Camera Lens Protectors — Rose-Gold & Gunmetal 9H Sapphire 3-Ring Cluster with Optical Glare
   if (n.includes("lens") || n.includes("camera")) {
     return (
-      <svg className="w-7 h-7" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="9" y="9" width="30" height="30" rx="8" />
-        <circle cx="18.5" cy="18.5" r="4.5" />
-        <circle cx="18.5" cy="29.5" r="4.5" />
-        <circle cx="29.5" cy="24" r="4.5" />
+      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6.5" y="6.5" width="31" height="31" rx="9" fill="#2A3138" stroke="#181D22" strokeWidth="1.4" />
+        <rect x="8.5" y="8.5" width="27" height="27" rx="7.2" fill="#3B454F" />
+        {/* Top-left sapphire lens */}
+        <circle cx="16.5" cy="16.5" r="5.1" fill="#D9A384" stroke="#B67B5B" strokeWidth="1" />
+        <circle cx="16.5" cy="16.5" r="3.4" fill="#1C2B3A" />
+        <circle cx="15.4" cy="15.3" r="1.2" fill="#7DD3FC" fillOpacity="0.9" />
+        {/* Bottom-left sapphire lens */}
+        <circle cx="16.5" cy="27.5" r="5.1" fill="#D9A384" stroke="#B67B5B" strokeWidth="1" />
+        <circle cx="16.5" cy="27.5" r="3.4" fill="#1C2B3A" />
+        <circle cx="15.4" cy="26.3" r="1.2" fill="#7DD3FC" fillOpacity="0.9" />
+        {/* Right-center sapphire lens */}
+        <circle cx="27.8" cy="22" r="5.1" fill="#D9A384" stroke="#B67B5B" strokeWidth="1" />
+        <circle cx="27.8" cy="22" r="3.4" fill="#1C2B3A" />
+        <circle cx="26.7" cy="20.8" r="1.2" fill="#7DD3FC" fillOpacity="0.9" />
+        {/* Golden Sparkle */}
+        <path d="M32.5 9.5l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1 1-2.4z" fill="#FBBF24" />
       </svg>
     );
   }
 
-  if (n.includes("samsung") || n.includes("android") || n.includes("galaxy") || n.includes("oneplus") || n.includes("pixel")) {
+  // 2. Samsung Galaxy Cases — Deep Forest Pine & Titanium Galaxy Ultra with Vertical 4-Lens + MagSafe
+  if (n.includes("samsung") || n.includes("galaxy") || n.includes("android") || n.includes("oneplus") || n.includes("pixel")) {
     return (
-      <svg className="w-7 h-7" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="14" y="6" width="20" height="36" rx="4.5" />
-        <rect x="17.5" y="10" width="4.5" height="10" rx="2.2" />
-        <circle cx="25.5" cy="13" r="1.4" fill="currentColor" />
+      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="11.5" y="4.5" width="21" height="35" rx="5" fill="#0E3A2F" stroke="#08251E" strokeWidth="1.4" />
+        <rect x="13" y="6" width="18" height="32" rx="3.8" fill="#145041" />
+        {/* Metallic side buttons */}
+        <path d="M33.2 13.5v4.5M33.2 20v3" stroke="#94A3B8" strokeWidth="1.8" strokeLinecap="round" />
+        {/* Vertical 3 Galaxy Ultra Lenses */}
+        <circle cx="17" cy="10.2" r="2.1" fill="#1E293B" stroke="#CBD5E1" strokeWidth="1.1" />
+        <circle cx="16.5" cy="9.8" r="0.7" fill="#38BDF8" />
+        <circle cx="17" cy="15.4" r="2.1" fill="#1E293B" stroke="#CBD5E1" strokeWidth="1.1" />
+        <circle cx="16.5" cy="15" r="0.7" fill="#38BDF8" />
+        <circle cx="17" cy="20.6" r="2.1" fill="#1E293B" stroke="#CBD5E1" strokeWidth="1.1" />
+        <circle cx="16.5" cy="20.2" r="0.7" fill="#38BDF8" />
+        {/* Flash + Laser AF */}
+        <circle cx="21.8" cy="12.8" r="1.2" fill="#FDE68A" />
+        <circle cx="21.8" cy="17.8" r="1.2" fill="#94A3B8" />
+        {/* Champagne Gold MagSafe Ring */}
+        <circle cx="22" cy="28" r="5" stroke="#E8D5B5" strokeWidth="1.9" fill="#0E3A2F" fillOpacity="0.4" />
+        <path d="M22 34.4v2" stroke="#E8D5B5" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   }
 
+  // 3. Fast Chargers & Cables — Pearl White GaN Adapter + Glowing Amber Bolt + Pine Braided Cable
   if (n.includes("charger") || n.includes("cable") || n.includes("adapter") || n.includes("power") || n.includes("gan")) {
     return (
-      <svg className="w-7 h-7" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M22 7v6M28 7v6" />
-        <rect x="19" y="13" width="12" height="14" rx="2.5" />
-        <path d="M25 17l-2 3.5h2.5l-1.5 3.5" />
-        <path d="M25 27v6c0 4-3 6-6 6s-6-2-6-6V16" />
+      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Metallic Plug Prongs */}
+        <rect x="17" y="5" width="2.6" height="6.5" rx="1" fill="#94A3B8" stroke="#64748B" strokeWidth="0.9" />
+        <rect x="24.4" y="5" width="2.6" height="6.5" rx="1" fill="#94A3B8" stroke="#64748B" strokeWidth="0.9" />
+        {/* Pearl White GaN Brick */}
+        <rect x="12.5" y="11" width="19" height="17" rx="4.5" fill="#FFFFFF" stroke="#0E3A2F" strokeWidth="1.5" />
+        <rect x="14.5" y="13" width="15" height="13" rx="3" fill="#F4F3EF" />
+        {/* Glowing Amber Lightning Bolt */}
+        <path d="M23.5 14.5l-4.8 6h3.4l-1.5 5 5-6.2h-3.4l1.3-4.8z" fill="#F59E0B" stroke="#B45309" strokeWidth="0.8" strokeLinejoin="round" />
+        {/* Forest Pine Braided Cable */}
+        <path d="M22 28v4.5c0 3.2-2.5 5.4-5.7 5.4-3.2 0-5.5-2.1-5.5-5.3v-8" stroke="#0E3A2F" strokeWidth="2.2" strokeLinecap="round" />
+        <rect x="9" y="20.5" width="3.6" height="4.8" rx="1.2" fill="#E6F1ED" stroke="#0E3A2F" strokeWidth="1.4" />
       </svg>
     );
   }
 
+  // 4. Tempered Glass Screen Protectors — Sky-Blue Crystal Shield over Midnight Phone + Emerald 9H Check
   if (n.includes("glass") || n.includes("screen") || n.includes("protector") || n.includes("tempered")) {
     return (
-      <svg className="w-7 h-7" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="21" y="6" width="15" height="29" rx="3" />
-        <rect x="12" y="12" width="16" height="30" rx="3" fill="white" fillOpacity="0.5" />
-        <line x1="16" y1="22" x2="23" y2="15" />
-        <line x1="16" y1="30" x2="24" y2="22" />
+      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Midnight Phone Underlayer */}
+        <rect x="16.5" y="5.5" width="19" height="30.5" rx="4.2" fill="#1E293B" stroke="#0F172A" strokeWidth="1.3" />
+        <rect x="23" y="8.2" width="6" height="1.5" rx="0.75" fill="#475569" />
+        {/* Crystal Sky-Blue Tempered Glass Layer */}
+        <rect x="8.5" y="10" width="19.5" height="29" rx="4.2" fill="#E0F2FE" fillOpacity="0.92" stroke="#0284C7" strokeWidth="1.5" />
+        {/* Specular White Glass Glare */}
+        <path d="M12.5 21.5l8-8M13.5 27.8l10-10" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M12.5 21.5l8-8" stroke="#38BDF8" strokeOpacity="0.55" strokeWidth="1" strokeLinecap="round" />
+        {/* Emerald 9H Protection Shield */}
+        <path d="M30.5 23.5l5.2 2v4c0 3.3-2.2 5.9-5.2 7.1-3-1.2-5.2-3.8-5.2-7.1v-4l5.2-2z" fill="#10B981" stroke="#065F46" strokeWidth="1.3" strokeLinejoin="round" />
+        <path d="M28.3 29.8l1.6 1.6 3.1-3.2" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
 
+  // 5. Accessories — Cream Wireless Earbuds Case + Warm Cognac Leather MagSafe Wallet
   if (n.includes("accessor") || n.includes("audio") || n.includes("airpod") || n.includes("earbud") || n.includes("watch") || n.includes("gadget")) {
     return (
-      <svg className="w-7 h-7" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="10" y="9" width="10" height="13" rx="3" />
-        <circle cx="32" cy="15" r="5.5" />
-        <rect x="12" y="27" width="8" height="12" rx="2" />
-        <rect x="26" y="25" width="12" height="14" rx="3" />
+      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Cream Wireless Earbuds Case */}
+        <rect x="6" y="8" width="17" height="17.5" rx="6" fill="#FFFFFF" stroke="#475569" strokeWidth="1.4" />
+        <path d="M6.5 15.5h16" stroke="#CBD5E1" strokeWidth="1.4" />
+        <circle cx="14.5" cy="20" r="1.5" fill="#10B981" />
+        {/* Warm Cognac Leather MagSafe Wallet */}
+        <rect x="19" y="17.5" width="18.5" height="19.5" rx="4.2" fill="#B86B43" stroke="#7C3F21" strokeWidth="1.4" />
+        <path d="M19.4 23.5h17.7" stroke="#7C3F21" strokeWidth="1.4" />
+        <path d="M25.5 23.5a2.8 2.8 0 0 0 5.6 0" fill="#FDE68A" stroke="#7C3F21" strokeWidth="1.2" />
+        <circle cx="28.3" cy="31" r="2.2" stroke="#FDE68A" strokeOpacity="0.85" strokeWidth="1.3" />
       </svg>
     );
   }
 
+  // 6. Default / iPhone Cases — Warm Desert Sand MagSafe Case + Glossy Triple-Lens Island
   return (
-    <svg className="w-7 h-7" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="12" y="7" width="24" height="34" rx="5" />
-      <rect x="16" y="11" width="9" height="9" rx="2.2" />
-      <circle cx="19" cy="14" r="1.2" fill="currentColor" />
-      <circle cx="22.2" cy="17.2" r="1.2" fill="currentColor" />
-      <line x1="19" y1="35" x2="29" y2="35" />
+    <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="11" y="4.5" width="22" height="35" rx="5.8" fill="#D5B895" stroke="#8C6D46" strokeWidth="1.4" />
+      <rect x="12.6" y="6.1" width="18.8" height="31.8" rx="4.5" fill="#E3CCA9" />
+      {/* Square Triple-Camera Island */}
+      <rect x="14.2" y="7.8" width="10.2" height="10.2" rx="2.8" fill="#2A3138" stroke="#8C6D46" strokeWidth="1.1" />
+      <circle cx="17.4" cy="10.9" r="1.65" fill="#0F172A" stroke="#CBD5E1" strokeWidth="0.9" />
+      <circle cx="17.4" cy="15.1" r="1.65" fill="#0F172A" stroke="#CBD5E1" strokeWidth="0.9" />
+      <circle cx="21.6" cy="13" r="1.65" fill="#0F172A" stroke="#CBD5E1" strokeWidth="0.9" />
+      <circle cx="21.7" cy="9.9" r="0.85" fill="#FDE68A" />
+      {/* Pearl White MagSafe Ring */}
+      <circle cx="22" cy="26.2" r="5.2" stroke="#FFFFFF" strokeWidth="2.1" fill="#D5B895" fillOpacity="0.3" />
+      <path d="M22 32.8v2.2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -233,10 +293,81 @@ export default function StorefrontHomePage() {
   const { data: sfConfig } = useStorefrontConfig();
 
   const [activeSlide, setActiveSlide] = useState(0);
+  const [showcaseIndex, setShowcaseIndex] = useState(0);
+  const [showcasePaused, setShowcasePaused] = useState(false);
   const [finderQuery, setFinderQuery] = useState("");
   const [finderFocused, setFinderFocused] = useState(false);
   const [reviewOffset, setReviewOffset] = useState(0);
   const mobileReviewsRef = useRef<HTMLDivElement | null>(null);
+  const categoriesStripRef = useRef<HTMLDivElement | null>(null);
+  const trustBarRef = useRef<HTMLElement | null>(null);
+  const categoryPeekCancelledRef = useRef(false);
+  const trustPeekCancelledRef = useRef(false);
+
+  // One-time gentle mobile scroll-peek on Category Icons (then 100% free customer scroll)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.innerWidth >= 640) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    let returnTimer: number | undefined;
+    const startTimer = window.setTimeout(() => {
+      const el = categoriesStripRef.current;
+      if (!el || categoryPeekCancelledRef.current) return;
+      if (el.scrollWidth <= el.clientWidth + 16) return;
+      el.scrollTo({ left: 96, behavior: "smooth" });
+      returnTimer = window.setTimeout(() => {
+        if (!categoryPeekCancelledRef.current && categoriesStripRef.current) {
+          categoriesStripRef.current.scrollTo({ left: 0, behavior: "smooth" });
+        }
+      }, 540);
+    }, 680);
+
+    return () => {
+      window.clearTimeout(startTimer);
+      if (returnTimer) window.clearTimeout(returnTimer);
+    };
+  }, []);
+
+  // One-time mobile scroll-peek on Trust Bar when scrolled into view (never loops)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.innerWidth >= 1024) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const el = trustBarRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    let peekDone = false;
+    let t1: number | undefined;
+    let t2: number | undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry?.isIntersecting || peekDone || trustPeekCancelledRef.current) return;
+        peekDone = true;
+        observer.disconnect();
+        if (el.scrollWidth <= el.clientWidth + 16) return;
+        t1 = window.setTimeout(() => {
+          if (trustPeekCancelledRef.current) return;
+          el.scrollTo({ left: 150, behavior: "smooth" });
+          t2 = window.setTimeout(() => {
+            if (!trustPeekCancelledRef.current) {
+              el.scrollTo({ left: 0, behavior: "smooth" });
+            }
+          }, 560);
+        }, 260);
+      },
+      { threshold: 0.45 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (t1) window.clearTimeout(t1);
+      if (t2) window.clearTimeout(t2);
+    };
+  }, []);
 
   const allProducts: any[] = Array.isArray(sfData) ? sfData : sfData?.data || [];
   const allCategories: any[] = Array.isArray(sfCategories) ? sfCategories : [];
@@ -269,6 +400,19 @@ export default function StorefrontHomePage() {
 
     return [
       {
+        id: "samsung-1",
+        ribbonTop: "SAMSUNG GALAXY SERIES",
+        ribbonMain: "FULL LENS ARMOR",
+        title: "Slim Magnetic Covers for Samsung Galaxy",
+        subtitle:
+          "Precision-fit MagSafe cases with built-in 9H camera lens shields for S25 Ultra, S24 Ultra & S23 Ultra — Cash on Delivery nationwide.",
+        ctaText: "Shop Samsung",
+        ctaHref: "/products?search=Samsung",
+        secondaryCtaText: "New Arrivals",
+        secondaryCtaHref: "/products?sort=newest",
+        image: "/hero-samsung.jpg",
+      },
+      {
         id: "studio-1",
         ribbonTop: "NEW COLLECTION",
         ribbonMain: "COD READY",
@@ -277,8 +421,8 @@ export default function StorefrontHomePage() {
           "Discover precision-fit smartphone cases, MagSafe covers & mobile accessories — crafted for style and drop protection.",
         ctaText: "Shop Now",
         ctaHref: "/products",
-        secondaryCtaText: "New Arrivals",
-        secondaryCtaHref: "/products?sort=newest",
+        secondaryCtaText: "Best Deals",
+        secondaryCtaHref: "/products?sort=deals",
         image: "/hero-cases.jpg",
       },
     ];
@@ -312,6 +456,141 @@ export default function StorefrontHomePage() {
           image: cat.image_url ? getImageUrl(cat.image_url) : null,
         }))
       : DEFAULT_HOME_CATEGORIES.map((c) => ({ ...c, image: null }));
+
+  // ── 2B. Dynamic Highlighted Products Spotlight (Admin-selected or Smart Auto-Pick) ──
+  const showCoverSpotlight = hp.show_cover_spotlight !== false;
+  const coverSpotlightTitle = (hp.cover_spotlight_title || "Covers in Focus").trim();
+  const coverSpotlightSubtitle = (
+    hp.cover_spotlight_subtitle || "Handpicked magnetic cases & everyday essentials"
+  ).trim();
+
+  const showcaseReelItems = useMemo(() => {
+    const pinnedIds: number[] = Array.isArray(hp.cover_spotlight_product_ids)
+      ? hp.cover_spotlight_product_ids.map((n: any) => Number(n)).filter((n: number) => n > 0)
+      : [];
+    const customPngMap: Record<string, string> =
+      hp.cover_spotlight_images && typeof hp.cover_spotlight_images === "object"
+        ? hp.cover_spotlight_images
+        : {};
+    const defaultFloatingPngs = [
+      "/showcase/phone-1.webp",
+      "/showcase/phone-2.webp",
+      "/showcase/phone-3.webp",
+      "/showcase/phone-4.webp",
+      "/showcase/phone-5.webp",
+    ];
+
+    const toSpotlightCard = (p: any, idx: number) => {
+      const customPng = customPngMap[String(p.id)];
+      const rawUrl = p.images?.[0]?.url || p.images?.[0]?.image_url;
+      const resolvedImage = customPng
+        ? resolveLocalOrStorageImg(customPng, defaultFloatingPngs[idx % defaultFloatingPngs.length])
+        : typeof rawUrl === "string" && rawUrl.toLowerCase().endsWith(".png")
+        ? getImageUrl(rawUrl)
+        : defaultFloatingPngs[idx % defaultFloatingPngs.length];
+
+      const basePrice = Number(p.base_price || 0);
+      const discPrice = Number(p.discount_price || 0);
+      const hasDiscount = discPrice > 0 && discPrice < basePrice;
+      const effectivePrice = hasDiscount ? discPrice : basePrice;
+      const discountPct = hasDiscount && basePrice > 0 ? Math.round(((basePrice - discPrice) / basePrice) * 100) : 0;
+
+      const variants: any[] = Array.isArray(p.variants) ? p.variants : [];
+      const models = Array.from(new Set(variants.map((v) => v.size).filter(Boolean))).slice(0, 3) as string[];
+      const colors = Array.from(new Set(variants.map((v) => v.color).filter(Boolean))).slice(0, 3) as string[];
+      const defaultVariant = variants.find((v) => v.is_active !== false) || variants[0] || null;
+      const badgeLabel = models[0] || p.category?.name || "Featured";
+      const firstLineDesc = String(p.description || "")
+        .split(/\r?\n/)
+        .map((s) => s.replace(/^[•\-\s]+/, "").trim())
+        .find((s) => s.length > 10) || "Precision-fit MagSafe protection with raised camera lens armor & silky matte grip.";
+
+      return {
+        id: `prod-${p.id}`,
+        title: p.name,
+        categoryName: p.category?.name || "Signature Cover",
+        badge: badgeLabel,
+        price: effectivePrice > 0 ? effectivePrice : null,
+        basePrice: hasDiscount ? basePrice : null,
+        discountPct,
+        models,
+        colors,
+        shortDesc: firstLineDesc,
+        image: resolvedImage,
+        href: `/products/${p.slug || p.id}`,
+        productRef: p,
+        defaultVariant,
+      };
+    };
+
+    // 1. If Admin pinned specific products, highlight those exact products in Admin order
+    if (pinnedIds.length > 0 && allProducts.length > 0) {
+      const byId = new Map<number, any>(allProducts.map((p: any) => [Number(p.id), p]));
+      const pinnedCards = pinnedIds
+        .map((id) => byId.get(id))
+        .filter(Boolean)
+        .map((p, idx) => toSpotlightCard(p, idx));
+      if (pinnedCards.length > 0) {
+        return pinnedCards;
+      }
+    }
+
+    // 2. Smart Automatic Selection: prioritize phone-case / cover products
+    if (allProducts.length > 0) {
+      const autoSorted = [...allProducts].sort((a, b) => {
+        const aCase = /case|cover|galaxy|iphone|magsafe/i.test(`${a.name || ""} ${a.category?.name || ""}`) ? 2 : 0;
+        const bCase = /case|cover|galaxy|iphone|magsafe/i.test(`${b.name || ""} ${b.category?.name || ""}`) ? 2 : 0;
+        const aFeat = a.is_featured ? 1 : 0;
+        const bFeat = b.is_featured ? 1 : 0;
+        return (bCase + bFeat) - (aCase + aFeat);
+      });
+      return autoSorted.slice(0, 5).map((p, idx) => toSpotlightCard(p, idx));
+    }
+
+    // 3. Fallback demo floating phone-back PNGs if catalog is empty
+    return [
+      { id: "demo-1", title: "Samsung Galaxy S25 Ultra — Forest Pine MagSafe", categoryName: "Samsung Cases", badge: "Galaxy S25 Ultra", price: 890, basePrice: 1150, discountPct: 23, models: ["Galaxy S25 Ultra", "Galaxy S24 Ultra"], colors: ["Forest Pine", "Matte Black"], shortDesc: "Strong N52 magnetic ring with built-in 9H individual camera lens armor.", image: "/showcase/phone-1.webp", href: "/products?search=Samsung", productRef: null, defaultVariant: null },
+      { id: "demo-2", title: "Galaxy S24 Ultra — Frosted Titanium Armor", categoryName: "Samsung Cases", badge: "Galaxy S24 Ultra", price: 790, basePrice: 990, discountPct: 20, models: ["Galaxy S24 Ultra", "Galaxy S25 Ultra"], colors: ["Titanium Gray", "Midnight Navy"], shortDesc: "Translucent frosted armor backplate with tactile metallic buttons & lens shield.", image: "/showcase/phone-2.webp", href: "/products?search=Samsung", productRef: null, defaultVariant: null },
+      { id: "demo-3", title: "Galaxy S24 Ultra — Obsidian Black Lens Shield", categoryName: "Samsung Cases", badge: "Galaxy S24 Ultra", price: 750, basePrice: 950, discountPct: 21, models: ["Galaxy S24 Ultra"], colors: ["Obsidian Black"], shortDesc: "Ultra-slim anti-fingerprint matte finish with shock-absorbing corner bumpers.", image: "/showcase/phone-3.webp", href: "/products?search=Samsung", productRef: null, defaultVariant: null },
+      { id: "demo-4", title: "iPhone 16 Pro Max — Desert Sand MagSafe", categoryName: "iPhone Cases", badge: "iPhone 16 Pro Max", price: 850, basePrice: 1050, discountPct: 19, models: ["iPhone 16 Pro Max", "iPhone 16 Pro"], colors: ["Desert Sand"], shortDesc: "Silky matte warm-sand cover with tone-on-tone MagSafe alignment ring.", image: "/showcase/phone-4.webp", href: "/products?search=iPhone", productRef: null, defaultVariant: null },
+      { id: "demo-5", title: "Galaxy S24+ — Midnight Navy Magnetic Cover", categoryName: "Samsung Cases", badge: "Galaxy S24+", price: 690, basePrice: 850, discountPct: 19, models: ["Galaxy S24+", "Galaxy S25"], colors: ["Midnight Navy"], shortDesc: "Featherlight daily grip cover with precision vertical 3-lens bezel shield.", image: "/showcase/phone-5.webp", href: "/products?search=Samsung", productRef: null, defaultVariant: null },
+    ];
+  }, [allProducts, hp.cover_spotlight_product_ids, hp.cover_spotlight_images]);
+
+  const handleSpotlightQuickOrder = (item: any) => {
+    if (item?.productRef && item?.defaultVariant) {
+      try {
+        sessionStorage.setItem(
+          "stylishcase_direct_buy",
+          JSON.stringify([
+            {
+              id: String(item.defaultVariant.id),
+              product: item.productRef,
+              variant: item.defaultVariant,
+              quantity: 1,
+            },
+          ])
+        );
+        router.push("/checkout?mode=direct");
+        return;
+      } catch {
+        // Fallback to PDP
+      }
+    }
+    router.push(item?.href || "/products");
+  };
+
+  // Auto-advance Center-Focus Coverflow one by one (right -> left) every 3.2s
+  useEffect(() => {
+    if (showcaseReelItems.length <= 1 || showcasePaused) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setShowcaseIndex((prev) => (prev + 1) % showcaseReelItems.length);
+    }, 3200);
+    return () => clearInterval(timer);
+  }, [showcaseReelItems.length, showcasePaused]);
 
   // ── 3. Dynamic Top Picks Product Showcase ──
   const topPicks = useMemo(() => {
@@ -590,9 +869,9 @@ export default function StorefrontHomePage() {
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#12231E] pb-12 md:pb-16">
       <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4 space-y-4 sm:space-y-6">
-        {/* ── 1. DYNAMIC EDITORIAL HERO BANNER (Seamless Full-Bleed Background on Desktop & Mobile — Zero Lines or Seams) ── */}
+        {/* ── 1. DYNAMIC EDITORIAL HERO BANNER (Locked Identical Height Across All Slides on Mobile & Desktop) ── */}
         {showHero && (
-          <section className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#ECE1D1] shadow-[0_10px_32px_rgba(14,58,47,0.07)] min-h-[210px] sm:min-h-[275px] lg:min-h-[360px] xl:min-h-[395px] flex items-center">
+          <section className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#ECE1D1] shadow-[0_10px_32px_rgba(14,58,47,0.07)] h-[236px] sm:h-[290px] lg:h-[380px] xl:h-[410px] flex items-center">
             {/* Single Seamless Full-Bleed Studio Photo (Phones Clearly Visible on the Right) */}
             <img
               key={`hero-img-${currentHero.id}`}
@@ -606,14 +885,14 @@ export default function StorefrontHomePage() {
             {/* Left Editorial Copy (Cleanly Positioned on the Left Negative-Space Zone, Locked Vertical Rhythm So Buttons Stay Fixed Across Slides) */}
             <div
               key={`hero-copy-${currentHero.id}`}
-              className="hero-slide-enter relative z-10 w-[58%] sm:w-[53%] lg:w-[47%] pl-3.5 pr-1 py-4 sm:pl-6 sm:pr-2 sm:py-6 lg:pl-8 lg:pr-4 lg:py-7 xl:pl-10 flex flex-col items-start text-left"
+              className="hero-slide-enter relative z-10 w-[58%] sm:w-[53%] lg:w-[47%] pl-3.5 pr-1 py-3 sm:pl-6 sm:pr-2 sm:py-6 lg:pl-8 lg:pr-4 lg:py-7 xl:pl-10 flex flex-col items-start text-left"
             >
-              <div className="min-h-[16px] sm:min-h-[18px] mb-1 sm:mb-2 flex items-center">
+              <div className="h-[16px] sm:h-[18px] mb-1 sm:mb-2 flex items-center max-w-full overflow-hidden">
                 {(currentHero.ribbonTop || currentHero.ribbonMain) && (
-                  <p className="inline-flex flex-wrap items-center gap-1.5 text-[9.5px] sm:text-[10.5px] font-bold tracking-[0.16em] sm:tracking-[0.2em] uppercase text-[#0E3A2F]/80">
+                  <p className="inline-flex items-center gap-1.5 text-[9px] sm:text-[10.5px] font-bold tracking-[0.14em] sm:tracking-[0.2em] uppercase text-[#0E3A2F]/85 whitespace-nowrap truncate">
                     {currentHero.ribbonTop && <span>{currentHero.ribbonTop}</span>}
                     {currentHero.ribbonTop && currentHero.ribbonMain && (
-                      <span className="w-1 h-1 rounded-full bg-[#0E3A2F]/40" />
+                      <span className="w-1 h-1 rounded-full bg-[#0E3A2F]/40 shrink-0" />
                     )}
                     {currentHero.ribbonMain && <span>{currentHero.ribbonMain}</span>}
                   </p>
@@ -707,17 +986,26 @@ export default function StorefrontHomePage() {
           </section>
         )}
 
-        {/* ── 2. DYNAMIC DOUBLE-RING CIRCULAR PASTEL CATEGORY MEDALLIONS ── */}
+        {/* ── 2. DYNAMIC DOUBLE-RING CIRCULAR PASTEL CATEGORY MEDALLIONS (One-Time Mobile Peek, Then Free Scroll) ── */}
         {showCategories && (
           <section className="py-1">
-            <div className="stagger-grid flex items-start justify-start sm:justify-between gap-4 sm:gap-5 overflow-x-auto pt-2 pb-2.5 [scrollbar-width:none]">
+            <div
+              ref={categoriesStripRef}
+              onTouchStart={() => {
+                categoryPeekCancelledRef.current = true;
+              }}
+              onPointerDown={() => {
+                categoryPeekCancelledRef.current = true;
+              }}
+              className="stagger-grid flex items-start justify-start sm:justify-between gap-4 sm:gap-5 overflow-x-auto scroll-smooth pt-2 pb-2.5 [scrollbar-width:none]"
+            >
               {categoryTiles.map((cat, idx) => {
                 const pastelClass = PASTEL_CIRCLE_CLASSES[idx % PASTEL_CIRCLE_CLASSES.length];
                 return (
                   <Link
                     key={cat.id}
                     href={cat.href}
-                    className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[96px] group text-center active:scale-95 transition-transform"
+                    className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[94px] group text-center active:scale-95 transition-transform"
                   >
                     <div className="category-medallion-ring w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white p-1.5 shadow-[0_3px_12px_rgba(14,58,47,0.06)] ring-1 ring-[#EAE8E2] group-hover:ring-[#0E3A2F]/45">
                       <div
@@ -741,7 +1029,7 @@ export default function StorefrontHomePage() {
 
               <Link
                 href="/products"
-                className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[96px] group text-center active:scale-95 transition-transform"
+                className="flex flex-col items-center gap-2.5 shrink-0 w-[80px] sm:w-[94px] group text-center active:scale-95 transition-transform"
               >
                 <div className="category-medallion-ring w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-white p-1.5 shadow-[0_3px_12px_rgba(14,58,47,0.06)] ring-1 ring-[#EAE8E2] group-hover:ring-[#0E3A2F]">
                   <div className="w-full h-full rounded-full bg-[#F8F7F4] text-[#0E3A2F] group-hover:bg-[#0E3A2F] group-hover:text-white flex items-center justify-center transition-colors duration-300">
@@ -755,6 +1043,349 @@ export default function StorefrontHomePage() {
             </div>
           </section>
         )}
+
+        {/* ── 2B. FLAGSHIP FRAMELESS FLOATING PHONE-BACK PNG SHOWCASE (Mobile-Compact + Desktop Editorial) ── */}
+        {showCoverSpotlight && showcaseReelItems.length > 0 && (() => {
+          const total = showcaseReelItems.length;
+          const activeIdx = showcaseIndex % total;
+          const activeItem = showcaseReelItems[activeIdx];
+          const counterText = `${String(activeIdx + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+
+          return (
+            <section
+              aria-label="Floating Phone Covers Spotlight"
+              onMouseEnter={() => setShowcasePaused(true)}
+              onMouseLeave={() => setShowcasePaused(false)}
+              onTouchStart={() => setShowcasePaused(true)}
+              onTouchEnd={() => setShowcasePaused(false)}
+              className="relative overflow-hidden rounded-3xl sm:rounded-[28px] bg-gradient-to-b from-[#EFECE4]/75 via-[#F8F7F4] to-[#EFECE4]/55 border border-[#E7E3D9] px-3 sm:px-8 pt-3.5 sm:pt-7 pb-3.5 sm:pb-7"
+            >
+              {/* Sculpted Architectural Studio Light Beam & Soft Floor Glow (Zero Plain Circles) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 bottom-20 mx-auto w-[220px] sm:w-[340px] bg-gradient-to-b from-white/85 via-[#FFF9EE]/55 to-transparent blur-2xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-[48%] sm:top-[50%] -translate-x-1/2 w-[210px] sm:w-[320px] h-14 sm:h-20 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(14,58,47,0.16)_0%,rgba(245,158,11,0.10)_45%,transparent_75%)] blur-xl"
+              />
+
+              {/* Editorial Header Row (Compact Single-Line on Mobile) */}
+              <div className="relative z-10 flex items-center sm:items-end justify-between gap-2 mb-1 sm:mb-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 sm:mb-1">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0E3A2F]/10 text-[#0E3A2F] text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.14em]">
+                      <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                      Spotlight
+                    </span>
+                    <span className="text-[10.5px] sm:text-[11px] font-mono font-bold text-[#5A6B65]">
+                      {counterText}
+                    </span>
+                  </div>
+                  <h2 className="font-serif text-base sm:text-2xl font-bold text-[#12231E] tracking-tight leading-snug truncate mt-0.5 sm:mt-0">
+                    {coverSpotlightTitle}
+                  </h2>
+                  {coverSpotlightSubtitle && (
+                    <p className="text-xs text-[#5A6B65] mt-0.5 hidden sm:block">
+                      {coverSpotlightSubtitle}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {total > 1 && (
+                    <div className="hidden sm:flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowcaseIndex((prev) => (prev - 1 + total) % total)}
+                        aria-label="Previous phone cover"
+                        className="h-9 w-9 rounded-full border border-[#DFDBD1] bg-white/90 hover:bg-[#0E3A2F] hover:text-white hover:border-[#0E3A2F] text-[#0E3A2F] flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowcaseIndex((prev) => (prev + 1) % total)}
+                        aria-label="Next phone cover"
+                        className="h-9 w-9 rounded-full border border-[#DFDBD1] bg-white/90 hover:bg-[#0E3A2F] hover:text-white hover:border-[#0E3A2F] text-[#0E3A2F] flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                  <Link
+                    href="/products"
+                    className="inline-flex items-center gap-1 text-[11.5px] sm:text-sm font-semibold text-[#0E3A2F] hover:text-[#0A2B23] transition-colors"
+                  >
+                    <span>All Covers</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Frameless Floating Phones Stage */}
+              <div className="relative z-10 py-1 sm:py-3">
+                {/* Mobile Side Arrows */}
+                {total > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowcaseIndex((prev) => (prev - 1 + total) % total)}
+                      aria-label="Previous cover"
+                      className="sm:hidden absolute left-0 top-1/2 -translate-y-1/2 z-40 h-7 w-7 rounded-full bg-white/90 border border-[#E5E2DA] text-[#0E3A2F] shadow-sm flex items-center justify-center active:scale-95 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowcaseIndex((prev) => (prev + 1) % total)}
+                      aria-label="Next cover"
+                      className="sm:hidden absolute right-0 top-1/2 -translate-y-1/2 z-40 h-7 w-7 rounded-full bg-white/90 border border-[#E5E2DA] text-[#0E3A2F] shadow-sm flex items-center justify-center active:scale-95 cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+
+                <div className="relative h-[196px] sm:h-[285px] lg:h-[325px] w-full">
+                  {showcaseReelItems.map((item, idx) => {
+                    let offset = idx - activeIdx;
+                    if (offset > total / 2) offset -= total;
+                    if (offset < -total / 2) offset += total;
+
+                    const absOffset = Math.abs(offset);
+                    const isCenter = offset === 0;
+                    const isVisible = total <= 1 ? isCenter : absOffset <= 2;
+
+                    const translatePercent =
+                      offset === 0
+                        ? 0
+                        : offset === -1
+                        ? -106
+                        : offset === 1
+                        ? 106
+                        : offset === -2
+                        ? -210
+                        : offset === 2
+                        ? 210
+                        : offset < 0
+                        ? -260
+                        : 260;
+
+                    const scale = isCenter ? 1.14 : absOffset === 1 ? 0.72 : 0.54;
+                    const liftY = isCenter ? -54 : -48;
+                    const tiltDeg = offset === 0 ? 0 : offset < 0 ? -5 : 5;
+                    const opacity = !isVisible ? 0 : isCenter ? 1 : absOffset === 1 ? 0.58 : 0.3;
+                    const zIndex = isCenter ? 30 : absOffset === 1 ? 20 : absOffset === 2 ? 10 : 0;
+
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          transform: `translate3d(calc(-50% + ${translatePercent}%), ${liftY}%, 0) scale(${scale}) rotate(${tiltDeg}deg)`,
+                          opacity,
+                          zIndex,
+                          pointerEvents: isVisible ? "auto" : "none",
+                        }}
+                        className={`coverflow-card absolute left-1/2 top-1/2 w-[118px] sm:w-[178px] lg:w-[202px] ${
+                          absOffset === 2 ? "hidden md:block" : ""
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isCenter) {
+                              router.push(item.href);
+                            } else {
+                              setShowcaseIndex(idx);
+                            }
+                          }}
+                          aria-label={isCenter ? `Shop ${item.title}` : `Focus ${item.title}`}
+                          className="group relative flex flex-col items-center justify-center w-full bg-transparent border-0 p-0 focus:outline-none cursor-pointer"
+                        >
+                          <div className={`relative ${isCenter ? "floating-phone-active" : ""}`}>
+                            {isCenter && (
+                              <span className="absolute -top-1.5 -right-2.5 sm:-top-2 sm:-right-5 z-20 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#0E3A2F] text-white text-[8.5px] sm:text-[9.5px] font-extrabold tracking-wider uppercase shadow-[0_6px_16px_rgba(14,58,47,0.3)] ring-2 ring-white/90 whitespace-nowrap">
+                                {item.discountPct > 0 ? `-${item.discountPct}% OFF` : "Featured"}
+                              </span>
+                            )}
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              loading={absOffset <= 1 ? "eager" : "lazy"}
+                              decoding="async"
+                              className={`h-[164px] sm:h-[252px] lg:h-[282px] w-auto max-w-full object-contain select-none transition-transform duration-300 ${
+                                isCenter
+                                  ? "drop-shadow-[0_22px_26px_rgba(14,58,47,0.32)] group-hover:scale-[1.03]"
+                                  : "drop-shadow-[0_10px_12px_rgba(14,58,47,0.12)] group-hover:scale-[1.05]"
+                              }`}
+                              onError={(e) => {
+                                const target = e.currentTarget as HTMLImageElement;
+                                target.onerror = null;
+                                target.src = "/showcase/phone-1.webp";
+                              }}
+                            />
+                          </div>
+
+                          {/* Soft Studio Ground Contact Shadow */}
+                          <span
+                            aria-hidden="true"
+                            className={`mt-1.5 sm:mt-2 rounded-full bg-[#0E3A2F]/30 blur-[7px] transition-all duration-500 ${
+                              isCenter ? "w-20 sm:w-36 h-2.5 sm:h-3.5 opacity-85" : "w-12 sm:w-18 h-1.5 opacity-35"
+                            }`}
+                          />
+
+                          {/* Subtle Hover Label on Flanking Phones (Desktop) */}
+                          {!isCenter && absOffset === 1 && item.price !== null && (
+                            <span className="hidden lg:inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-[#E5E2DA] text-[10px] font-bold text-[#12231E] opacity-0 group-hover:opacity-100 transition-opacity shadow-sm whitespace-nowrap">
+                              <span>{item.badge}</span>
+                              <span className="text-[#C94A3D]">{formatCurrency(item.price)}</span>
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Compact Mobile / Rich Desktop Product Details Dock */}
+              <div
+                key={activeItem.id}
+                className="hero-slide-enter relative z-10 mt-1.5 sm:mt-2 bg-white/95 backdrop-blur-md rounded-2xl border border-[#E6E2D8] shadow-[0_6px_20px_rgba(14,58,47,0.06)] p-3 sm:p-5"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
+                  {/* Left: Mobile-Compact Title + Price / Desktop Full Specs */}
+                  <div className="space-y-1.5 sm:space-y-2 min-w-0 flex-1">
+                    {/* Desktop-only top badges row */}
+                    <div className="hidden sm:flex flex-wrap items-center gap-1.5">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E6F1ED] text-[#0E3A2F] text-[10px] font-bold uppercase tracking-wider">
+                        {activeItem.categoryName}
+                      </span>
+                      {activeItem.discountPct > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#D9534F] text-white text-[10px] font-extrabold">
+                          -{activeItem.discountPct}% OFF
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F8F7F4] border border-[#EAE8E2] text-[10px] font-semibold text-[#1D7A57]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#1D7A57]" />
+                        In Stock · COD Ready
+                      </span>
+                    </div>
+
+                    {/* Title + Inline Mobile Price Row */}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <Link
+                        href={activeItem.href}
+                        className="font-serif text-[13.5px] sm:text-lg font-bold text-[#12231E] hover:text-[#0E3A2F] transition-colors line-clamp-1 sm:line-clamp-1 flex-1 min-w-0"
+                      >
+                        {activeItem.title}
+                      </Link>
+                      {/* Mobile Compact Price (Right-aligned on same row as title) */}
+                      <div className="flex sm:hidden items-baseline gap-1 shrink-0">
+                        {activeItem.price !== null && (
+                          <span className="text-[15px] font-extrabold text-[#C94A3D] tracking-tight">
+                            {formatCurrency(activeItem.price)}
+                          </span>
+                        )}
+                        {activeItem.basePrice !== null && (
+                          <span className="text-[10.5px] text-[#9CA3AF] line-through">
+                            {formatCurrency(activeItem.basePrice)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Desktop-only description paragraph */}
+                    <p className="hidden sm:block text-xs text-[#5A6B65] leading-relaxed line-clamp-2 max-w-2xl">
+                      {activeItem.shortDesc}
+                    </p>
+
+                    {/* Compact Model Chips + Mobile In-Stock Indicator */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex sm:hidden items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F1ED] text-[9.5px] font-bold text-[#1D7A57]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#1D7A57]" />
+                        In Stock
+                      </span>
+                      {activeItem.models.slice(0, 2).map((m) => (
+                        <span
+                          key={m}
+                          className="px-2 sm:px-2.5 py-0.5 rounded-full bg-[#F4F2EC] border border-[#E5E1D8] text-[9.5px] sm:text-[10.5px] font-semibold text-[#12231E]"
+                        >
+                          {m}
+                        </span>
+                      ))}
+                      {activeItem.colors.map((c) => (
+                        <span
+                          key={c}
+                          className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-white border border-[#E5E1D8] text-[10.5px] font-medium text-[#5A6B65]"
+                        >
+                          {c}
+                        </span>
+                      ))}
+                      <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E6F1ED]/60 text-[10.5px] font-semibold text-[#0E3A2F]">
+                        <ShieldCheck className="w-3 h-3" />
+                        Doorstep Inspection
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Right: Desktop Price + Unified Dual CTAs + Dots */}
+                  <div className="flex flex-col items-center lg:items-end justify-center gap-2 shrink-0 lg:border-l lg:border-[#ECE8DF] lg:pl-6">
+                    <div className="hidden sm:flex items-baseline gap-2">
+                      {activeItem.price !== null && (
+                        <span className="text-xl sm:text-2xl font-extrabold text-[#C94A3D] tracking-tight">
+                          {formatCurrency(activeItem.price)}
+                        </span>
+                      )}
+                      {activeItem.basePrice !== null && (
+                        <span className="text-xs sm:text-sm text-[#9CA3AF] line-through font-medium">
+                          {formatCurrency(activeItem.basePrice)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-center">
+                      <button
+                        type="button"
+                        onClick={() => handleSpotlightQuickOrder(activeItem)}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 h-9 sm:h-10 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-[11.5px] sm:text-xs font-bold tracking-wide shadow-[0_5px_14px_rgba(14,58,47,0.2)] transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                      >
+                        <Zap className="w-3.5 h-3.5 fill-current" />
+                        <span>Order Now (COD)</span>
+                      </button>
+                      <Link
+                        href={activeItem.href}
+                        className="inline-flex items-center justify-center gap-1 px-3.5 sm:px-4 h-9 sm:h-10 rounded-full border border-[#0E3A2F]/30 bg-white hover:bg-[#E6F1ED] text-[#0E3A2F] text-[11.5px] sm:text-xs font-bold transition-colors whitespace-nowrap"
+                      >
+                        <span>Details</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+
+                    {total > 1 && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        {showcaseReelItems.map((it, idx) => (
+                          <button
+                            key={it.id}
+                            type="button"
+                            onClick={() => setShowcaseIndex(idx)}
+                            aria-label={`Show phone ${idx + 1}`}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              idx === activeIdx
+                                ? "w-5 sm:w-6 bg-[#0E3A2F]"
+                                : "w-1.5 bg-[#0E3A2F]/25 hover:bg-[#0E3A2F]/55"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
 
         {/* ── 3. DYNAMIC TOP PICKS WHITE ELEVATED PRODUCT SHOWCASE ── */}
         {showTopPicks && (
@@ -803,49 +1434,67 @@ export default function StorefrontHomePage() {
           </Reveal>
         )}
 
-        {/* ── 4. DYNAMIC PASTEL EDITORIAL PROMO CARDS ── */}
+        {/* ── 4. DYNAMIC LUXURY EDITORIAL PROMO CARDS (100% Admin Configurable) ── */}
         {showPromoCards && promoCards.length > 0 && (
           <Reveal>
-          <section className="stagger-grid flex md:grid md:grid-cols-3 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 [scrollbar-width:none]">
-            {promoCards.map((card: any) => (
-              <Link
-                key={card.id}
-                href={card.href}
-                className={`group relative overflow-hidden rounded-3xl ${card.bg} border ${card.border} w-[82vw] max-w-[320px] md:w-auto md:max-w-none shrink-0 snap-start min-h-[154px] md:min-h-[204px] flex items-stretch justify-between shadow-[0_2px_14px_rgba(14,58,47,0.04)] hover:shadow-[0_10px_28px_rgba(14,58,47,0.09)] transition-all duration-300 md:hover:-translate-y-0.5`}
-              >
-                <div className="w-[55%] p-5 md:p-7 flex flex-col justify-between z-10">
-                  <div className="space-y-1">
-                    <span className={`block text-[10.5px] md:text-[11px] font-semibold uppercase tracking-wider ${card.kickerColor}`}>
-                      {card.kicker}
-                    </span>
-                    <h3 className="font-serif text-[18px] md:text-[22px] font-bold text-[#12231E] leading-[1.2] whitespace-pre-line line-clamp-2">
-                      {card.title}
-                    </h3>
-                  </div>
+          <section className="stagger-grid flex md:grid md:grid-cols-3 gap-3.5 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 [scrollbar-width:none]">
+            {promoCards.map((card: any, cIdx: number) => {
+              const scrimPalette =
+                cIdx % 3 === 0
+                  ? "from-[#0A261F]/92 via-[#0E3A2F]/62 to-[#0E3A2F]/10"
+                  : cIdx % 3 === 1
+                  ? "from-[#1F1C18]/90 via-[#2E2821]/58 to-[#2E2821]/10"
+                  : "from-[#122634]/90 via-[#1B394D]/58 to-[#1B394D]/10";
 
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E3A2F] pt-3 group-hover:translate-x-1 transition-transform">
-                    <span>{card.buttonText}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-
-                <div className="w-[45%] relative overflow-hidden shrink-0">
+              return (
+                <Link
+                  key={card.id}
+                  href={card.href}
+                  className="group relative overflow-hidden rounded-3xl w-[82vw] max-w-[330px] md:w-auto md:max-w-none shrink-0 snap-start h-[190px] sm:h-[215px] md:h-[235px] flex flex-col justify-between p-5 sm:p-6 shadow-[0_8px_26px_rgba(14,58,47,0.09)] hover:shadow-[0_18px_38px_rgba(14,58,47,0.16)] border border-black/5 transition-all duration-300 md:hover:-translate-y-1"
+                >
+                  {/* Full-Bleed Editorial Background Visual */}
                   <img
                     src={card.image}
                     alt={card.title.replace("\n", " ")}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                     onError={(e) => {
                       const target = e.currentTarget;
                       target.onerror = null;
                       target.src = card.fallbackImage;
                     }}
                   />
+
+                  {/* Sculpted Directional Gradient Scrim (WCAG AA Contrast on Any Admin Photo) */}
                   <div
-                    className={`absolute inset-y-0 left-0 w-8 md:w-10 bg-gradient-to-r ${card.fadeFrom} to-transparent pointer-events-none`}
+                    aria-hidden="true"
+                    className={`absolute inset-0 bg-gradient-to-tr ${scrimPalette}`}
                   />
-                </div>
-              </Link>
-            ))}
+
+                  {/* Top Row: Frosted Kicker Pill + Corner Arrow */}
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+                      {card.kicker}
+                    </span>
+                    <span className="h-8 w-8 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center group-hover:bg-white group-hover:text-[#0E3A2F] transition-all duration-300">
+                      <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    </span>
+                  </div>
+
+                  {/* Bottom Row: Editorial Serif Headline + Crisp White Pill CTA */}
+                  <div className="relative z-10 space-y-3">
+                    <h3 className="font-serif text-[20px] sm:text-[22px] md:text-[24px] font-bold text-white leading-[1.18] whitespace-pre-line line-clamp-2 drop-shadow-sm">
+                      {card.title}
+                    </h3>
+                    <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white text-[#0E3A2F] group-hover:bg-[#E6F1ED] text-[11.5px] font-bold tracking-wide shadow-sm transition-colors">
+                      <span>{card.buttonText}</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </section>
           </Reveal>
         )}
@@ -1102,135 +1751,192 @@ export default function StorefrontHomePage() {
           </Reveal>
         )}
 
-        {/* ── 7. DYNAMIC DEEP FOREST PINE PHONE MODEL FINDER BANNER ── */}
+        {/* ── 6B. "LOOK AT THIS ALSO" DISCOVERY PRODUCT GRID (Below Customer Reviews) ── */}
+        {allProducts.length > 0 && (() => {
+          // Rotate products so buyers discover fresh items right after reading reviews
+          const rotated =
+            allProducts.length > 2
+              ? [...allProducts.slice(2), ...allProducts.slice(0, 2)]
+              : allProducts;
+          const lookAtProducts = rotated.slice(0, 10);
+
+          return (
+            <Reveal>
+              <section className="bg-white rounded-3xl p-4 sm:p-7 border border-[#EAE8E2] shadow-[0_2px_14px_rgba(14,58,47,0.04)]">
+                <div className="flex items-center justify-between mb-5">
+                  <div>
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#12231E]">
+                      Look at This Also
+                    </h2>
+                    <p className="text-xs text-[#5A6B65] mt-0.5">
+                      More signature covers &amp; accessories picked for you
+                    </p>
+                  </div>
+                  <Link
+                    href="/products"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0E3A2F] hover:text-[#0A2B23] transition-colors shrink-0"
+                  >
+                    <span>Explore All</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                  {lookAtProducts.map((product: any) => (
+                    <ProductCard key={`also-${product.id}`} product={product} />
+                  ))}
+                </div>
+              </section>
+            </Reveal>
+          );
+        })()}
+
+        {/* ── 7. DYNAMIC LUXURY DEVICE MODEL FINDER STUDIO CARD ── */}
         {showModelFinder && (
           <Reveal>
-          <section className="rounded-3xl bg-[#0E3A2F] text-white px-6 py-8 sm:px-10 sm:py-10 shadow-[0_12px_34px_rgba(14,58,47,0.18)] relative overflow-visible">
-            <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
-              <div className="absolute -top-24 -left-16 w-72 h-72 rounded-full bg-[#1C5A4A]/45 blur-2xl" />
-              <div className="absolute -bottom-24 right-10 w-80 h-80 rounded-full bg-[#D6E2C5]/[0.07] blur-3xl" />
-              <svg
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-64 h-64 text-white/[0.04]"
-                viewBox="0 0 200 200"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <circle cx="100" cy="100" r="85" />
-                <circle cx="100" cy="100" r="58" />
-                <path d="M100 15 C140 60, 140 140, 100 185 C60 140, 60 60, 100 15 Z" />
-              </svg>
-            </div>
+            <section className="relative overflow-visible rounded-3xl bg-gradient-to-br from-[#FBFBF9] via-white to-[#F2F5EE] border border-[#E4E7E0] px-5 py-6 sm:px-8 sm:py-9 lg:px-10 lg:py-10 shadow-[0_8px_28px_rgba(14,58,47,0.05)]">
+              {/* Quiet architectural accent frame (clipped independently so autocomplete dropdown stays visible) */}
+              <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+                <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0E3A2F] via-[#2C5E4F] to-transparent opacity-85" />
+                <div className="absolute -top-24 -right-20 w-72 h-72 rounded-full bg-[#DCE6D0]/35 blur-3xl" />
+                <div className="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-[#0E3A2F]/[0.04] blur-3xl" />
+              </div>
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-10">
-              <div className="lg:col-span-6 flex items-start sm:items-center gap-4 sm:gap-5">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white text-[#0E3A2F] flex items-center justify-center shrink-0 shadow-lg">
-                  <Smartphone className="w-7 h-7 stroke-[1.8]" />
-                </div>
-                <div className="space-y-1.5">
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-5 sm:gap-6 lg:gap-10">
+                {/* Left Editorial Copy */}
+                <div className="lg:col-span-5 space-y-2.5">
                   {hp.model_finder_eyebrow && (
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] text-[#D6E2C5]">
-                      {hp.model_finder_eyebrow}
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDF2E8] border border-[#DCE5D3] text-[10px] font-bold uppercase tracking-[0.16em] text-[#0E3A2F]">
+                      <Smartphone className="w-3 h-3 stroke-[2.2]" />
+                      <span>{hp.model_finder_eyebrow}</span>
                     </span>
                   )}
-                  <h2 className="font-serif text-xl sm:text-2xl lg:text-[26px] font-bold tracking-tight leading-snug">
+                  <h2 className="font-serif text-xl sm:text-2xl lg:text-[27px] font-bold tracking-tight leading-snug text-[#12231E]">
                     {hp.model_finder_title || "Find Your Exact Phone Model"}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#E4ECDC]/80 max-w-md leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#5A6B65] leading-relaxed max-w-md">
                     {hp.model_finder_subtitle ||
                       "Search by smartphone model, MagSafe series, lens shield, or charger — delivered nationwide with doorstep inspection."}
                   </p>
                 </div>
-              </div>
 
-              <div className="lg:col-span-6 space-y-3">
-                <form onSubmit={handleModelFinderSubmit} className="relative">
-                  <div className="flex items-center bg-white rounded-full p-1.5 pl-4 shadow-md">
-                    <Search className="w-4 h-4 text-[#5A6B65] shrink-0 mr-2.5" />
-                    <input
-                      type="text"
-                      value={finderQuery}
-                      onFocus={() => setFinderFocused(true)}
-                      onBlur={() => setTimeout(() => setFinderFocused(false), 180)}
-                      onChange={(e) => setFinderQuery(e.target.value)}
-                      placeholder={
-                        hp.model_finder_placeholder ||
-                        "Type phone model (e.g. iPhone 16 Pro, S24 Ultra)..."
-                      }
-                      className="flex-1 bg-transparent text-xs sm:text-sm text-[#12231E] placeholder-[#7B8B85] focus:outline-none py-2 min-w-0"
-                    />
-                    <button
-                      type="submit"
-                      className="px-5 sm:px-6 py-2.5 rounded-full bg-[#D6E2C5] hover:bg-[#C6D6B1] text-[#0E3A2F] text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
-                    >
-                      {hp.model_finder_button_text || "Search"}
-                    </button>
-                  </div>
+                {/* Right Interactive Search Dock & Popular Chips */}
+                <div className="lg:col-span-7 space-y-3">
+                  <form onSubmit={handleModelFinderSubmit} className="relative">
+                    <div className="flex items-center bg-white rounded-2xl border border-[#D9DDD4] focus-within:border-[#0E3A2F] focus-within:ring-4 focus-within:ring-[#0E3A2F]/10 p-1.5 pl-3.5 sm:pl-4 shadow-[0_4px_16px_rgba(14,58,47,0.06)] transition-all">
+                      <Search className="w-4 h-4 text-[#5A6B65] shrink-0 mr-2.5" />
+                      <input
+                        type="text"
+                        value={finderQuery}
+                        onFocus={() => setFinderFocused(true)}
+                        onBlur={() => setTimeout(() => setFinderFocused(false), 180)}
+                        onChange={(e) => setFinderQuery(e.target.value)}
+                        placeholder={
+                          hp.model_finder_placeholder ||
+                          "Type phone model (e.g. iPhone 16 Pro, S24 Ultra)..."
+                        }
+                        className="flex-1 bg-transparent text-xs sm:text-sm text-[#12231E] placeholder-[#7B8B85] focus:outline-none py-2 min-w-0"
+                      />
+                      {finderQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setFinderQuery("")}
+                          aria-label="Clear search"
+                          className="p-1.5 mr-1 rounded-full text-[#7B8B85] hover:text-[#12231E] hover:bg-[#F3F2EE] transition-colors cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        className="px-4 sm:px-6 py-2.5 rounded-xl bg-[#0E3A2F] hover:bg-[#0A2B23] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold tracking-wide transition-all cursor-pointer shrink-0 shadow-sm"
+                      >
+                        {hp.model_finder_button_text || "Search"}
+                      </button>
+                    </div>
 
-                  {finderFocused && finderSuggestions.length > 0 && (
-                    <div className="absolute left-0 right-0 top-full mt-2 bg-white text-[#12231E] rounded-2xl shadow-2xl border border-[#EAE8E2] overflow-hidden z-30">
-                      {finderSuggestions.map((item: any) => {
-                        const img = getImageUrl(item.images?.[0] || item.primary_image);
-                        const price = item.discount_price || item.base_price || 0;
-                        return (
-                          <Link
-                            key={item.id}
-                            href={`/products/${item.slug}`}
-                            className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F8F7F4] border-b border-[#F3F2EE] last:border-b-0 transition-colors"
+                    {finderFocused && finderSuggestions.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full mt-2 bg-white text-[#12231E] rounded-2xl shadow-[0_16px_40px_rgba(14,58,47,0.14)] border border-[#E4E7E0] overflow-hidden z-30">
+                        {finderSuggestions.map((item: any) => {
+                          const img = getImageUrl(
+                            item.images?.[0]?.url || item.images?.[0] || item.primary_image
+                          );
+                          const price = item.discount_price || item.base_price || 0;
+                          return (
+                            <Link
+                              key={item.id}
+                              href={`/products/${item.slug}`}
+                              className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F8F7F4] border-b border-[#F3F2EE] last:border-b-0 transition-colors"
+                            >
+                              <img
+                                src={img}
+                                alt={item.name}
+                                className="w-10 h-10 rounded-lg object-cover bg-[#F4F3EF] border border-[#EAE8E2] shrink-0"
+                                onError={(e) => {
+                                  const t = e.currentTarget;
+                                  t.onerror = null;
+                                  t.src = PLACEHOLDER_PRODUCT_SVG;
+                                }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-semibold text-[#12231E] truncate">
+                                  {item.name}
+                                </p>
+                                {item.category?.name && (
+                                  <p className="text-[11px] text-[#5A6B65] truncate">
+                                    {item.category.name}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="text-xs font-bold text-[#0E3A2F] shrink-0">
+                                {formatCurrency(price)}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </form>
+
+                  {modelQuickChips.length > 0 && (
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A6B65] shrink-0">
+                        Popular
+                      </span>
+                      <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible [scrollbar-width:none] pb-0.5 sm:pb-0">
+                        {modelQuickChips.map((chip: string) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            onClick={() =>
+                              router.push(`/products?search=${encodeURIComponent(chip)}`)
+                            }
+                            className="shrink-0 px-3 py-1.5 rounded-full bg-white hover:bg-[#0E3A2F] text-[#12231E] hover:text-white border border-[#E2E6DD] hover:border-[#0E3A2F] text-[11px] font-medium transition-colors cursor-pointer shadow-[0_1px_2px_rgba(14,58,47,0.03)]"
                           >
-                            <img
-                              src={img}
-                              alt={item.name}
-                              className="w-10 h-10 rounded-lg object-cover bg-[#F4F3EF] shrink-0"
-                              onError={(e) => {
-                                const t = e.currentTarget;
-                                t.onerror = null;
-                                t.src = PLACEHOLDER_PRODUCT_SVG;
-                              }}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-[#12231E] truncate">
-                                {item.name}
-                              </p>
-                              <p className="text-[11px] text-[#5A6B65] truncate">
-                                {item.category?.name || "Accessory"}
-                              </p>
-                            </div>
-                            <span className="text-xs font-bold text-[#C94A3D] shrink-0">
-                              {formatCurrency(price)}
-                            </span>
-                          </Link>
-                        );
-                      })}
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
-                </form>
-
-                {modelQuickChips.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pl-1">
-                    <span className="text-[11px] text-[#D6E2C5]/80 font-medium mr-1">Popular:</span>
-                    {modelQuickChips.map((chip: string) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => router.push(`/products?search=${encodeURIComponent(chip)}`)}
-                        className="px-3 py-1 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0E3A2F] border border-white/15 text-[11px] font-medium transition-colors cursor-pointer"
-                      >
-                        {chip}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
           </Reveal>
         )}
 
-        {/* ── 8. DYNAMIC TRUST BAR (Single Horizontal Row on Mobile & Desktop + Uniform Hover on All 4 Cards) ── */}
+        {/* ── 8. DYNAMIC TRUST BAR (One-Time Scroll-Peek on Mobile When Scrolled Into View, Then Free Swipe) ── */}
         {showTrustBar && trustBarItems.length > 0 && (
           <Reveal>
-          <section className="flex flex-nowrap overflow-x-auto snap-x snap-mandatory gap-2 pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:gap-3 lg:overflow-visible lg:pb-0">
+          <section
+            ref={trustBarRef}
+            onTouchStart={() => {
+              trustPeekCancelledRef.current = true;
+            }}
+            onPointerDown={() => {
+              trustPeekCancelledRef.current = true;
+            }}
+            className="flex flex-nowrap overflow-x-auto scroll-smooth snap-x snap-mandatory gap-2 pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:gap-3 lg:overflow-visible lg:pb-0"
+          >
             {trustBarItems.map((item: any, idx: number) => {
               const isSupportPhone = item.icon === "phone" && whatsappNumber.length >= 10;
               const isInteractive = isSupportPhone || Boolean(item.href);

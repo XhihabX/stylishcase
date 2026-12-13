@@ -18,9 +18,8 @@ import {
   X,
   ChevronRight,
   ChevronDown,
-  Smartphone,
   MapPin,
-  PackageSearch,
+  ArrowUpRight,
 } from "lucide-react";
 import { useStorefrontConfig, useStorefrontCategories } from "@/lib/hooks/useStorefront";
 import { useQuery } from "@tanstack/react-query";
@@ -43,6 +42,7 @@ export default function StorefrontFooter() {
 
   const general = config?.general || (config as any)?.data?.general || (config as any) || {};
   const siteName = general.store_name || general.site_name || "Stylish Case BD";
+  const tagline = (general.tagline || general.site_tagline || "Protect In Style").trim();
   const supportPhone = (general.support_phone || "").trim();
   const storeAddress = (general.store_address || "Dhaka, Bangladesh").trim();
   const footerDescription =
@@ -115,150 +115,132 @@ export default function StorefrontFooter() {
 
   return (
     <>
-      <footer className="bg-[#0E3A2F] text-white pt-10 md:pt-14 pb-24 md:pb-8 border-t border-white/10">
+      <footer className="bg-gradient-to-b from-[#0E3A2F] via-[#0B2D24] to-[#08211B] text-[#F7F6F2] pt-9 md:pt-14 pb-24 md:pb-8 border-t border-white/[0.08]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          {/* ── MOBILE ORGANIC LUXURY FOOTER (< md) ── */}
+          {/* ── MOBILE COMPACT EDITORIAL FOOTER (< md) ── */}
           <div className="md:hidden">
-            {/* Centered Brand Identity Header */}
-            <div className="flex flex-col items-center text-center pb-7">
-              <Link href="/" className="inline-flex flex-col items-center gap-2.5 group">
-                <span className="h-11 w-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#D6E2C5] shadow-sm">
-                  <Smartphone className="h-5 w-5" />
-                </span>
-                <div>
-                  <span className="font-serif font-bold text-lg tracking-tight text-white block leading-none">
+            {/* Left-Aligned Compact Brand Header */}
+            <div className="pb-6 space-y-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <Link href="/" className="inline-block group">
+                  <span className="font-serif font-bold text-xl tracking-tight text-white block leading-none">
                     {siteName}
                   </span>
-                  <span className="text-[10px] tracking-[0.22em] uppercase text-[#D6E2C5]/80 font-semibold mt-1.5 block">
-                    Protect In Style
+                  <span className="text-[9.5px] tracking-[0.22em] uppercase text-[#D6E2C5]/80 font-semibold mt-1.5 block">
+                    {tagline}
                   </span>
-                </div>
-              </Link>
+                </Link>
 
-              <p className="text-xs text-[#E4ECDC]/75 leading-relaxed max-w-xs mt-3.5">
+                {hasAnySocial && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {facebookUrl && (
+                      <a
+                        href={facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                        title="Facebook"
+                        aria-label="Facebook"
+                      >
+                        <Facebook className="h-3.5 w-3.5 fill-current" />
+                      </a>
+                    )}
+                    {instagramUrl && (
+                      <a
+                        href={instagramUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                        title="Instagram"
+                        aria-label="Instagram"
+                      >
+                        <Instagram className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {tiktokUrl && (
+                      <a
+                        href={tiktokUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                        title="TikTok"
+                        aria-label="TikTok"
+                      >
+                        <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
+                          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.81 4.47V12.9a8.27 8.27 0 0 0 5.78 2.29V11.7a4.84 4.84 0 0 1-3.77-4.25v-.76h3.77z" />
+                        </svg>
+                      </a>
+                    )}
+                    {youtubeUrl && (
+                      <a
+                        href={youtubeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                        title="YouTube"
+                        aria-label="YouTube"
+                      >
+                        <Youtube className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <p className="text-xs text-[#C8D4CC] leading-relaxed">
                 {footerDescription}
               </p>
 
-              <span className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.07] border border-white/10 text-[11px] font-medium text-[#D6E2C5]/90">
-                <MapPin className="h-3 w-3 shrink-0" />
-                <span>{storeAddress}</span>
-              </span>
-
-              {/* Quick 1-Tap Action Pills */}
-              <div className="grid grid-cols-2 gap-2.5 w-full max-w-xs mt-5">
-                <Link
-                  href="/track-order"
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors"
-                >
-                  <PackageSearch className="h-3.5 w-3.5 text-[#D6E2C5]" />
-                  <span>Track Order</span>
-                </Link>
-                {whatsappNumber.length >= 10 ? (
+              {/* Inline Location & Direct Contact Strip */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 text-[11.5px] text-[#D6E2C5]/90">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                  <span>{storeAddress}</span>
+                </span>
+                {supportPhone && (
+                  <a
+                    href={`tel:${supportPhone}`}
+                    className="inline-flex items-center gap-1.5 text-white hover:text-[#D6E2C5] font-mono font-semibold transition-colors"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5 text-[#D6E2C5]" />
+                    <span>{supportPhone}</span>
+                  </a>
+                )}
+                {whatsappNumber.length >= 10 && (
                   <a
                     href={`https://wa.me/${whatsappNumber}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[#D6E2C5] hover:bg-white text-[#0E3A2F] text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-1.5 text-white hover:text-[#D6E2C5] font-semibold transition-colors"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
+                    <MessageCircle className="h-3.5 w-3.5 text-[#D6E2C5]" />
                     <span>WhatsApp</span>
                   </a>
-                ) : (
-                  <Link
-                    href="/contact"
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[#D6E2C5] hover:bg-white text-[#0E3A2F] text-xs font-bold transition-colors"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>Support</span>
-                  </Link>
                 )}
               </div>
-
-              {supportPhone && (
-                <a
-                  href={`tel:${supportPhone}`}
-                  className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-bold text-white/90 hover:text-[#D6E2C5] font-mono transition-colors"
-                >
-                  <PhoneCall className="h-3.5 w-3.5 text-[#D6E2C5]" />
-                  <span>{supportPhone}</span>
-                </a>
-              )}
-
-              {hasAnySocial && (
-                <div className="flex items-center justify-center gap-2.5 mt-4">
-                  {facebookUrl && (
-                    <a
-                      href={facebookUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
-                      title="Facebook"
-                      aria-label="Facebook"
-                    >
-                      <Facebook className="h-4 w-4 fill-current" />
-                    </a>
-                  )}
-                  {instagramUrl && (
-                    <a
-                      href={instagramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
-                      title="Instagram"
-                      aria-label="Instagram"
-                    >
-                      <Instagram className="h-4 w-4" />
-                    </a>
-                  )}
-                  {tiktokUrl && (
-                    <a
-                      href={tiktokUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
-                      title="TikTok"
-                      aria-label="TikTok"
-                    >
-                      <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
-                        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.81 4.47V12.9a8.27 8.27 0 0 0 5.78 2.29V11.7a4.84 4.84 0 0 1-3.77-4.25v-.76h3.77z" />
-                      </svg>
-                    </a>
-                  )}
-                  {youtubeUrl && (
-                    <a
-                      href={youtubeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
-                      title="YouTube"
-                      aria-label="YouTube"
-                    >
-                      <Youtube className="h-4 w-4" />
-                    </a>
-                  )}
-                </div>
-              )}
             </div>
 
-            {/* Luxury Collapsible Accordion Navigation */}
-            <div className="border-t border-b border-white/10 divide-y divide-white/10">
+            {/* Clean Hairline Collapsible Accordions */}
+            <div className="border-t border-b border-white/[0.09] divide-y divide-white/[0.09]">
               {/* Accordion 1: Shop */}
               <div>
                 <button
                   type="button"
                   onClick={() => toggleMobileSection("shop")}
                   aria-expanded={openMobileSection === "shop"}
-                  className="w-full py-4 flex items-center justify-between text-left"
+                  className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
                 >
-                  <span className="font-serif font-bold text-sm tracking-wide text-white">Shop</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                    Shop
+                  </span>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#D6E2C5] transition-transform duration-200 ${
+                    className={`h-4 w-4 text-[#D6E2C5]/80 transition-transform duration-200 ${
                       openMobileSection === "shop" ? "rotate-180" : ""
                     }`}
                   />
                 </button>
                 {openMobileSection === "shop" && (
-                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs text-[#E4ECDC]/80">
+                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[#C8D4CC]">
                     <li>
                       <Link href="/products" className="hover:text-white transition-colors block py-0.5">
                         All Accessories
@@ -308,23 +290,25 @@ export default function StorefrontFooter() {
                 )}
               </div>
 
-              {/* Accordion 2: Customer Service */}
+              {/* Accordion 2: Customer Care */}
               <div>
                 <button
                   type="button"
                   onClick={() => toggleMobileSection("service")}
                   aria-expanded={openMobileSection === "service"}
-                  className="w-full py-4 flex items-center justify-between text-left"
+                  className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
                 >
-                  <span className="font-serif font-bold text-sm tracking-wide text-white">Customer Service</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                    Customer Care
+                  </span>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#D6E2C5] transition-transform duration-200 ${
+                    className={`h-4 w-4 text-[#D6E2C5]/80 transition-transform duration-200 ${
                       openMobileSection === "service" ? "rotate-180" : ""
                     }`}
                   />
                 </button>
                 {openMobileSection === "service" && (
-                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs text-[#E4ECDC]/80">
+                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[#C8D4CC]">
                     <li>
                       <Link href="/track-order" className="hover:text-white transition-colors block py-0.5">
                         Track Order
@@ -364,121 +348,85 @@ export default function StorefrontFooter() {
                 )}
               </div>
 
-              {/* Accordion 3: Support & Policies */}
+              {/* Accordion 3: Policies */}
               <div>
                 <button
                   type="button"
                   onClick={() => toggleMobileSection("policies")}
                   aria-expanded={openMobileSection === "policies"}
-                  className="w-full py-4 flex items-center justify-between text-left"
+                  className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
                 >
-                  <span className="font-serif font-bold text-sm tracking-wide text-white">Support &amp; Policies</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                    Policies
+                  </span>
                   <ChevronDown
-                    className={`h-4 w-4 text-[#D6E2C5] transition-transform duration-200 ${
+                    className={`h-4 w-4 text-[#D6E2C5]/80 transition-transform duration-200 ${
                       openMobileSection === "policies" ? "rotate-180" : ""
                     }`}
                   />
                 </button>
                 {openMobileSection === "policies" && (
-                  <div className="pb-4 space-y-3">
-                    <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs text-[#E4ECDC]/80">
-                      <li>
-                        <Link href="/terms" className="hover:text-white transition-colors block py-0.5">
-                          Terms &amp; 7-Day Returns
+                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[#C8D4CC]">
+                    <li>
+                      <Link href="/terms" className="hover:text-white transition-colors block py-0.5">
+                        Terms &amp; 7-Day Returns
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/privacy" className="hover:text-white transition-colors block py-0.5">
+                        Privacy Policy
+                      </Link>
+                    </li>
+                    {legalPages.map((p) => (
+                      <li key={p.id}>
+                        <Link
+                          href={getPageUrl(p.slug)}
+                          className="hover:text-white transition-colors block py-0.5 truncate"
+                        >
+                          {p.title}
                         </Link>
                       </li>
-                      <li>
-                        <Link href="/privacy" className="hover:text-white transition-colors block py-0.5">
-                          Privacy Policy
-                        </Link>
-                      </li>
-                      {legalPages.map((p) => (
-                        <li key={p.id}>
-                          <Link
-                            href={getPageUrl(p.slug)}
-                            className="hover:text-white transition-colors block py-0.5 truncate"
-                          >
-                            {p.title}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-
-                    {facebookUrl && (
-                      <a
-                        href={facebookUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-white/10 hover:bg-white/15 rounded-2xl p-2.5 border border-white/15 flex items-center justify-between gap-2.5 transition-colors"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="h-8 w-8 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0">
-                            <Facebook className="h-4 w-4 text-white fill-white" />
-                          </div>
-                          <div className="min-w-0 text-left">
-                            <div className="flex items-center gap-1">
-                              <span className="font-bold text-xs text-white truncate">
-                                {facebookPageName}
-                              </span>
-                              <BadgeCheck className="h-3.5 w-3.5 text-[#D6E2C5] shrink-0" />
-                            </div>
-                            {facebookFollowers && (
-                              <p className="text-[10px] text-[#E4ECDC]/75 truncate">
-                                {facebookFollowers}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-1 rounded-full bg-white text-[#0E3A2F] text-[10px] font-bold shrink-0">
-                          Follow
-                        </span>
-                      </a>
-                    )}
-                  </div>
+                    ))}
+                  </ul>
                 )}
               </div>
             </div>
           </div>
 
-          {/* ── DESKTOP Balanced 4-Column Deep Forest Pine Footer Grid (md+) ── */}
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-12 gap-9 lg:gap-10 text-left items-start pb-11 border-b border-white/10">
-            {/* Column 1 (4 Cols): Brand Identity & Social Circles */}
+          {/* ── DESKTOP BALANCED 12-COLUMN EDITORIAL FOOTER (md+) ── */}
+          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 text-left items-start pb-11 border-b border-white/[0.08]">
+            {/* Column 1 (4 Cols): Brand Wordmark, Story & Social */}
             <div className="lg:col-span-4 space-y-4">
-              <Link href="/" className="inline-flex items-center gap-3 group">
-                <span className="h-10 w-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#D6E2C5] shrink-0">
-                  <Smartphone className="h-5 w-5" />
+              <Link href="/" className="inline-block group">
+                <span className="font-serif font-bold text-2xl tracking-tight text-white block leading-none">
+                  {siteName}
                 </span>
-                <div>
-                  <span className="font-serif font-bold text-lg tracking-tight text-white block leading-none">
-                    {siteName}
-                  </span>
-                  <span className="text-[10px] tracking-[0.2em] uppercase text-[#D6E2C5]/80 font-semibold mt-1 block">
-                    Protect In Style
-                  </span>
-                </div>
+                <span className="text-[10px] tracking-[0.22em] uppercase text-[#D6E2C5]/80 font-semibold mt-1.5 block">
+                  {tagline}
+                </span>
               </Link>
 
-              <p className="text-xs text-[#E4ECDC]/75 leading-relaxed max-w-xs">
+              <p className="text-xs text-[#C8D4CC] leading-relaxed max-w-xs">
                 {footerDescription}
               </p>
 
-              <p className="text-xs text-[#D6E2C5]/80 inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <p className="text-xs text-[#D6E2C5]/85 inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 shrink-0 opacity-80" />
                 <span>{storeAddress}</span>
               </p>
 
               {hasAnySocial && (
-                <div className="flex items-center gap-2.5 pt-1">
+                <div className="flex items-center gap-2 pt-1">
                   {facebookUrl && (
                     <a
                       href={facebookUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
+                      className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
                       title="Facebook"
                       aria-label="Facebook"
                     >
-                      <Facebook className="h-4 w-4 fill-current" />
+                      <Facebook className="h-3.5 w-3.5 fill-current" />
                     </a>
                   )}
                   {instagramUrl && (
@@ -486,11 +434,11 @@ export default function StorefrontFooter() {
                       href={instagramUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
+                      className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
                       title="Instagram"
                       aria-label="Instagram"
                     >
-                      <Instagram className="h-4 w-4" />
+                      <Instagram className="h-3.5 w-3.5" />
                     </a>
                   )}
                   {tiktokUrl && (
@@ -498,11 +446,11 @@ export default function StorefrontFooter() {
                       href={tiktokUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
+                      className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
                       title="TikTok"
                       aria-label="TikTok"
                     >
-                      <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+                      <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
                         <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.81 4.47V12.9a8.27 8.27 0 0 0 5.78 2.29V11.7a4.84 4.84 0 0 1-3.77-4.25v-.76h3.77z" />
                       </svg>
                     </a>
@@ -512,11 +460,11 @@ export default function StorefrontFooter() {
                       href={youtubeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-9 w-9 rounded-full bg-white/10 hover:bg-[#D6E2C5] text-white hover:text-[#0E3A2F] flex items-center justify-center transition-colors"
+                      className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
                       title="YouTube"
                       aria-label="YouTube"
                     >
-                      <Youtube className="h-4 w-4" />
+                      <Youtube className="h-3.5 w-3.5" />
                     </a>
                   )}
                 </div>
@@ -524,9 +472,11 @@ export default function StorefrontFooter() {
             </div>
 
             {/* Column 2 (2 Cols): Shop */}
-            <div className="lg:col-span-2 space-y-3.5">
-              <h4 className="font-serif font-bold text-sm text-white">Shop</h4>
-              <ul className="space-y-2.5 text-xs text-[#E4ECDC]/75">
+            <div className="lg:col-span-2 space-y-4">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                Shop
+              </h4>
+              <ul className="space-y-2.5 text-xs text-[#C8D4CC]">
                 <li>
                   <Link href="/products" className="hover:text-white transition-colors block">
                     All Accessories
@@ -590,10 +540,12 @@ export default function StorefrontFooter() {
               </ul>
             </div>
 
-            {/* Column 3 (3 Cols): Customer Service */}
-            <div className="lg:col-span-3 space-y-3.5">
-              <h4 className="font-serif font-bold text-sm text-white">Customer Service</h4>
-              <ul className="space-y-2.5 text-xs text-[#E4ECDC]/75">
+            {/* Column 3 (3 Cols): Customer Care */}
+            <div className="lg:col-span-3 space-y-4">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                Customer Care
+              </h4>
+              <ul className="space-y-2.5 text-xs text-[#C8D4CC]">
                 <li>
                   <Link href="/track-order" className="hover:text-white transition-colors block">
                     Track Order
@@ -632,11 +584,61 @@ export default function StorefrontFooter() {
               </ul>
             </div>
 
-            {/* Column 4 (3 Cols): Support & Policies */}
-            <div className="lg:col-span-3 space-y-3.5">
-              <h4 className="font-serif font-bold text-sm text-white">Support &amp; Policies</h4>
+            {/* Column 4 (3 Cols): Direct Support & Policies */}
+            <div className="lg:col-span-3 space-y-4">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                Direct Support
+              </h4>
 
-              <ul className="space-y-2.5 text-xs text-[#E4ECDC]/75">
+              {(supportPhone || whatsappNumber.length >= 10 || facebookUrl) && (
+                <div className="rounded-2xl bg-white/[0.04] border border-white/[0.09] p-4 space-y-2.5">
+                  {supportPhone && (
+                    <a
+                      href={`tel:${supportPhone}`}
+                      className="flex items-center justify-between gap-2 text-xs font-semibold text-white hover:text-[#D6E2C5] transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2 font-mono">
+                        <PhoneCall className="h-3.5 w-3.5 text-[#D6E2C5]" />
+                        <span>{supportPhone}</span>
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-50" />
+                    </a>
+                  )}
+                  {whatsappNumber.length >= 10 && (
+                    <a
+                      href={`https://wa.me/${whatsappNumber}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 text-xs font-semibold text-[#D6E2C5] hover:text-white transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Chat on WhatsApp</span>
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-70" />
+                    </a>
+                  )}
+                  {facebookUrl && (
+                    <a
+                      href={facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.08] text-xs text-[#C8D4CC] hover:text-white transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <BadgeCheck className="h-3.5 w-3.5 text-[#D6E2C5] shrink-0" />
+                        <span className="truncate font-medium">
+                          {facebookPageName}
+                          {facebookFollowers ? ` · ${facebookFollowers}` : ""}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <ul className="space-y-2 text-xs text-[#C8D4CC]">
                 <li>
                   <Link href="/terms" className="hover:text-white transition-colors block">
                     Terms &amp; 7-Day Returns
@@ -658,92 +660,21 @@ export default function StorefrontFooter() {
                   </li>
                 ))}
               </ul>
-
-              {(supportPhone || whatsappNumber.length >= 10) && (
-                <div className="pt-2 space-y-2.5">
-                  {supportPhone && (
-                    <a
-                      href={`tel:${supportPhone}`}
-                      className="inline-flex items-center gap-2 text-sm font-bold text-white hover:text-[#D6E2C5] transition-colors font-mono"
-                    >
-                      <PhoneCall className="h-4 w-4 text-[#D6E2C5]" />
-                      <span>{supportPhone}</span>
-                    </a>
-                  )}
-                  {whatsappNumber.length >= 10 && (
-                    <div>
-                      <a
-                        href={`https://wa.me/${whatsappNumber}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#D6E2C5] hover:bg-white text-[#0E3A2F] text-xs font-bold transition-colors"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        <span>Chat on WhatsApp</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {facebookUrl && (
-                <a
-                  href={facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-white/10 hover:bg-white/15 rounded-2xl p-2.5 border border-white/15 flex items-center justify-between gap-2.5 transition-colors"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="h-8 w-8 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0">
-                      <Facebook className="h-4 w-4 text-white fill-white" />
-                    </div>
-                    <div className="min-w-0 text-left">
-                      <div className="flex items-center gap-1">
-                        <span className="font-bold text-xs text-white truncate">
-                          {facebookPageName}
-                        </span>
-                        <BadgeCheck className="h-3.5 w-3.5 text-[#D6E2C5] shrink-0" />
-                      </div>
-                      {facebookFollowers && (
-                        <p className="text-[10px] text-[#E4ECDC]/75 truncate">
-                          {facebookFollowers}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-white text-[#0E3A2F] text-[10px] font-bold shrink-0">
-                    Follow
-                  </span>
-                </a>
-              )}
             </div>
           </div>
 
-          {/* ── Single Clean Integrated Bottom Legal Bar ── */}
-          <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3.5 md:gap-4 text-xs text-[#E4ECDC]/70">
-            <div className="order-1 md:order-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/10 text-[11px] font-medium text-[#E4ECDC]">
-              <span>Bangladesh (BDT ৳)</span>
-              <span className="opacity-40">·</span>
-              <span className="text-[#D6E2C5]">Nationwide COD</span>
-            </div>
-
-            <div className="order-2 md:order-2 flex items-center justify-center flex-wrap gap-x-3 gap-y-1 md:gap-5">
-              <Link href="/privacy" className="hover:text-white transition-colors">
-                Privacy Policy
-              </Link>
-              <span className="md:hidden opacity-30">·</span>
-              <Link href="/terms" className="hover:text-white transition-colors">
-                Terms of Service
-              </Link>
-              <span className="md:hidden opacity-30">·</span>
-              <Link href="/contact" className="hover:text-white transition-colors">
-                Support
-              </Link>
-            </div>
-
-            <p className="order-3 md:order-1 text-center md:text-left text-[11px] md:text-xs text-[#E4ECDC]/60 md:text-[#E4ECDC]/70">
+          {/* ── Clean Single-Row Bottom Bar (Zero Duplicate Links) ── */}
+          <div className="pt-5 md:pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-[11px] sm:text-xs text-[#C8D4CC]/75">
+            <p>
               &copy; {new Date().getFullYear()} {siteName}. All rights reserved.
             </p>
+            <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#D6E2C5]/85">
+              <span>Nationwide COD</span>
+              <span className="opacity-35">·</span>
+              <span>Doorstep Inspection</span>
+              <span className="opacity-35">·</span>
+              <span>Bangladesh (BDT ৳)</span>
+            </div>
           </div>
         </div>
       </footer>

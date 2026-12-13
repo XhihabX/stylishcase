@@ -31,9 +31,27 @@ import * as z from "zod";
 import { trackFbEvent } from "@/components/storefront/FacebookPixel";
 import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
 
+function normalizeBdPhone(raw: unknown): string {
+  const digits = String(raw ?? "").replace(/[\s\-()]+/g, "").replace(/^\+?88/, "");
+  return digits;
+}
+
+function getItemEffectivePrice(item: CartItem): number {
+  const vDisc = Number(item.variant?.discount_price || 0);
+  const vPrice = Number(item.variant?.price || 0);
+  const pDisc = Number(item.product?.discount_price || 0);
+  const pBase = Number(item.product?.base_price || 0);
+  const base = vPrice > 0 ? vPrice : pBase;
+  const disc = vDisc > 0 ? vDisc : (pDisc > 0 ? pDisc : 0);
+  return disc > 0 && disc < base ? disc : base;
+}
+
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
-  phone: z.string().regex(/^01[3-9]\d{8}$/, "Must be a valid Bangladeshi phone number (e.g. 01712345678)"),
+  phone: z.preprocess(
+    normalizeBdPhone,
+    z.string().regex(/^01[3-9]\d{8}$/, "Must be a valid Bangladeshi phone number (e.g. 01712345678)")
+  ),
   email: z.string().email("Invalid email address").optional().or(z.literal("")),
   address: z.string().min(5, "Street address must be at least 5 characters"),
   destination: z.enum(["inside_dhaka", "outside_dhaka"]),
@@ -88,8 +106,15 @@ export default function CheckoutPage() {
         if (directRaw) {
           try {
             const parsed = JSON.parse(directRaw);
-            if (parsed && parsed.product && parsed.variant) {
-              setCheckoutItems([parsed]);
+            // Support BOTH array format (ProductCard, BundleUpsellBox, Spotlight) AND single-object format (PDP)
+            const normalizedList: CartItem[] = Array.isArray(parsed)
+              ? parsed.filter((entry: any) => entry && entry.product && entry.variant)
+              : parsed && parsed.product && parsed.variant
+              ? [parsed]
+              : [];
+
+            if (normalizedList.length > 0) {
+              setCheckoutItems(normalizedList);
               setIsDirectBuy(true);
               setIsInitialized(true);
               return;
@@ -150,16 +175,10 @@ export default function CheckoutPage() {
   const notesValue = watch("notes");
 
   // Dynamic calculations based strictly on checkoutItems
-  const checkoutSubtotal = checkoutItems.reduce((acc, it) => {
-    const vDisc = Number(it.variant?.discount_price || 0);
-    const vPrice = Number(it.variant?.price || 0);
-    const pDisc = Number(it.product?.discount_price || 0);
-    const pBase = Number(it.product?.base_price || 0);
-    const base = vPrice > 0 ? vPrice : pBase;
-    const disc = vDisc > 0 ? vDisc : (pDisc > 0 ? pDisc : 0);
-    const price = disc > 0 && disc < base ? disc : base;
-    return acc + price * it.quantity;
-  }, 0);
+  const checkoutSubtotal = checkoutItems.reduce(
+    (acc, it) => acc + getItemEffectivePrice(it) * it.quantity,
+    0
+  );
 
   // Dynamic Shipping Fee Calculator synced from Admin Settings
   const insideDhakaFee = Number(storefrontConfig?.shipping?.inside_dhaka_fee ?? 70);
@@ -193,12 +212,27 @@ export default function CheckoutPage() {
     setValue("notes", `${current.trim()}${separator}${tag}`);
   };
 
+  const syncDirectBuySession = (nextItems: CartItem[]) => {
+    if (!isDirectBuy || typeof window === "undefined") return;
+    try {
+      if (nextItems.length === 0) {
+        sessionStorage.removeItem("stylishcase_direct_buy");
+      } else {
+        sessionStorage.setItem("stylishcase_direct_buy", JSON.stringify(nextItems));
+      }
+    } catch {}
+  };
+
   const handleQtyChange = (currentItem: CartItem, delta: number) => {
     const newQty = currentItem.quantity + delta;
     if (newQty < 1) return;
-    setCheckoutItems((prev) =>
-      prev.map((it) => (it.variant.id === currentItem.variant.id ? { ...it, quantity: newQty } : it))
-    );
+    setCheckoutItems((prev) => {
+      const next = prev.map((it) =>
+        it.variant.id === currentItem.variant.id ? { ...it, quantity: newQty } : it
+      );
+      syncDirectBuySession(next);
+      return next;
+    });
     if (!isDirectBuy) {
       updateQuantity(currentItem.variant.id.toString(), newQty);
     }
@@ -208,8 +242,48 @@ export default function CheckoutPage() {
     }
   };
 
+  const handleVariantChange = (currentItem: CartItem, newVariantId: number) => {
+    const variants: any[] = Array.isArray(currentItem.product?.variants)
+      ? currentItem.product.variants
+      : [];
+    const nextVariant = variants.find((v: any) => Number(v.id) === Number(newVariantId));
+    if (!nextVariant || Number(nextVariant.id) === Number(currentItem.variant.id)) return;
+
+    setCheckoutItems((prev) => {
+      const existingSame = prev.find((it) => Number(it.variant.id) === Number(nextVariant.id));
+      let next: CartItem[];
+      if (existingSame) {
+        // Merge quantities cleanly if buyer switches to a variant already in checkout
+        next = prev
+          .filter((it) => Number(it.variant.id) !== Number(currentItem.variant.id))
+          .map((it) =>
+            Number(it.variant.id) === Number(nextVariant.id)
+              ? { ...it, quantity: it.quantity + currentItem.quantity }
+              : it
+          );
+      } else {
+        next = prev.map((it) =>
+          Number(it.variant.id) === Number(currentItem.variant.id)
+            ? { ...it, id: String(nextVariant.id), variant: nextVariant }
+            : it
+        );
+      }
+      syncDirectBuySession(next);
+      return next;
+    });
+
+    if (appliedPromo) {
+      setAppliedPromo(null);
+      setPromoError("Selection updated — please re-apply your promo code.");
+    }
+  };
+
   const handleRemoveCheckoutItem = (variantId: number | string) => {
-    setCheckoutItems((prev) => prev.filter((it) => it.variant.id !== variantId));
+    setCheckoutItems((prev) => {
+      const next = prev.filter((it) => it.variant.id !== variantId);
+      syncDirectBuySession(next);
+      return next;
+    });
     if (!isDirectBuy) {
       removeItem(variantId.toString());
     }
@@ -856,19 +930,22 @@ export default function CheckoutPage() {
               {/* Cart Items List */}
               <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
                 {checkoutItems.map((item, i) => {
+                  const firstImg = item.product?.images?.[0] as any;
                   const imgUrl = getImageUrl(
                     item.variant?.image_url ||
-                      item.product?.images?.[0] ||
+                      firstImg?.url ||
+                      firstImg?.image_url ||
+                      firstImg ||
                       (item.product as any)?.image_url ||
                       (item.product as any)?.primary_image
                   );
-                  const unitPrice =
-                    item.variant?.discount_price ||
-                    item.variant?.price ||
-                    item.product?.discount_price ||
-                    item.product?.base_price ||
-                    0;
-                  const sizeLabel = item.variant?.size || "Standard";
+                  const unitPrice = getItemEffectivePrice(item);
+                  const variantMeta = [item.variant?.size, item.variant?.color]
+                    .filter(Boolean)
+                    .join(" · ") || "Standard";
+                  const selectableVariants: any[] = Array.isArray(item.product?.variants)
+                    ? item.product.variants.filter((v: any) => v.is_active !== false)
+                    : [];
 
                   return (
                     <div
@@ -881,7 +958,7 @@ export default function CheckoutPage() {
                         className="w-16 h-16 object-cover rounded-xl shrink-0 bg-[#F4F3EF] border border-[#EAE8E2]"
                         onError={handleImageError}
                       />
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                      <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
                         <div className="flex justify-between items-start gap-2">
                           <h4 className="font-semibold text-xs text-[#12231E] line-clamp-1">
                             {item.product?.name}
@@ -896,9 +973,24 @@ export default function CheckoutPage() {
                           </button>
                         </div>
 
-                        <p className="text-[11px] text-[#5A6B65]">
-                          {formatCurrency(unitPrice)} · {sizeLabel}
-                        </p>
+                        {selectableVariants.length > 1 ? (
+                          <select
+                            aria-label={`Select model or color for ${item.product?.name}`}
+                            value={item.variant?.id || ""}
+                            onChange={(e) => handleVariantChange(item, Number(e.target.value))}
+                            className="w-full text-[11px] font-medium bg-white border border-[#DCD8CE] rounded-lg px-2 py-1 text-[#12231E] focus:outline-none focus:border-[#0E3A2F]"
+                          >
+                            {selectableVariants.map((v: any) => (
+                              <option key={v.id} value={v.id}>
+                                {[v.size, v.color].filter(Boolean).join(" · ") || v.sku || "Standard"}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <p className="text-[11px] text-[#5A6B65]">
+                            {formatCurrency(unitPrice)} · {variantMeta}
+                          </p>
+                        )}
 
                         <div className="flex justify-between items-center mt-1">
                           <div className="flex items-center gap-1.5 bg-white border border-[#E7E5DF] rounded-full px-2.5 py-0.5">
