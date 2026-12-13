@@ -1,3 +1,94 @@
+### [2026-12-13] — Final cPanel Production Build, `.env` Packaging & Steadfast Key Alignment
+
+**What:**
+- **Production Check Alignment (`backend/app/Console/Commands/ProductionCheckCommand.php`):** Aligned Steadfast webhook config lookup to `config('services.steadfast.webhook_secret')` matching `config/services.php` and `.env`.
+- **Verified Production Build & Zero-Terminal cPanel Packaging:** Re-verified **25/25 PHPUnit tests (143 assertions)** and **57/57 static Next.js routes (0 errors)** including the latest Emerald showcase backlight, re-framed `hero-samsung.jpg`, and scannable Mobile Footer; packaged fresh `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip` (`--initial-install` ready-to-edit production `.env` with fresh `APP_KEY` and `SYSTEM_MIGRATE_KEY`).
+
+**Why:** Ensure the deployable cPanel zips include every latest UI/UX fix and a properly configured zero-terminal production `.env`.
+**How:** Fixed config lookup, ran full PHPUnit + Next.js static export, and packaged verified archives via `build_cpanel_zips.py --initial-install`.
+**Impact:** Complete, verified 3-file cPanel launch bundle (`stylishcase_frontend_cpanel.zip`, `stylishcase_backend_cpanel.zip`, `stylishcase_database.sql`).
+
+---
+
+### [2026-12-13] — Redesigned Mobile Footer (Always-Visible 2-Column Grid & Quick-Access Tiles)
+
+**What:**
+- **Mobile Footer Upgrade (`frontend/components/storefront/StorefrontFooter.tsx`, `< md` only):** Replaced the 3 collapsed accordions with a clean, immediately scannable mobile layout: crisp brand header, 2-tile frosted Quick-Access bar (`Track Order` + `WhatsApp / Direct Support`), an always-visible 2-column link grid (`Shop` + `Help & Policies`), and a centered store info, social circles, COD trust pill, and copyright strip well clear of the 5-tab mobile bottom nav bar. Desktop (`md+`) remains unchanged.
+
+**Why:** Make the mobile footer immediately scannable, balanced, and 1-tap usable without forcing customers to open collapsed accordions.
+**How:** Pure responsive Tailwind JSX update inside `StorefrontFooter.tsx`.
+**Impact:** Clean, modern mobile footer with zero hidden navigation friction.
+
+---
+
+### [2026-12-13] — Re-Framed Samsung Hero Banner Image to Match Clean Left Negative Space
+
+**What:**
+- **Hero Layout Restored (`frontend/app/(storefront)/page.tsx`):** Reverted Section 1 back to the clean full-bleed layout so both hero slides keep identical typography and CTA button styling.
+- **Re-Framed `frontend/public/hero-samsung.jpg`:** Scaled (`82%`) and right-aligned the Samsung Galaxy covers onto a seamlessly feathered warm-sand backdrop so the leftmost phone cover starts cleanly past the halfway mark (~57%), matching `hero-cases.jpg`'s negative space and preventing mobile text from overlapping the phones.
+
+**Why:** Fix text-over-phone overlap on the Samsung hero slide at the image composition level without altering the clean hero layout.
+**How:** Smoothstep alpha-feathered right-alignment in Pillow + restored Hero JSX.
+**Impact:** Both hero slides align cleanly with zero text sitting on top of the Samsung covers on mobile and desktop.
+
+---
+
+### [2026-12-13] — Fixed Mobile Hero Banner Text & Phone Overlap
+
+**What:**
+- **Mobile Hero Framing (`frontend/app/(storefront)/page.tsx`, Section 1):** Anchored the hero studio photo to the right zone on mobile (`inset-y-0 right-0 w-[62%] sm:inset-0 sm:w-full object-right`) with a seamless mobile-only warm-sand fade scrim (`from-[#ECE1D1] from-[42%] via-[#ECE1D1]/90 via-[54%] to-transparent`) and tightened mobile headline/subtitle/button sizing so text and CTAs never sit on top of the Samsung phone covers while maintaining locked uniform height and button placement across all slides.
+
+**Why:** Prevent mobile hero text and CTA buttons from overlapping the Samsung phone covers on narrow screens while keeping desktop unchanged.
+**How:** Pure responsive Tailwind framing and fade scrim inside Section 1.
+**Impact:** Crisp, readable mobile hero banner with zero text-on-phone overlap.
+
+---
+
+### [2026-12-13] — Clean Brand-Matched Emerald & Frosted White Studio Backlight on Showcase
+
+**What:**
+- **Brand-Native Showcase Glow (`frontend/app/(storefront)/page.tsx`, Section 2B):** Replaced all yellow/gold tints and top beams with a clean, Apple-style frameless studio backlight matched to Stylish Case BD's palette — a soft Deep-Pine Emerald outer aura (`rgba(14,58,47,0.18)` → `rgba(29,122,87,0.11)`), crisp Frosted White + Mint (`#E6F1ED`) inner rim glow hugging the active phone, and a clean neutral pine contact shadow.
+
+**Why:** Eliminate off-brand yellowish/muddy glow and align the showcase lighting seamlessly with the store's Deep Forest Pine & Alabaster luxury aesthetic.
+**How:** Pure Tailwind/JSX radial gradient refinement in `page.tsx`.
+**Impact:** Crisp, modern, brand-consistent showcase lighting on mobile and desktop.
+
+---
+
+### [2026-12-13] — Intensified Multi-Layer Frameless Studio Glow on Active Showcase Phone
+
+**What:**
+- **Noticeable Frameless Spotlight Glow (`frontend/app/(storefront)/page.tsx`, Section 2B):** Boosted the overhead studio beam (`from-[#0E3A2F]/18 via-[#D4AF37]/24`), outer warm gold-to-emerald radial halo (`rgba(234,179,8,0.42)` + `rgba(14,88,68,0.24)`), inner luminous rim backlight behind the active phone (`rgba(255,250,232,0.95)` → `rgba(245,190,70,0.48)`), and warm illuminated floor shadow pool — staying 100% frameless with zero boxes or hard shapes.
+
+**Why:** Make the active floating cover's studio light glow clearly visible and dramatic against the warm ivory backdrop.
+**How:** Pure multi-layer CSS radial gradient/blur tuning in `page.tsx`.
+**Impact:** Rich, unmistakable frameless spotlight glow on both mobile and desktop.
+
+---
+
+### [2026-12-13] — Restored Frameless Warm Champagne Studio Glow on Main Showcase Product
+
+**What:**
+- **Frameless Studio Light Glow (`frontend/app/(storefront)/page.tsx`, Section 2B):** Removed the dark-pine vertical box behind the active phone and restored a 100% frameless warm champagne-gold overhead glow + soft radial behind-phone aura (`rgba(218,186,118,0.30)` + `rgba(14,58,47,0.11)`), preserving the elevated center phone scale (`1.18×`) and recessed flanking covers (`0.66×`/`0.48×`, `opacity: 0.44`/`0.22`).
+
+**Why:** Preserve the clean, frameless floating-phone aesthetic while making the warm studio glow clearly visible behind the highlighted cover.
+**How:** Pure Tailwind/JSX backdrop layer refinement in `page.tsx`.
+**Impact:** Clean, frameless floating spotlight with natural studio warmth on mobile and desktop.
+
+---
+
+### [2026-12-13] — Flagship Deep-Pine Studio Pedestal Highlight for Main Showcase Product
+
+**What:**
+- **Dramatic Center Highlight (`frontend/app/(storefront)/page.tsx`, Section 2B):** Replaced the low-contrast white-on-ivory light beam with a centered vertical **Deep Forest Pine architectural studio pedestal** (`bg-gradient-to-b from-[#0E3A2F] via-[#134A3C] to-[#09241D]`, champagne hairline rim, soft overhead spotlight sheen) positioned cleanly behind the active floating phone (`z-[15]` behind `z-30` phone).
+- **Stronger Foreground/Background Separation:** Boosted center cover presence (`scale: 1.18`, deeper studio drop-shadow, coral `-XX% OFF` / champagne `Featured` badge) while pushing flanking covers wider (`±118%` / `±220%`) and softening their scale/opacity/saturation (`0.66`/`0.48`, `opacity: 0.44`/`0.22`, `saturate-75`).
+
+**Why:** Make the active featured phone cover unmistakably highlighted against the warm ivory section on both mobile and desktop.
+**How:** Pure Tailwind/JSX visual contrast upgrade inside Section 2B with zero backend or Admin changes.
+**Impact:** Crisp 3D gallery focal point on the active cover across all screen sizes.
+
+---
+
 ### [2026-12-13] — 100% Live Production Readiness Hardening, SEO JSON-LD & Verified cPanel Packaging
 
 **What:**

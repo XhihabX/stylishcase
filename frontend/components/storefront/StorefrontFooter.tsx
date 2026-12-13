@@ -17,9 +17,9 @@ import {
   Search,
   X,
   ChevronRight,
-  ChevronDown,
   MapPin,
   ArrowUpRight,
+  PackageSearch,
 } from "lucide-react";
 import { useStorefrontConfig, useStorefrontCategories } from "@/lib/hooks/useStorefront";
 import { useQuery } from "@tanstack/react-query";
@@ -34,11 +34,6 @@ export default function StorefrontFooter() {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [showCategoriesSheet, setShowCategoriesSheet] = useState(false);
   const [mobileSearch, setMobileSearch] = useState("");
-  const [openMobileSection, setOpenMobileSection] = useState<"shop" | "service" | "policies" | null>(null);
-
-  const toggleMobileSection = (section: "shop" | "service" | "policies") => {
-    setOpenMobileSection((prev) => (prev === section ? null : section));
-  };
 
   const general = config?.general || (config as any)?.data?.general || (config as any) || {};
   const siteName = general.store_name || general.site_name || "Stylish Case BD";
@@ -117,82 +112,191 @@ export default function StorefrontFooter() {
     <>
       <footer className="bg-gradient-to-b from-[#0E3A2F] via-[#0B2D24] to-[#08211B] text-[#F7F6F2] pt-9 md:pt-14 pb-24 md:pb-8 border-t border-white/[0.08]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          {/* ── MOBILE COMPACT EDITORIAL FOOTER (< md) ── */}
-          <div className="md:hidden">
-            {/* Left-Aligned Compact Brand Header */}
-            <div className="pb-6 space-y-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <Link href="/" className="inline-block group">
-                  <span className="font-serif font-bold text-xl tracking-tight text-white block leading-none">
-                    {siteName}
-                  </span>
-                  <span className="text-[9.5px] tracking-[0.22em] uppercase text-[#D6E2C5]/80 font-semibold mt-1.5 block">
-                    {tagline}
-                  </span>
-                </Link>
-
-                {hasAnySocial && (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {facebookUrl && (
-                      <a
-                        href={facebookUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
-                        title="Facebook"
-                        aria-label="Facebook"
-                      >
-                        <Facebook className="h-3.5 w-3.5 fill-current" />
-                      </a>
-                    )}
-                    {instagramUrl && (
-                      <a
-                        href={instagramUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
-                        title="Instagram"
-                        aria-label="Instagram"
-                      >
-                        <Instagram className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-                    {tiktokUrl && (
-                      <a
-                        href={tiktokUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
-                        title="TikTok"
-                        aria-label="TikTok"
-                      >
-                        <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.81 4.47V12.9a8.27 8.27 0 0 0 5.78 2.29V11.7a4.84 4.84 0 0 1-3.77-4.25v-.76h3.77z" />
-                        </svg>
-                      </a>
-                    )}
-                    {youtubeUrl && (
-                      <a
-                        href={youtubeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-8 w-8 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
-                        title="YouTube"
-                        aria-label="YouTube"
-                      >
-                        <Youtube className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-
+          {/* ── MOBILE SCANNABLE EDITORIAL FOOTER (< md) ── */}
+          <div className="md:hidden space-y-6">
+            {/* Brand Identity Header */}
+            <div className="space-y-2.5">
+              <Link href="/" className="inline-block">
+                <span className="font-serif font-bold text-xl tracking-tight text-white block leading-none">
+                  {siteName}
+                </span>
+                <span className="text-[9.5px] tracking-[0.22em] uppercase text-[#D6E2C5]/80 font-semibold mt-1.5 block">
+                  {tagline}
+                </span>
+              </Link>
               <p className="text-xs text-[#C8D4CC] leading-relaxed">
                 {footerDescription}
               </p>
+            </div>
 
-              {/* Inline Location & Direct Contact Strip */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 text-[11.5px] text-[#D6E2C5]/90">
+            {/* 2-Tile Frosted Quick-Access Bar (1-Tap Track Order & Direct Support) */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                href="/track-order"
+                className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] active:bg-white/[0.12] border border-white/10 px-3.5 py-2.5 transition-colors"
+              >
+                <span className="h-8 w-8 rounded-lg bg-[#D6E2C5]/15 text-[#D6E2C5] flex items-center justify-center shrink-0">
+                  <PackageSearch className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-white leading-tight">Track Order</span>
+                  <span className="block text-[10px] text-[#C8D4CC]/80 truncate mt-0.5">Live parcel status</span>
+                </div>
+              </Link>
+
+              {whatsappNumber.length >= 10 ? (
+                <a
+                  href={`https://wa.me/${whatsappNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] active:bg-white/[0.12] border border-white/10 px-3.5 py-2.5 transition-colors"
+                >
+                  <span className="h-8 w-8 rounded-lg bg-[#D6E2C5]/15 text-[#D6E2C5] flex items-center justify-center shrink-0">
+                    <MessageCircle className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-white leading-tight">WhatsApp</span>
+                    <span className="block text-[10px] text-[#C8D4CC]/80 truncate mt-0.5">Instant help</span>
+                  </div>
+                </a>
+              ) : supportPhone ? (
+                <a
+                  href={`tel:${supportPhone}`}
+                  className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] active:bg-white/[0.12] border border-white/10 px-3.5 py-2.5 transition-colors"
+                >
+                  <span className="h-8 w-8 rounded-lg bg-[#D6E2C5]/15 text-[#D6E2C5] flex items-center justify-center shrink-0">
+                    <PhoneCall className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-white leading-tight">Call Us</span>
+                    <span className="block text-[10px] text-[#C8D4CC]/80 truncate font-mono mt-0.5">{supportPhone}</span>
+                  </div>
+                </a>
+              ) : (
+                <Link
+                  href="/contact"
+                  className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] active:bg-white/[0.12] border border-white/10 px-3.5 py-2.5 transition-colors"
+                >
+                  <span className="h-8 w-8 rounded-lg bg-[#D6E2C5]/15 text-[#D6E2C5] flex items-center justify-center shrink-0">
+                    <MessageCircle className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-white leading-tight">Support</span>
+                    <span className="block text-[10px] text-[#C8D4CC]/80 truncate mt-0.5">Order &amp; fit help</span>
+                  </div>
+                </Link>
+              )}
+            </div>
+
+            {/* Always-Visible 2-Column Navigation Grid (Zero Hidden Accordions) */}
+            <div className="grid grid-cols-2 gap-x-6 gap-y-5 py-6 border-t border-b border-white/[0.09]">
+              {/* Left Column: Shop */}
+              <div className="space-y-3">
+                <h4 className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                  Shop
+                </h4>
+                <ul className="space-y-2.5 text-xs text-[#C8D4CC]">
+                  <li>
+                    <Link href="/products" className="hover:text-white transition-colors block">
+                      All Accessories
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/products?sort=newest" className="hover:text-white transition-colors block">
+                      New Arrivals
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/products?sort=deals" className="hover:text-white transition-colors block">
+                      Best Deals
+                    </Link>
+                  </li>
+                  {parentCategories.length > 0 ? (
+                    parentCategories.slice(0, 3).map((cat: any) => (
+                      <li key={cat.id}>
+                        <Link
+                          href={`/products?category_id=${cat.id}`}
+                          className="hover:text-white transition-colors block truncate"
+                        >
+                          {cat.name}
+                        </Link>
+                      </li>
+                    ))
+                  ) : (
+                    <>
+                      <li>
+                        <Link href="/products?search=iPhone" className="hover:text-white transition-colors block">
+                          iPhone Cases
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/products?search=Samsung" className="hover:text-white transition-colors block">
+                          Samsung Cases
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/products?search=Protector" className="hover:text-white transition-colors block">
+                          Lens &amp; Glass Guards
+                        </Link>
+                      </li>
+                    </>
+                  )}
+                </ul>
+              </div>
+
+              {/* Right Column: Help & Policies */}
+              <div className="space-y-3">
+                <h4 className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
+                  Help &amp; Policies
+                </h4>
+                <ul className="space-y-2.5 text-xs text-[#C8D4CC]">
+                  <li>
+                    <Link href="/account" className="hover:text-white transition-colors block">
+                      My Account
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/wishlist" className="hover:text-white transition-colors block">
+                      Saved Wishlist
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/contact" className="hover:text-white transition-colors block">
+                      Contact Support
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/about" className="hover:text-white transition-colors block">
+                      About Us
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/terms" className="hover:text-white transition-colors block">
+                      7-Day Returns
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/privacy" className="hover:text-white transition-colors block">
+                      Privacy Policy
+                    </Link>
+                  </li>
+                  {[...companyPages, ...legalPages].slice(0, 3).map((p) => (
+                    <li key={p.id}>
+                      <Link
+                        href={getPageUrl(p.slug)}
+                        className="hover:text-white transition-colors block truncate"
+                      >
+                        {p.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Centered Store Info, Phone & Socials */}
+            <div className="flex flex-col items-center text-center gap-3 pb-1">
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11.5px] text-[#D6E2C5]/85">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 shrink-0 opacity-80" />
                   <span>{storeAddress}</span>
@@ -200,196 +304,68 @@ export default function StorefrontFooter() {
                 {supportPhone && (
                   <a
                     href={`tel:${supportPhone}`}
-                    className="inline-flex items-center gap-1.5 text-white hover:text-[#D6E2C5] font-mono font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 text-white hover:text-[#D6E2C5] font-mono font-semibold"
                   >
                     <PhoneCall className="h-3.5 w-3.5 text-[#D6E2C5]" />
                     <span>{supportPhone}</span>
                   </a>
                 )}
-                {whatsappNumber.length >= 10 && (
-                  <a
-                    href={`https://wa.me/${whatsappNumber}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-white hover:text-[#D6E2C5] font-semibold transition-colors"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5 text-[#D6E2C5]" />
-                    <span>WhatsApp</span>
-                  </a>
-                )}
-              </div>
-            </div>
-
-            {/* Clean Hairline Collapsible Accordions */}
-            <div className="border-t border-b border-white/[0.09] divide-y divide-white/[0.09]">
-              {/* Accordion 1: Shop */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleMobileSection("shop")}
-                  aria-expanded={openMobileSection === "shop"}
-                  className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
-                    Shop
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-[#D6E2C5]/80 transition-transform duration-200 ${
-                      openMobileSection === "shop" ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {openMobileSection === "shop" && (
-                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[#C8D4CC]">
-                    <li>
-                      <Link href="/products" className="hover:text-white transition-colors block py-0.5">
-                        All Accessories
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/products?sort=newest" className="hover:text-white transition-colors block py-0.5">
-                        New Arrivals
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/products?sort=deals" className="hover:text-white transition-colors block py-0.5">
-                        Best Deals
-                      </Link>
-                    </li>
-                    {parentCategories.length > 0 ? (
-                      parentCategories.slice(0, 3).map((cat: any) => (
-                        <li key={cat.id}>
-                          <Link
-                            href={`/products?category_id=${cat.id}`}
-                            className="hover:text-white transition-colors block py-0.5 truncate"
-                          >
-                            {cat.name}
-                          </Link>
-                        </li>
-                      ))
-                    ) : (
-                      <>
-                        <li>
-                          <Link href="/products?search=iPhone" className="hover:text-white transition-colors block py-0.5">
-                            iPhone Cases
-                          </Link>
-                        </li>
-                        <li>
-                          <Link href="/products?search=Samsung" className="hover:text-white transition-colors block py-0.5">
-                            Samsung Cases
-                          </Link>
-                        </li>
-                        <li>
-                          <Link href="/products?search=Protector" className="hover:text-white transition-colors block py-0.5">
-                            Lens &amp; Glass Guards
-                          </Link>
-                        </li>
-                      </>
-                    )}
-                  </ul>
-                )}
               </div>
 
-              {/* Accordion 2: Customer Care */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleMobileSection("service")}
-                  aria-expanded={openMobileSection === "service"}
-                  className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
-                    Customer Care
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-[#D6E2C5]/80 transition-transform duration-200 ${
-                      openMobileSection === "service" ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {openMobileSection === "service" && (
-                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[#C8D4CC]">
-                    <li>
-                      <Link href="/track-order" className="hover:text-white transition-colors block py-0.5">
-                        Track Order
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/account" className="hover:text-white transition-colors block py-0.5">
-                        My Account &amp; Orders
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/wishlist" className="hover:text-white transition-colors block py-0.5">
-                        Saved Wishlist
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/contact" className="hover:text-white transition-colors block py-0.5">
-                        Contact Support
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/about" className="hover:text-white transition-colors block py-0.5">
-                        About {siteName}
-                      </Link>
-                    </li>
-                    {companyPages.map((p) => (
-                      <li key={p.id}>
-                        <Link
-                          href={getPageUrl(p.slug)}
-                          className="hover:text-white transition-colors block py-0.5 truncate"
-                        >
-                          {p.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              {/* Accordion 3: Policies */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleMobileSection("policies")}
-                  aria-expanded={openMobileSection === "policies"}
-                  className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D6E2C5]">
-                    Policies
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-[#D6E2C5]/80 transition-transform duration-200 ${
-                      openMobileSection === "policies" ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {openMobileSection === "policies" && (
-                  <ul className="pb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[#C8D4CC]">
-                    <li>
-                      <Link href="/terms" className="hover:text-white transition-colors block py-0.5">
-                        Terms &amp; 7-Day Returns
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/privacy" className="hover:text-white transition-colors block py-0.5">
-                        Privacy Policy
-                      </Link>
-                    </li>
-                    {legalPages.map((p) => (
-                      <li key={p.id}>
-                        <Link
-                          href={getPageUrl(p.slug)}
-                          className="hover:text-white transition-colors block py-0.5 truncate"
-                        >
-                          {p.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              {hasAnySocial && (
+                <div className="flex items-center justify-center gap-2.5">
+                  {facebookUrl && (
+                    <a
+                      href={facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 w-9 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                      title="Facebook"
+                      aria-label="Facebook"
+                    >
+                      <Facebook className="h-4 w-4 fill-current" />
+                    </a>
+                  )}
+                  {instagramUrl && (
+                    <a
+                      href={instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 w-9 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                      title="Instagram"
+                      aria-label="Instagram"
+                    >
+                      <Instagram className="h-4 w-4" />
+                    </a>
+                  )}
+                  {tiktokUrl && (
+                    <a
+                      href={tiktokUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 w-9 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                      title="TikTok"
+                      aria-label="TikTok"
+                    >
+                      <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+                        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.81 4.47V12.9a8.27 8.27 0 0 0 5.78 2.29V11.7a4.84 4.84 0 0 1-3.77-4.25v-.76h3.77z" />
+                      </svg>
+                    </a>
+                  )}
+                  {youtubeUrl && (
+                    <a
+                      href={youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 w-9 rounded-full bg-white/[0.07] hover:bg-[#D6E2C5] text-[#E4ECDC] hover:text-[#0B2D24] border border-white/10 flex items-center justify-center transition-colors"
+                      title="YouTube"
+                      aria-label="YouTube"
+                    >
+                      <Youtube className="h-4 w-4" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -663,17 +639,17 @@ export default function StorefrontFooter() {
             </div>
           </div>
 
-          {/* ── Clean Single-Row Bottom Bar (Zero Duplicate Links) ── */}
-          <div className="pt-5 md:pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-[11px] sm:text-xs text-[#C8D4CC]/75">
+          {/* ── Clean Single-Row Bottom Bar (Centered on Mobile, Split Row on Desktop) ── */}
+          <div className="pt-4 md:pt-6 flex flex-col-reverse md:flex-row items-center justify-between gap-2.5 text-center md:text-left text-[11px] sm:text-xs text-[#C8D4CC]/75">
             <p>
               &copy; {new Date().getFullYear()} {siteName}. All rights reserved.
             </p>
-            <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#D6E2C5]/85">
+            <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 py-1 md:p-0 rounded-full md:rounded-none bg-white/[0.06] md:bg-transparent border border-white/10 md:border-0 text-[10.5px] md:text-[11px] text-[#D6E2C5]/90">
               <span>Nationwide COD</span>
               <span className="opacity-35">·</span>
               <span>Doorstep Inspection</span>
               <span className="opacity-35">·</span>
-              <span>Bangladesh (BDT ৳)</span>
+              <span>BDT ৳</span>
             </div>
           </div>
         </div>

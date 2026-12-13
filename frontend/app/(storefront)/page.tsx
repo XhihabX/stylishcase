@@ -1061,13 +1061,10 @@ export default function StorefrontHomePage() {
               className="relative overflow-hidden rounded-3xl sm:rounded-[28px] bg-gradient-to-b from-[#EFECE4]/75 via-[#F8F7F4] to-[#EFECE4]/55 border border-[#E7E3D9] px-3 sm:px-8 pt-3.5 sm:pt-7 pb-3.5 sm:pb-7"
             >
               {/* Sculpted Architectural Studio Light Beam & Soft Floor Glow (Zero Plain Circles) */}
+              {/* Clean Brand-Matched Deep-Pine Emerald Studio Aura (Zero Yellow/Boxes) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 bottom-20 mx-auto w-[220px] sm:w-[340px] bg-gradient-to-b from-white/85 via-[#FFF9EE]/55 to-transparent blur-2xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-[48%] sm:top-[50%] -translate-x-1/2 w-[210px] sm:w-[320px] h-14 sm:h-20 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(14,58,47,0.16)_0%,rgba(245,158,11,0.10)_45%,transparent_75%)] blur-xl"
+                className="pointer-events-none absolute left-1/2 top-[44%] sm:top-[46%] -translate-x-1/2 -translate-y-1/2 w-[260px] sm:w-[390px] h-[190px] sm:h-[270px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(14,58,47,0.18)_0%,rgba(29,122,87,0.11)_40%,transparent_72%)] blur-2xl"
               />
 
               {/* Editorial Header Row (Compact Single-Line on Mobile) */}
@@ -1147,7 +1144,7 @@ export default function StorefrontHomePage() {
                   </>
                 )}
 
-                <div className="relative h-[196px] sm:h-[285px] lg:h-[325px] w-full">
+                <div className="relative h-[208px] sm:h-[296px] lg:h-[338px] w-full">
                   {showcaseReelItems.map((item, idx) => {
                     let offset = idx - activeIdx;
                     if (offset > total / 2) offset -= total;
@@ -1161,21 +1158,21 @@ export default function StorefrontHomePage() {
                       offset === 0
                         ? 0
                         : offset === -1
-                        ? -106
+                        ? -118
                         : offset === 1
-                        ? 106
+                        ? 118
                         : offset === -2
-                        ? -210
+                        ? -220
                         : offset === 2
-                        ? 210
+                        ? 220
                         : offset < 0
-                        ? -260
-                        : 260;
+                        ? -270
+                        : 270;
 
-                    const scale = isCenter ? 1.14 : absOffset === 1 ? 0.72 : 0.54;
-                    const liftY = isCenter ? -54 : -48;
-                    const tiltDeg = offset === 0 ? 0 : offset < 0 ? -5 : 5;
-                    const opacity = !isVisible ? 0 : isCenter ? 1 : absOffset === 1 ? 0.58 : 0.3;
+                    const scale = isCenter ? 1.18 : absOffset === 1 ? 0.66 : 0.48;
+                    const liftY = isCenter ? -52 : -48;
+                    const tiltDeg = offset === 0 ? 0 : offset < 0 ? -6 : 6;
+                    const opacity = !isVisible ? 0 : isCenter ? 1 : absOffset === 1 ? 0.44 : 0.22;
                     const zIndex = isCenter ? 30 : absOffset === 1 ? 20 : absOffset === 2 ? 10 : 0;
 
                     return (
@@ -1205,19 +1202,32 @@ export default function StorefrontHomePage() {
                         >
                           <div className={`relative ${isCenter ? "floating-phone-active" : ""}`}>
                             {isCenter && (
-                              <span className="absolute -top-1.5 -right-2.5 sm:-top-2 sm:-right-5 z-20 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#0E3A2F] text-white text-[8.5px] sm:text-[9.5px] font-extrabold tracking-wider uppercase shadow-[0_6px_16px_rgba(14,58,47,0.3)] ring-2 ring-white/90 whitespace-nowrap">
-                                {item.discountPct > 0 ? `-${item.discountPct}% OFF` : "Featured"}
-                              </span>
+                              <>
+                                {/* Crisp Frosted White + Soft Mint Rim Backlight Strictly Behind Active Phone */}
+                                <span
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute -inset-x-6 -inset-y-4 sm:-inset-x-8 sm:-inset-y-5 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.98)_0%,rgba(230,241,237,0.75)_45%,transparent_75%)] blur-lg"
+                                />
+                                <span
+                                  className={`absolute -top-1 -right-2 sm:-top-1.5 sm:-right-4 z-20 px-2 sm:px-2.5 py-0.5 rounded-full text-[8.5px] sm:text-[9.5px] font-extrabold tracking-wider uppercase shadow-[0_6px_16px_rgba(14,58,47,0.25)] ring-2 ring-white/95 whitespace-nowrap ${
+                                    item.discountPct > 0
+                                      ? "bg-[#D9534F] text-white"
+                                      : "bg-[#0E3A2F] text-white"
+                                  }`}
+                                >
+                                  {item.discountPct > 0 ? `-${item.discountPct}% OFF` : "Featured"}
+                                </span>
+                              </>
                             )}
                             <img
                               src={item.image}
                               alt={item.title}
                               loading={absOffset <= 1 ? "eager" : "lazy"}
                               decoding="async"
-                              className={`h-[164px] sm:h-[252px] lg:h-[282px] w-auto max-w-full object-contain select-none transition-transform duration-300 ${
+                              className={`h-[172px] sm:h-[258px] lg:h-[292px] w-auto max-w-full object-contain select-none transition-transform duration-300 ${
                                 isCenter
-                                  ? "drop-shadow-[0_22px_26px_rgba(14,58,47,0.32)] group-hover:scale-[1.03]"
-                                  : "drop-shadow-[0_10px_12px_rgba(14,58,47,0.12)] group-hover:scale-[1.05]"
+                                  ? "brightness-[1.03] contrast-[1.04] drop-shadow-[0_24px_28px_rgba(14,58,47,0.34)] group-hover:scale-[1.03]"
+                                  : "saturate-75 brightness-95 drop-shadow-[0_10px_12px_rgba(14,58,47,0.12)] group-hover:scale-[1.05]"
                               }`}
                               onError={(e) => {
                                 const target = e.currentTarget as HTMLImageElement;
@@ -1227,11 +1237,13 @@ export default function StorefrontHomePage() {
                             />
                           </div>
 
-                          {/* Soft Studio Ground Contact Shadow */}
+                          {/* Clean Grounded Pine Contact Shadow */}
                           <span
                             aria-hidden="true"
-                            className={`mt-1.5 sm:mt-2 rounded-full bg-[#0E3A2F]/30 blur-[7px] transition-all duration-500 ${
-                              isCenter ? "w-20 sm:w-36 h-2.5 sm:h-3.5 opacity-85" : "w-12 sm:w-18 h-1.5 opacity-35"
+                            className={`mt-1 sm:mt-1.5 rounded-full blur-[8px] transition-all duration-500 ${
+                              isCenter
+                                ? "w-24 sm:w-36 h-2.5 sm:h-3 bg-[#0E3A2F]/30 opacity-90"
+                                : "w-12 sm:w-18 h-1.5 bg-[#0E3A2F]/20 opacity-30"
                             }`}
                           />
 

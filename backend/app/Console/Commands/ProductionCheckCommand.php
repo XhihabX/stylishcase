@@ -70,10 +70,10 @@ class ProductionCheckCommand extends Command
         }
 
         // Security & webhook tokens
-        if (empty(config('services.steadfast.webhook_token'))) {
-            $issues[] = '⚠️  STEADFAST_WEBHOOK_TOKEN not set — Steadfast webhooks will be rejected in production';
+        if (empty(config('services.steadfast.webhook_secret'))) {
+            $issues[] = '⚠️  STEADFAST_WEBHOOK_SECRET not set — Steadfast webhooks will be rejected in production';
         } else {
-            $this->line('✅ STEADFAST_WEBHOOK_TOKEN configured');
+            $this->line('✅ STEADFAST_WEBHOOK_SECRET configured');
         }
 
         if (empty(config('services.system.migrate_key'))) {

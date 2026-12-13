@@ -279,11 +279,11 @@ export default function ProductDetailPage() {
     const avgRating =
       reviewsList.length > 0
         ? Number(
-            (
-              reviewsList.reduce((acc: number, r: any) => acc + Number(r.rating || 5), 0) /
-              reviewsList.length
-            ).toFixed(1)
-          )
+          (
+            reviewsList.reduce((acc: number, r: any) => acc + Number(r.rating || 5), 0) /
+            reviewsList.length
+          ).toFixed(1)
+        )
         : null;
 
     return {
@@ -309,18 +309,19 @@ export default function ProductDetailPage() {
       },
       ...(avgRating && reviewsList.length > 0
         ? {
-            aggregateRating: {
-              "@type": "AggregateRating",
-              ratingValue: avgRating,
-              reviewCount: reviewsList.length,
-            },
-          }
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: avgRating,
+            reviewCount: reviewsList.length,
+          },
+        }
         : {}),
     };
   }, [product, selectedVariant, images, currentPrice, isOutOfStock]);
 
   const handleAddToCart = () => {
     if (!product) return;
+
     const variantToAdd = selectedVariant || product.variants?.[0] || {
       id: product.id,
       size: selectedSize || null,
@@ -427,11 +428,10 @@ export default function ProductDetailPage() {
                   type="button"
                   onClick={handleToggleWishlist}
                   aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-                  className={`absolute top-3.5 right-3.5 w-10 h-10 rounded-full flex items-center justify-center shadow-sm transition-all z-10 cursor-pointer ${
-                    isWishlisted
+                  className={`absolute top-3.5 right-3.5 w-10 h-10 rounded-full flex items-center justify-center shadow-sm transition-all z-10 cursor-pointer ${isWishlisted
                       ? "bg-[#D9534F] text-white"
                       : "bg-white/95 text-[#0E3A2F] hover:bg-[#E6F1ED]"
-                  }`}
+                    }`}
                 >
                   <Heart className={`w-4 h-4 ${isWishlisted ? "fill-current" : ""}`} />
                 </button>
@@ -461,11 +461,10 @@ export default function ProductDetailPage() {
                     <button
                       key={i}
                       onClick={() => setActiveImg(i)}
-                      className={`relative aspect-square rounded-xl overflow-hidden bg-[#F4F3EF] border-2 transition-all cursor-pointer ${
-                        i === activeImg
+                      className={`relative aspect-square rounded-xl overflow-hidden bg-[#F4F3EF] border-2 transition-all cursor-pointer ${i === activeImg
                           ? "border-[#0E3A2F] shadow-sm"
                           : "border-transparent opacity-75 hover:opacity-100 hover:border-[#E7E5DF]"
-                      }`}
+                        }`}
                     >
                       <img src={src} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-contain p-1" />
                     </button>
@@ -537,11 +536,10 @@ export default function ProductDetailPage() {
                         key={model}
                         type="button"
                         onClick={() => handleSelectModel(model)}
-                        className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${
-                          selectedSize === model
+                        className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${selectedSize === model
                             ? "bg-[#0E3A2F] text-white border-[#0E3A2F] shadow-[0_3px_12px_rgba(14,58,47,0.28)]"
                             : "bg-[#F8F7F4] text-[#12231E] border-[#E0DDD5] hover:border-[#0E3A2F] hover:bg-[#E6F1ED]/60"
-                        }`}
+                          }`}
                       >
                         {model}
                       </button>
@@ -564,13 +562,12 @@ export default function ProductDetailPage() {
                           key={color}
                           type="button"
                           onClick={() => handleSelectColor(color)}
-                          className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${
-                            selectedColor === color
+                          className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${selectedColor === color
                               ? "bg-[#0E3A2F] text-white border-[#0E3A2F] shadow-[0_3px_12px_rgba(14,58,47,0.28)]"
                               : availableForModel
                                 ? "bg-[#F8F7F4] text-[#12231E] border-[#E0DDD5] hover:border-[#0E3A2F] hover:bg-[#E6F1ED]/60"
                                 : "bg-[#F8F7F4] text-[#9CA3AF] border-dashed border-[#E0DDD5] hover:border-[#0E3A2F]"
-                          }`}
+                            }`}
                         >
                           {color}
                         </button>
@@ -616,11 +613,10 @@ export default function ProductDetailPage() {
                     type="button"
                     onClick={handleAddToCart}
                     disabled={!canAddToCart}
-                    className={`h-12 rounded-full font-semibold text-sm border-2 transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                      added
+                    className={`h-12 rounded-full font-semibold text-sm border-2 transition-all flex items-center justify-center gap-2 cursor-pointer ${added
                         ? "bg-[#1D7A57] border-[#1D7A57] text-white"
                         : "bg-white border-[#0E3A2F] text-[#0E3A2F] hover:bg-[#E6F1ED]"
-                    }`}
+                      }`}
                   >
                     <ShoppingBag className="w-4 h-4" />
                     <span>{added ? "Added ✓" : "Add to Cart"}</span>
@@ -819,11 +815,10 @@ export default function ProductDetailPage() {
                                 className="p-0.5 cursor-pointer"
                               >
                                 <Star
-                                  className={`w-6 h-6 transition-colors ${
-                                    star <= reviewRating
+                                  className={`w-6 h-6 transition-colors ${star <= reviewRating
                                       ? "fill-[#F4B400] text-[#F4B400]"
                                       : "text-[#D8D4C9] hover:text-[#F4B400]"
-                                  }`}
+                                    }`}
                                 />
                               </button>
                             ))}
@@ -844,11 +839,10 @@ export default function ProductDetailPage() {
 
                         {reviewFeedback && (
                           <div
-                            className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold ${
-                              reviewFeedback.type === "success"
+                            className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold ${reviewFeedback.type === "success"
                                 ? "bg-[#E6F1ED] text-[#1D7A57]"
                                 : "bg-[#F8EAE8] text-[#C94A3D]"
-                            }`}
+                              }`}
                           >
                             {reviewFeedback.text}
                           </div>
