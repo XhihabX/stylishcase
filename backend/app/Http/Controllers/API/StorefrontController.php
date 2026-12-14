@@ -260,7 +260,7 @@ class StorefrontController extends Controller
         // Smart Complementary Bundle Upsells ("Combo Offer"):
         // Prioritize in-stock active products from DIFFERENT categories (e.g. Case -> Lens Protector / Charger),
         // then fill with other in-stock active products if needed.
-        $upsellBaseQuery = Product::with(['category:id,name,slug', 'images', 'variants.stocks'])
+        $upsellBaseQuery = Product::with(['category:id,name', 'images', 'variants.stocks'])
             ->where('is_ecom_active', true)
             ->active()
             ->where('id', '!=', $product->id)

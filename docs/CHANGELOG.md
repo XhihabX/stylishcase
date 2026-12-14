@@ -1,3 +1,14 @@
+### [2026-12-14] — Fixed 500 SQL Error on Product Detail Pages (`product_categories.slug`)
+
+**What:**
+- **Product Detail Upsell Query Fix (`backend/app/Http/Controllers/API/StorefrontController.php`, line 263):** Changed `Product::with(['category:id,name,slug', ...])` to `Product::with(['category:id,name', ...])` because `product_categories` does not have a `slug` column, which caused `GET /api/v1/storefront/products/{slug}` to return `500 Internal Server Error` and display "Product Not Found" on MySQL/MariaDB.
+
+**Why:** Resolve live 500 crash when opening any Product Detail Page.
+**How:** Removed non-existent `slug` column from the `bundle_upsells` category eager-load (verified as the sole occurrence across `backend/app/`).
+**Impact:** Every Product Detail Page now returns `200 OK` with full product details, variants, images, and Bangla Combo Upsells.
+
+---
+
 ### [2026-12-14] — Storefront Navbar Query-Aware Active Tabs, Category Page Reset & Admin Panel Audit Fixes
 
 **What:**
