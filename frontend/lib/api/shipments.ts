@@ -42,8 +42,8 @@ export const shipmentsApi = {
     return res.data;
   },
 
-  bulkRefreshStatus: async (shipmentIds: number[]) => {
-    const res = await apiClient.post("/shipments/bulk-refresh-status", { shipment_ids: shipmentIds });
+  bulkRefreshStatus: async (orderIds: number[]) => {
+    const res = await apiClient.post("/shipments/bulk-refresh-status", { order_ids: orderIds });
     return res.data;
   },
 

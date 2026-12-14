@@ -49,7 +49,8 @@ function ProductsPageContent() {
   useEffect(() => {
     setSearch(urlSearch || "");
     setDebouncedSearch(urlSearch || "");
-    if (urlSearch) setShowSearch(true);
+    setShowSearch(Boolean(urlSearch));
+    setPage(1);
   }, [urlSearch]);
 
   useEffect(() => {
@@ -58,6 +59,11 @@ function ProductsPageContent() {
   }, [urlSort]);
 
   useEffect(() => {
+    setPage(1);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     if (urlCategoryId) {
       const parsedId = Number(urlCategoryId);
       if (!Number.isNaN(parsedId)) {
@@ -66,6 +72,9 @@ function ProductsPageContent() {
         if (match) {
           setCategoryName(match.name);
           setCategoryDesc(`Explore our ${match.name} collection at Stylish Case BD.`);
+        } else {
+          setCategoryName("Category Collection");
+          setCategoryDesc("Explore precision-fit smartphone covers and mobile accessories.");
         }
         return;
       }

@@ -27,8 +27,32 @@ export default function ProductDetailPage() {
   const { toast, confirm: confirmAction } = useAdminFeedback();
   const params = useParams();
   const searchParams = useSearchParams();
-  const rawId = params?.id || searchParams?.get("id");
-  const productId = Number(rawId || 1);
+  const [resolvedId, setResolvedId] = useState<number>(() => {
+    const queryId = searchParams?.get("id");
+    if (queryId && !Number.isNaN(Number(queryId))) return Number(queryId);
+    const paramId = params?.id ? Number(params.id) : NaN;
+    return !Number.isNaN(paramId) ? paramId : 1;
+  });
+
+  useEffect(() => {
+    const queryId = searchParams?.get("id");
+    if (queryId && !Number.isNaN(Number(queryId))) {
+      setResolvedId(Number(queryId));
+      return;
+    }
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/\/products\/(\d+)/);
+      if (match && match[1]) {
+        setResolvedId(Number(match[1]));
+        return;
+      }
+    }
+    if (params?.id && !Number.isNaN(Number(params.id))) {
+      setResolvedId(Number(params.id));
+    }
+  }, [params?.id, searchParams]);
+
+  const productId = resolvedId;
   const router = useRouter();
 
   const { data: product, isLoading } = useProduct(productId);

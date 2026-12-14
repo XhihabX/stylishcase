@@ -1,3 +1,32 @@
+### [2026-12-14] — Storefront Navbar Query-Aware Active Tabs, Category Page Reset & Admin Panel Audit Fixes
+
+**What:**
+- **Storefront Navbar & Category Pages (`StorefrontNavbar.tsx`, `products/page.tsx`):** Added `<Suspense>`-wrapped `DesktopNavLinks` using `useSearchParams()` so `Home`, `Shop`, `Deals` (`?sort=deals`), `New Arrivals` (`?sort=newest`), and each live category shortcut (`?category_id=X`) highlight accurately instead of leaving `Shop` underlined; reset pagination (`page = 1`), cleared stale search state, and scrolled smoothly to top on category/sort switches.
+- **Admin Panel Static-Export & Helper Fixes (Full 27-Page Audit):**
+  - Added `.htaccess` rewrite rule `4c` for `/adminportal/superadmin/products/[0-9]+/?$` → `/adminportal/superadmin/products/1/index.html`.
+  - Updated `products/[id]/client-page.tsx` to resolve live numeric product IDs from `window.location.pathname` + `?id=` query param on cPanel static export.
+  - Wrapped `products/[id]/page.tsx` and `products/edit/page.tsx` in `<Suspense>` for strict `useSearchParams()` static-export compliance.
+  - Aligned `frontend/lib/api/shipments.ts` `bulkRefreshStatus` payload from `shipment_ids` → `order_ids`.
+
+**Why:** Make every top navbar link & category page feel immediate and accurate, and ensure every single Admin Panel route works cleanly on cPanel static hosting.
+**How:** Pure frontend fixes verified via full TypeScript check + Next.js static export (`57/57` routes) and fresh `stylishcase_frontend_cpanel.zip`.
+**Impact:** Crisp navigation across both Storefront and Admin Panel; only `stylishcase_frontend_cpanel.zip` needs re-upload to `public_html/`.
+
+---
+
+### [2026-12-13] — Ready-to-Import Demo Catalog SQL, Product Images Zip & MariaDB Timestamp Fix
+
+**What:**
+- **Additive Demo Catalog Export (`stylishcase_demo_catalog.sql`):** Exported all 6 demo categories, 6 demo products (4 Samsung Galaxy covers, 9H Lens Protector, 30W GaN Charger), 16 variants, 11 product image records, 16 stock rows, and the Samsung Hero banner setting into a MariaDB-safe SQL import that preserves existing live users, roles, and passwords.
+- **Demo Product Images Archive (`stylishcase_demo_product_images.zip`):** Packaged all 11 verified `products/demo-*.jpg` photos for 5-second extraction into `/home/<username>/stylishcase/storage/app/public/`.
+- **Permanent MariaDB Compatibility Fix (`stylishcase_database.sql`):** Converted all bare `timestamp` columns to `timestamp NULL DEFAULT NULL` so `deleted_at`, `locked_until`, and `expires_at` never auto-fill with `CURRENT_TIMESTAMP` on MariaDB servers with `explicit_defaults_for_timestamp = OFF`.
+
+**Why:** Let the store launch immediately with realistic Samsung/accessory demo products and photos without manual admin entry, and prevent MariaDB timestamp soft-delete bugs on future fresh installs.
+**How:** Direct Eloquent/PDO SQL exporter, Python zip packager, and regex schema patch on `stylishcase_database.sql`.
+**Impact:** One-click phpMyAdmin import + 1-click image zip extract makes the live storefront populated immediately.
+
+---
+
 ### [2026-12-13] — Final cPanel Production Build, `.env` Packaging & Steadfast Key Alignment
 
 **What:**

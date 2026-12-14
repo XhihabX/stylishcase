@@ -48,6 +48,13 @@ Options -Indexes
     RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html !-f
     RewriteRule ^ /adminportal/superadmin/orders/1/index.html [L]
 
+    # 4c) Dynamic Admin Product Detail fallback for products #2+ created after static export build:
+    #     Serves /adminportal/superadmin/products/1/index.html so client JS hydrates any numeric product ID.
+    RewriteCond %{REQUEST_URI} ^/adminportal/superadmin/products/[0-9]+/?$
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html !-f
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html !-f
+    RewriteRule ^ /adminportal/superadmin/products/1/index.html [L]
+
     # 5) Prevent SPA fallback for Next.js data/asset requests (.txt, .json, _next)
     RewriteCond %{REQUEST_URI} \.(txt|json)$ [OR]
     RewriteCond %{REQUEST_URI} ^/_next/

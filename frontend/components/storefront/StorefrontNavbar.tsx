@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCart } from "@/lib/context/CartContext";
 import { useCustomerAuth } from "@/lib/hooks/useCustomerAuth";
 import { useStorefrontCategories, useStorefrontConfig } from "@/lib/hooks/useStorefront";
@@ -23,7 +23,7 @@ import {
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { formatCurrency, getImageUrl } from "@/lib/utils";
 
 const DEFAULT_SHORTCUT_CATEGORIES = [
@@ -34,6 +34,86 @@ const DEFAULT_SHORTCUT_CATEGORIES = [
   { name: "Glass Protector", href: "/products?search=Glass" },
   { name: "Accessories", href: "/products" },
 ];
+
+type NavLinkItem = {
+  label: string;
+  href: string;
+};
+
+function isNavLinkActive(
+  linkHref: string,
+  pathname: string | null,
+  searchParams: ReturnType<typeof useSearchParams> | null
+): boolean {
+  const cleanPath = (pathname || "/").replace(/\/+$/, "") || "/";
+  const [targetPathRaw, targetQuery = ""] = linkHref.split("?");
+  const targetPath = targetPathRaw.replace(/\/+$/, "") || "/";
+
+  if (targetPath === "/") {
+    return cleanPath === "/";
+  }
+
+  if (cleanPath !== targetPath && !cleanPath.startsWith(`${targetPath}/`)) {
+    return false;
+  }
+
+  // For /products links, distinguish cleanly between Shop, Deals, New Arrivals, and Category links
+  if (targetPath === "/products") {
+    const activeCatId = searchParams?.get("category_id") || "";
+    const activeCat = searchParams?.get("category") || "";
+    const activeSort = searchParams?.get("sort") || "";
+    const activeSearch = searchParams?.get("search") || "";
+
+    if (!targetQuery) {
+      // Plain "Shop" (/products) is active only when no specific category, sort tab, or search is active
+      return !activeCatId && !activeCat && !activeSort && !activeSearch;
+    }
+
+    const expected = new URLSearchParams(targetQuery);
+    const expCatId = expected.get("category_id");
+    const expSort = expected.get("sort");
+    const expSearch = expected.get("search");
+
+    if (expCatId) return activeCatId === expCatId;
+    if (expSort) return activeSort === expSort && !activeCatId && !activeCat;
+    if (expSearch) return activeSearch.toLowerCase() === expSearch.toLowerCase();
+  }
+
+  return true;
+}
+
+function DesktopNavLinks({
+  navLinks,
+  pathname,
+}: {
+  navLinks: NavLinkItem[];
+  pathname: string | null;
+}) {
+  const searchParams = useSearchParams();
+  return (
+    <nav className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
+      {navLinks.map((link) => {
+        const isActive = isNavLinkActive(link.href, pathname, searchParams);
+        return (
+          <Link
+            key={`${link.label}-${link.href}`}
+            href={link.href}
+            className={`relative py-3 text-[13px] whitespace-nowrap transition-colors ${
+              isActive
+                ? "text-[#0E3A2F] font-semibold"
+                : "text-[#3B4E47] font-medium hover:text-[#0E3A2F]"
+            }`}
+          >
+            {link.label}
+            {isActive && (
+              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0E3A2F] rounded-full" />
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 export default function StorefrontNavbar() {
   const router = useRouter();
@@ -367,31 +447,24 @@ export default function StorefrontNavbar() {
               )}
             </div>
 
-            {/* Clean Horizontal Navigation Links */}
-            <nav className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
-              {navLinks.map((link) => {
-                const isActive =
-                  link.href === "/"
-                    ? pathname === "/"
-                    : pathname === link.href || (link.href !== "/" && pathname?.startsWith(link.href.split("?")[0]) && !link.href.includes("?"));
-                return (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    className={`relative py-3 text-[13px] font-medium whitespace-nowrap transition-colors ${
-                      isActive
-                        ? "text-[#0E3A2F] font-semibold"
-                        : "text-[#3B4E47] hover:text-[#0E3A2F]"
-                    }`}
-                  >
-                    {link.label}
-                    {isActive && (
-                      <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0E3A2F] rounded-full" />
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
+            {/* Clean Horizontal Navigation Links (Query-Aware Active Highlight) */}
+            <Suspense
+              fallback={
+                <nav className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
+                  {navLinks.map((link) => (
+                    <Link
+                      key={`${link.label}-${link.href}`}
+                      href={link.href}
+                      className="relative py-3 text-[13px] font-medium whitespace-nowrap text-[#3B4E47] hover:text-[#0E3A2F] transition-colors"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </nav>
+              }
+            >
+              <DesktopNavLinks navLinks={navLinks} pathname={pathname} />
+            </Suspense>
           </div>
         </div>
       </header>

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ClientPage from "./client-page";
 
 export function generateStaticParams() {
@@ -5,5 +6,9 @@ export function generateStaticParams() {
 }
 
 export default function Page() {
-  return <ClientPage />;
+  return (
+    <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading product...</div>}>
+      <ClientPage />
+    </Suspense>
+  );
 }
