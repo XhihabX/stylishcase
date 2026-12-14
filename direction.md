@@ -109,15 +109,7 @@ curl -s https://stylishcasebd.com/api/v1/storefront/config | head -c 300; echo "
    - **Steadfast / Pathao / BD Courier API keys** + Webhook bearer token (`STEADFAST_WEBHOOK_TOKEN`) for automated COD settlement sync.
    - **Facebook Pixel / CAPI** (configured via Admin → Settings → Marketing Analytics; loaded dynamically by `<FacebookPixel />`).
    - After any `.env` edit, always run: `cd ~/stylishcase && php artisan config:cache`
-5. **Recommended Production Cron Jobs (cPanel → Cron Jobs):**
-   - **Laravel Scheduler (every minute `* * * * *`):**
-     ```bash
-     cd /home/stylishc/stylishcase && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
-     ```
-   - **Daily Automated MySQL Backup (daily at 3:00 AM `0 3 * * *`):**
-     ```bash
-     mkdir -p /home/stylishc/db_backups && mysqldump --single-transaction -u stylishc_user -p'YOUR_DB_PASSWORD' stylishc_store | gzip > /home/stylishc/db_backups/stylishc_$(date +\%F).sql.gz && find /home/stylishc/db_backups -name "*.sql.gz" -mtime +14 -delete
-     ```
+-
 
 ---
 
