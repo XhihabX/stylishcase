@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminNotificationBell, { type SystemNotification } from "@/components/admin/AdminNotificationBell";
+import type { LatestOrderAlertMeta } from "@/lib/utils/adminNotifications";
 import { AdminFeedbackProvider } from "@/components/admin/AdminFeedbackProvider";
 import { AdminLanguageProvider, useAdminLang } from "@/lib/context/AdminLanguageContext";
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -68,6 +69,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifications, setNotifications] = useState<SystemNotification[]>([]);
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
+  const [latestOrderAlert, setLatestOrderAlert] = useState<LatestOrderAlertMeta | null>(null);
   const [alertsLoading, setAlertsLoading] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -82,6 +84,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       if (res.data?.success) {
         setNotifications(res.data.notifications || []);
         setUnreadAlertsCount(Number(res.data.unread_count || 0));
+        setLatestOrderAlert(res.data.latest_order || null);
       }
     } catch {
       // Non-blocking background alert poll
@@ -94,10 +97,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     if (!user || pathname.includes("/login")) return;
     fetchAdminAlerts();
     const interval = setInterval(() => {
-      if (typeof document === "undefined" || document.visibilityState === "visible") {
-        fetchAdminAlerts();
-      }
-    }, 45000);
+      fetchAdminAlerts();
+    }, 15000);
     const onVisibility = () => {
       if (document.visibilityState === "visible") fetchAdminAlerts();
     };
@@ -317,6 +318,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             <AdminNotificationBell
               notifications={notifications}
               unreadCount={unreadAlertsCount}
+              latestOrder={latestOrderAlert}
               loading={alertsLoading}
               onRefresh={fetchAdminAlerts}
             />

@@ -24,7 +24,17 @@ import {
   Info,
   Trash2,
 } from "lucide-react";
-import { apiClient } from "@/lib/api/client";
+import { adminClient } from "@/lib/api/adminClient";
+import {
+  type LatestOrderAlertMeta,
+  type NotificationReadMap,
+  NOTIFS_SYNC_EVENT,
+  loadReadNotifMap,
+  isNotificationRead,
+  markNotificationRead,
+  markAllNotificationsRead,
+  clearReadNotifications,
+} from "@/lib/utils/adminNotifications";
 
 interface SystemNotification {
   id: string;
@@ -39,7 +49,8 @@ interface SystemNotification {
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<SystemNotification[]>([]);
-  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const [latestOrder, setLatestOrder] = useState<LatestOrderAlertMeta | null>(null);
+  const [readMap, setReadMap] = useState<NotificationReadMap>({});
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>("all");
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
@@ -47,13 +58,18 @@ export default function NotificationsPage() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeTab, setActiveTab] = useState<"active" | "settings" | "logs">("active");
 
-  // Load dismissed notifications from localStorage
+  const dismissedIds = useMemo(
+    () =>
+      notifications
+        .filter((n) => isNotificationRead(n, readMap, latestOrder))
+        .map((n) => n.id),
+    [notifications, readMap, latestOrder]
+  );
+
+  // Sync read/dismissed notifications with topbar Bell
   useEffect(() => {
+    setReadMap(loadReadNotifMap());
     try {
-      const stored = localStorage.getItem("stylishcase_dismissed_notifs");
-      if (stored) {
-        setDismissedIds(JSON.parse(stored));
-      }
       const soundPref = localStorage.getItem("stylishcase_notif_sound");
       if (soundPref !== null) {
         setSoundEnabled(soundPref === "true");
@@ -61,14 +77,18 @@ export default function NotificationsPage() {
     } catch {
       // ignore
     }
+    const onSync = () => setReadMap(loadReadNotifMap());
+    window.addEventListener(NOTIFS_SYNC_EVENT, onSync);
+    return () => window.removeEventListener(NOTIFS_SYNC_EVENT, onSync);
   }, []);
 
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      const res = await apiClient.get("/notifications");
+      const res = await adminClient.get("/notifications");
       if (res.data?.success) {
         setNotifications(res.data.notifications || []);
+        setLatestOrder(res.data.latest_order || null);
       }
     } catch (err) {
       console.error("Failed to fetch notifications", err);
@@ -82,33 +102,18 @@ export default function NotificationsPage() {
   }, []);
 
   const handleDismiss = (id: string) => {
-    const updated = [...dismissedIds, id];
-    setDismissedIds(updated);
-    try {
-      localStorage.setItem("stylishcase_dismissed_notifs", JSON.stringify(updated));
-    } catch {
-      // ignore
+    const target = notifications.find((n) => n.id === id);
+    if (target) {
+      setReadMap(markNotificationRead(target, latestOrder));
     }
   };
 
   const handleDismissAll = () => {
-    const allIds = notifications.map((n) => n.id);
-    const updated = Array.from(new Set([...dismissedIds, ...allIds]));
-    setDismissedIds(updated);
-    try {
-      localStorage.setItem("stylishcase_dismissed_notifs", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
+    setReadMap(markAllNotificationsRead(notifications, latestOrder));
   };
 
   const handleResetDismissed = () => {
-    setDismissedIds([]);
-    try {
-      localStorage.removeItem("stylishcase_dismissed_notifs");
-    } catch {
-      // ignore
-    }
+    setReadMap(clearReadNotifications());
   };
 
   const toggleSound = () => {

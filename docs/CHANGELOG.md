@@ -1,3 +1,17 @@
+### [2026-12-15] — Fixed Admin Notifications (Read/Remove Sync + Live Phone Alerts)
+
+**What:**
+- **Shared Read/Dismiss State (`frontend/lib/utils/adminNotifications.ts`, `AdminNotificationBell.tsx`, `admin/notifications/page.tsx`):** Added `localStorage` + custom event (`stylishcase:notifs-updated`) read-snapshot tracking synced across both the Topbar Bell and Notification Manager. Clicking a notification, clicking `✕`, or clicking **"Clear all"** immediately removes it and drops the unread badge; if a brand-new order arrives later (higher `latest_order.id` or higher count), it automatically reappears as unread.
+- **Reliable Phone & Browser Alerts (`AdminNotificationBell.tsx`, `app/(admin)/layout.tsx`, `NotificationController.php`):**
+  - Enriched `GET /api/v1/notifications` with `latest_order` (`id`, `order_number`, `customer_name`, `grand_total`) and fixed `pending_returns` link to `/adminportal/superadmin/orders/returns/`.
+  - Upgraded polling from 45s to **15s** (continuing while minimized), added unique `tag` + `renotify: true` + `requireInteraction: true` + vibration pattern + audible chime + 1-tap **"Test Alert"** button so Android/Chrome PWA notifications fire visibly with real order details.
+
+**Why:** Fix stuck notifications that never cleared after reading and resolve silent/missing phone alerts on mobile Chrome PWA.
+**How:** Snapshot-based read/auto-reappear state + rich `latest_order` polling + Android-compliant Service Worker notification options.
+**Impact:** Zero database migrations; instant notification clearing, synchronized badge count, and testable live phone alerts.
+
+---
+
 ### [2026-12-15] — Role Creation & User Creation End-to-End Fix (Backend + Frontend)
 
 **What:**

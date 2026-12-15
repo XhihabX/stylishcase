@@ -20,18 +20,33 @@ class NotificationController extends Controller
     {
         $notifications = [];
 
-        // 1. Pending Orders Alert
+        // 1. Pending Orders Alert + Latest Order Snapshot for Live Phone Alerts
         $pendingOrdersCount = Order::where('status', 'pending')->count();
+        $latestPendingOrder = Order::where('status', 'pending')
+            ->with('customer:id,name')
+            ->latest('id')
+            ->first();
+
+        $latestOrderMeta = $latestPendingOrder ? [
+            'id'            => $latestPendingOrder->id,
+            'order_number'  => $latestPendingOrder->order_number,
+            'customer_name' => $latestPendingOrder->customer?->name ?: ($latestPendingOrder->guest_name ?: 'Online Customer'),
+            'grand_total'   => (float) $latestPendingOrder->grand_total,
+            'created_at'    => $latestPendingOrder->created_at?->toIso8601String(),
+        ] : null;
+
         if ($pendingOrdersCount > 0) {
             $notifications[] = [
                 'id'          => 'pending_orders',
                 'type'        => 'order',
                 'severity'    => 'info',
                 'title'       => 'Pending Customer Orders',
-                'description' => "There are {$pendingOrdersCount} new pending order(s) awaiting verification or processing.",
+                'description' => $latestOrderMeta
+                    ? "{$pendingOrdersCount} pending order(s). Latest: #{$latestOrderMeta['order_number']} ({$latestOrderMeta['customer_name']} · ৳" . number_format($latestOrderMeta['grand_total'], 0) . ")"
+                    : "There are {$pendingOrdersCount} new pending order(s) awaiting verification or processing.",
                 'count'       => $pendingOrdersCount,
                 'link'        => '/adminportal/superadmin/orders?status=pending',
-                'created_at'  => now()->toIso8601String(),
+                'created_at'  => $latestOrderMeta['created_at'] ?? now()->toIso8601String(),
             ];
         }
 
@@ -65,7 +80,7 @@ class NotificationController extends Controller
                     'title'       => 'Pending Return Requests',
                     'description' => "{$pendingReturnsCount} order return request(s) require admin review & approval.",
                     'count'       => $pendingReturnsCount,
-                    'link'        => '/adminportal/superadmin/orders/',
+                    'link'        => '/adminportal/superadmin/orders/returns/',
                     'created_at'  => now()->toIso8601String(),
                 ];
             }
@@ -100,6 +115,7 @@ class NotificationController extends Controller
         return response()->json([
             'success'       => true,
             'unread_count'  => $totalBadgeCount,
+            'latest_order'  => $latestOrderMeta,
             'notifications' => $notifications,
         ]);
     }
