@@ -1,3 +1,14 @@
+### [2026-12-15] — Brand Logo Color Refinement (`#0E3A2F` & `#8A672F`) & Enlarged Phone-Case Emblem
+
+**What:**
+- **Logo Colors & Scale (`StorefrontNavbar.tsx`):** Updated the brand logo badge to solid `#0E3A2F` with `#8A672F` ring, changed the `STYLISH CASE` wordmark to exact `#8A672F`, and enlarged the MagSafe phone-case SVG inside the emblem (`w-7 h-7` mobile / `w-9 h-9` desktop with expanded `21×31` silhouette) so the icon reads crisply at a glance.
+
+**Why:** Match the exact requested brand colors (`#0E3A2F` emblem, `#8A672F` text) and make the phone-case icon larger and clearer inside the badge.
+**How:** Targeted update to `BrandLogo` in `StorefrontNavbar.tsx`, followed by full Next.js static export and `stylishcase_frontend_cpanel.zip` repackaging.
+**Impact:** Zero backend changes; sharper, larger brand identity in the storefront header.
+
+---
+
 ### [2026-12-15] — Order Management Upgrades, Smart Same-Phone Merging, Bangla Checkout Guides & End-to-End Color-Matched Variant Images
 
 **What:**
