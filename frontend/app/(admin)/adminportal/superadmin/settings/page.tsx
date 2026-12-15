@@ -59,6 +59,12 @@ function SettingsFormContent() {
   const { toast, confirm: confirmAction } = useAdminFeedback();
   
   const [tab, setTab] = useState<"general" | "homepage" | "marketing" | "seo" | "auth" | "couriers" | "pages" | "storefront_texts">("general");
+  const [activeSubSection, setActiveSubSection] = useState<string | null>(null);
+
+  const handleTabChange = (nextTab: "general" | "homepage" | "marketing" | "seo" | "auth" | "couriers" | "pages" | "storefront_texts") => {
+    setTab(nextTab);
+    setActiveSubSection(null);
+  };
 
   // Horizontal tabs scroll ref
   const tabsContainerRef = useRef<HTMLDivElement>(null);
@@ -108,6 +114,7 @@ function SettingsFormContent() {
   useEffect(() => {
     if (queryTab && ["general", "homepage", "marketing", "seo", "auth", "couriers", "pages", "storefront_texts"].includes(queryTab)) {
       setTab(queryTab as any);
+      setActiveSubSection(null);
     }
   }, [queryTab]);
 
@@ -574,6 +581,91 @@ function SettingsFormContent() {
 
   const fc = "w-full max-w-full min-w-0 rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary box-border";
 
+  const renderSectionList = (
+    heading: string,
+    description: string,
+    items: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      summary?: string;
+      icon: any;
+      color: string;
+    }>
+  ) => (
+    <div className="space-y-5 animate-fade-in w-full min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
+        <div>
+          <h2 className="text-base sm:text-lg font-bold text-foreground">{heading}</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+        </div>
+        <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/20 self-start sm:self-auto">
+          {items.length} Section{items.length !== 1 ? "s" : ""}
+        </span>
+      </div>
+
+      <div className="divide-y divide-border/60 rounded-2xl border border-border/80 bg-card/60 overflow-hidden shadow-sm">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.id}
+              onClick={() => setActiveSubSection(item.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setActiveSubSection(item.id);
+                }
+              }}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:px-5 hover:bg-accent/40 transition-colors cursor-pointer group"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className={`h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 ${item.color}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                      {item.title}
+                    </h3>
+                    {item.summary && (
+                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-accent text-muted-foreground">
+                        {item.summary}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{item.subtitle}</p>
+                </div>
+              </div>
+
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-bold group-hover:bg-primary group-hover:text-primary-foreground transition-colors self-end sm:self-auto shrink-0">
+                <Pencil className="h-3 w-3" />
+                Edit
+                <ChevronRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderBackBar = (backLabel: string, editingTitle: string) => (
+    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-2 border-b border-border/50">
+      <button
+        type="button"
+        onClick={() => setActiveSubSection(null)}
+        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent/70 hover:bg-accent border border-border text-xs font-bold text-foreground transition-colors cursor-pointer"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        {backLabel}
+      </button>
+      <span className="text-xs font-bold text-primary">Editing: {editingTitle}</span>
+    </div>
+  );
+
   return (
     <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
       {/* ── Glass Header Bar ── */}
@@ -614,7 +706,7 @@ function SettingsFormContent() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id as any)}
+                onClick={() => handleTabChange(t.id as any)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shrink-0 cursor-pointer ${
                   isActive
                     ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold shadow-md shadow-indigo-500/25 border border-indigo-400/30"
@@ -644,9 +736,60 @@ function SettingsFormContent() {
         
         {tab === "general" && (
           <div className="space-y-6 animate-fade-in w-full min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold text-foreground border-b border-border/50 pb-3">General Store Information</h2>
-            
+            {!activeSubSection ? (
+              renderSectionList(
+                "Store Info & Branding",
+                "Click any item below to edit your logo, store contact details, delivery charges, or social links.",
+                [
+                  {
+                    id: "logo",
+                    title: "Website Logo Management",
+                    subtitle: "Upload or update the primary website logo displayed in storefront header",
+                    summary: logoUrl ? "Custom Logo" : "Default Logo",
+                    icon: UploadCloud,
+                    color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
+                  },
+                  {
+                    id: "store_details",
+                    title: "Announcement Bar & Store Details",
+                    subtitle: "Top announcement banner, store name, support phone/email, address & footer bio",
+                    summary: general.store_name || "Stylish Case BD",
+                    icon: Settings2,
+                    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+                  },
+                  {
+                    id: "shipping",
+                    title: "Delivery & Free Shipping Rates",
+                    subtitle: "Inside Dhaka fee, Outside Dhaka fee & Free Delivery minimum order threshold",
+                    summary: `Dhaka ৳${general.inside_dhaka_fee} · Outside ৳${general.outside_dhaka_fee}`,
+                    icon: Globe,
+                    color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+                  },
+                  {
+                    id: "social",
+                    title: "Social Media & Facebook Footer Widget",
+                    subtitle: "Facebook card, WhatsApp helpline, Instagram, YouTube, and TikTok links",
+                    summary: social.whatsapp_number || "Social Links",
+                    icon: Share2,
+                    color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
+                  },
+                ]
+              )
+            ) : (
+              <>
+                {renderBackBar(
+                  "Back to Store Info",
+                  activeSubSection === "logo"
+                    ? "Website Logo Management"
+                    : activeSubSection === "store_details"
+                    ? "Announcement Bar & Store Details"
+                    : activeSubSection === "shipping"
+                    ? "Delivery & Free Shipping Rates"
+                    : "Social Media & Facebook Widget"
+                )}
+
             {/* ── Dynamic Logo Management Card ── */}
+            {activeSubSection === "logo" && (
             <div className="p-5 rounded-2xl bg-card/60 border border-border/70 space-y-4 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -729,8 +872,11 @@ function SettingsFormContent() {
                 </div>
               </div>
             </div>
+            )}
 
             <div className="space-y-4 w-full min-w-0">
+              {activeSubSection === "store_details" && (
+              <div className="space-y-4 w-full min-w-0">
               <div className="space-y-1.5 w-full min-w-0">
                 <label className="text-xs font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                   Top Announcement Bar Text
@@ -782,9 +928,12 @@ function SettingsFormContent() {
                     onChange={e => setGeneral({...general, footer_description: e.target.value})}
                   />
                 </div>
+                </div>
+                )}
 
                 {/* Delivery & Free Shipping Rates (Single Source of Truth) */}
-                <div className="pt-4 border-t border-border/50 space-y-3">
+                {activeSubSection === "shipping" && (
+                <div className="space-y-3">
                   <div>
                     <h3 className="text-sm font-bold text-foreground">Delivery &amp; Free Shipping Rates (BDT)</h3>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -824,9 +973,11 @@ function SettingsFormContent() {
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Social & Mobile Footer Section */}
-                <div className="pt-4 border-t border-border/50 space-y-4">
+                {activeSubSection === "social" && (
+                <div className="space-y-4">
                   <div>
                     <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                       <Share2 className="h-4 w-4 text-indigo-400" />
@@ -939,7 +1090,10 @@ function SettingsFormContent() {
                     </div>
                   </div>
                 </div>
+                )}
               </div>
+              </>
+            )}
             </div>
           )}
 
@@ -955,18 +1109,41 @@ function SettingsFormContent() {
 
           {tab === "storefront_texts" && (
             <div className="space-y-6 animate-fade-in w-full min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
-                <div>
-                  <h2 className="text-base sm:text-lg font-semibold text-foreground">Thank You Page & Storefront Policy Texts</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">Customize texts displayed on the post-checkout Thank You confirmation screen and legal pages.</p>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 self-start sm:self-auto">
-                  Live Storefront Sync
-                </span>
-              </div>
+              {!activeSubSection ? (
+                renderSectionList(
+                  "Thank You Page & Policy Texts",
+                  "Click an item below to customize your post-order Thank You screen or storefront legal policies.",
+                  [
+                    {
+                      id: "thank_you",
+                      title: "Post-Checkout Thank You Screen & FB Group CTA",
+                      subtitle: "Headline, confirmation message, delivery estimate notice, and Facebook community button",
+                      summary: "Live Preview",
+                      icon: HeartHandshake,
+                      color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
+                    },
+                    {
+                      id: "legal_policies",
+                      title: "Legal & Policy Storefront Content",
+                      subtitle: "Terms & Conditions (/terms), Privacy Policy (/privacy), and Product Page Shipping Policy",
+                      summary: "3 Policies",
+                      icon: FileText,
+                      color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+                    },
+                  ]
+                )
+              ) : (
+                <>
+                  {renderBackBar(
+                    "Back to Thank You & Policies",
+                    activeSubSection === "thank_you"
+                      ? "Post-Checkout Thank You Screen"
+                      : "Legal & Policy Storefront Content"
+                  )}
 
               <div className="space-y-6 w-full min-w-0">
                 {/* 1. Thank You Screen Customizer */}
+                {activeSubSection === "thank_you" && (
                 <div className="p-5 rounded-2xl bg-slate-900/40 border border-border/50 space-y-4">
                   <div className="flex items-center gap-2 text-indigo-400">
                     <HeartHandshake className="h-5 w-5" />
@@ -1079,8 +1256,10 @@ function SettingsFormContent() {
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* 2. Legal Policy Texts */}
+                {activeSubSection === "legal_policies" && (
                 <div className="p-5 rounded-2xl bg-slate-900/40 border border-border/50 space-y-4">
                   <div className="flex items-center gap-2 text-indigo-400">
                     <FileText className="h-5 w-5" />
@@ -1131,20 +1310,50 @@ function SettingsFormContent() {
                     </div>
                   </div>
                 </div>
+                )}
               </div>
+              </>
+              )}
             </div>
           )}
 
           {tab === "marketing" && (
             <div className="space-y-6 animate-fade-in w-full min-w-0">
-              <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                <h2 className="text-base sm:text-lg font-semibold text-foreground">Marketing & Meta CAPI Analytics</h2>
-                <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-0.5 rounded border border-indigo-500/20">
-                  Meta Graph API v19.0
-                </span>
-              </div>
-              
+              {!activeSubSection ? (
+                renderSectionList(
+                  "Marketing & Analytics Tracking",
+                  "Click an integration below to configure Facebook Pixel / Meta CAPI or Google Analytics.",
+                  [
+                    {
+                      id: "meta_pixel",
+                      title: "Facebook Pixel & Meta Conversions API (CAPI)",
+                      subtitle: "Pixel ID, server-side CAPI access token, test event code & live connection tester",
+                      summary: marketing.facebook_pixel_id ? "Configured" : "Not Set",
+                      icon: BarChart,
+                      color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
+                    },
+                    {
+                      id: "google_analytics",
+                      title: "Google Analytics (GA4) & Tag Manager (GTM)",
+                      subtitle: "GA4 Measurement ID and Google Tag Manager Container ID",
+                      summary: marketing.ga4_measurement_id ? "Configured" : "Not Set",
+                      icon: Globe,
+                      color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+                    },
+                  ]
+                )
+              ) : (
+                <>
+                  {renderBackBar(
+                    "Back to Marketing Analytics",
+                    activeSubSection === "meta_pixel"
+                      ? "Facebook Pixel & Meta CAPI"
+                      : "Google Analytics (GA4) & GTM"
+                  )}
+
               <div className="space-y-4 w-full min-w-0">
+                {activeSubSection === "meta_pixel" && (
+                <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5 w-full min-w-0">
                     <label className="text-xs font-medium text-muted-foreground">Facebook Pixel ID</label>
@@ -1196,7 +1405,10 @@ function SettingsFormContent() {
                     </div>
                   )}
                 </div>
+                </>
+                )}
 
+                {activeSubSection === "google_analytics" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   <div className="space-y-1.5 w-full min-w-0">
                     <label className="text-xs font-medium text-muted-foreground">GA4 Measurement ID</label>
@@ -1210,7 +1422,10 @@ function SettingsFormContent() {
                     <p className="text-[10px] text-muted-foreground">Injects Google Tag Manager scripts.</p>
                   </div>
                 </div>
+                )}
               </div>
+              </>
+              )}
             </div>
           )}
 
@@ -1234,13 +1449,39 @@ function SettingsFormContent() {
 
           {tab === "auth" && (
             <div className="space-y-6 animate-fade-in w-full min-w-0">
-              <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                <h2 className="text-base sm:text-lg font-semibold text-foreground">Google OAuth 2.0 Single Sign-On</h2>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/20">
-                  .env Managed
-                </span>
-              </div>
-              
+              {!activeSubSection ? (
+                renderSectionList(
+                  "Authentication & Admin Security",
+                  "Click an item below to view Google OAuth setup or update your Admin password.",
+                  [
+                    {
+                      id: "google_oauth",
+                      title: "Google OAuth 2.0 Single Sign-On",
+                      subtitle: "Backend .env managed OAuth credentials and Redirect URI",
+                      summary: ".env Managed",
+                      icon: Globe,
+                      color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+                    },
+                    {
+                      id: "admin_password",
+                      title: "Admin Security & Password Change",
+                      subtitle: "Update your Super Admin login password securely",
+                      summary: "Sanctum Guarded",
+                      icon: Lock,
+                      color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
+                    },
+                  ]
+                )
+              ) : (
+                <>
+                  {renderBackBar(
+                    "Back to Authentication",
+                    activeSubSection === "google_oauth"
+                      ? "Google OAuth 2.0 Single Sign-On"
+                      : "Admin Security & Password Change"
+                  )}
+
+              {activeSubSection === "google_oauth" && (
               <div className="p-4 rounded-xl bg-slate-900/40 border border-border/40 space-y-3">
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
@@ -1256,8 +1497,10 @@ function SettingsFormContent() {
                   </div>
                 </div>
               </div>
+              )}
 
               {/* Admin Security & Password Change Card */}
+              {activeSubSection === "admin_password" && (
               <div className="p-5 rounded-2xl bg-slate-900/60 border border-indigo-500/30 space-y-4 shadow-xl">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -1333,15 +1576,49 @@ function SettingsFormContent() {
                   </button>
                 </form>
               </div>
+              )}
+              </>
+              )}
             </div>
           )}
 
           {tab === "couriers" && (
             <div className="space-y-6 animate-fade-in w-full min-w-0">
-              <h2 className="text-base sm:text-lg font-semibold text-foreground border-b border-border/50 pb-3">Courier API Integration Credentials</h2>
-              
+              {!activeSubSection ? (
+                renderSectionList(
+                  "Courier Integrations",
+                  "Click a courier partner below to view webhook URLs or configure delivery automation rules.",
+                  [
+                    {
+                      id: "steadfast",
+                      title: "Steadfast Courier API & Automation",
+                      subtitle: "Webhook URL, auto-complete delivered orders toggle, and stuck shipment alert days",
+                      summary: couriers.auto_deliver_orders !== "false" ? "Auto-Deliver On" : "Manual",
+                      icon: Globe,
+                      color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+                    },
+                    {
+                      id: "pathao",
+                      title: "Pathao Courier API Integration",
+                      subtitle: "Backend .env managed Pathao credentials status",
+                      summary: ".env Managed",
+                      icon: Globe,
+                      color: "text-rose-400 bg-rose-500/10 border-rose-500/20",
+                    },
+                  ]
+                )
+              ) : (
+                <>
+                  {renderBackBar(
+                    "Back to Courier Integrations",
+                    activeSubSection === "steadfast"
+                      ? "Steadfast Courier API & Automation"
+                      : "Pathao Courier API Integration"
+                  )}
+
               <div className="space-y-6 w-full min-w-0">
                 {/* Steadfast */}
+                {activeSubSection === "steadfast" && (
                 <div className="space-y-3 p-4 rounded-xl bg-slate-900/40 border border-border/40 w-full min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -1397,8 +1674,10 @@ function SettingsFormContent() {
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Pathao */}
+                {activeSubSection === "pathao" && (
                 <div className="space-y-3 p-4 rounded-xl bg-slate-900/40 border border-border/40 w-full min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -1412,7 +1691,10 @@ function SettingsFormContent() {
                     Pathao Courier credentials (<code className="text-rose-400">PATHAO_CLIENT_ID</code> & <code className="text-rose-400">PATHAO_CLIENT_SECRET</code>) are configured strictly in the backend environment file (<code className="text-foreground">backend/.env</code>).
                   </p>
                 </div>
+                )}
               </div>
+              </>
+              )}
             </div>
           )}
 
@@ -1630,7 +1912,10 @@ function SettingsFormContent() {
           )}
 
           {/* Action Bar */}
-          {tab !== "pages" && hasPermission("settings.general.manage") && (
+          {tab !== "pages" &&
+            tab !== "auth" &&
+            (tab === "homepage" || tab === "seo" || activeSubSection !== null) &&
+            hasPermission("settings.general.manage") && (
             <div className="mt-8 pt-4 border-t border-border/50 flex justify-end w-full">
               <button
                 onClick={handleSave}

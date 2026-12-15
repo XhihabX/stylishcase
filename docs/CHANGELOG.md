@@ -1,3 +1,15 @@
+### [2026-12-15] — Clean Section List → Click to Edit UX in Admin Settings
+
+**What:**
+- **Homepage Sections List (`HomepageSectionsManager.tsx`):** Converted the long scrolling wall of all 7 homepage section forms into a clean, scannable **Section List** with section icons, live summary badges (`X slides`, `X reviews`, `X cards`), inline `Visible / Hidden` toggles, and `Edit →` buttons that open a focused single-section editor with a `← Back to Homepage Sections` bar.
+- **Settings Tabs List-to-Edit (`admin/settings/page.tsx`):** Reorganized `Store Info` (4 sections), `Thank You Page` (2 sections), `Marketing Analytics` (2 sections), `Authentication` (2 sections), and `Courier Integration` (2 sections) into the same clean **Section List → Click to Edit** workflow, automatically resetting to the list view when switching top tabs.
+
+**Why:** Eliminate visual clutter and endless scrolling in Admin Settings so store managers can quickly pick the exact section they want to edit.
+**How:** Added `activeSection` / `activeSubSection` master-detail state with reusable list & back-bar renderers while keeping 100% of existing settings keys and API save flows intact.
+**Impact:** Zero backend or database changes; dramatically cleaner, faster, and more organized Admin Settings UI on both desktop and mobile.
+
+---
+
 ### [2026-12-15] — Sleek Smartphone Aspect Ratio Logo Icon & Brighter Emerald-Gold Palette
 
 **What:**

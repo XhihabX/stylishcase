@@ -17,9 +17,12 @@ import {
   Layers,
   ChevronUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Search,
   Check,
   RotateCcw,
+  Pencil,
 } from "lucide-react";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import { useStorefrontCategories, useStorefrontProducts } from "@/lib/hooks/useStorefront";
@@ -222,6 +225,7 @@ export default function HomepageSectionsManager({
   const { toast } = useAdminFeedback();
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [spotlightSearch, setSpotlightSearch] = useState("");
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   const allCatalogProducts: any[] = Array.isArray(productsRes)
     ? productsRes
@@ -309,24 +313,173 @@ export default function HomepageSectionsManager({
     setHomepage({ ...homepage, hero_slides: next });
   };
 
+  const HOMEPAGE_LIST = [
+    {
+      id: "hero",
+      title: "1. Hero Banner Slider",
+      subtitle: "Main homepage slides, 16:9 banners, headlines, ribbons & CTA buttons",
+      summary: `${homepage.hero_slides.length} slide${homepage.hero_slides.length !== 1 ? "s" : ""}`,
+      icon: ImageIcon,
+      color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
+      visible: homepage.show_hero,
+      onToggle: (v: boolean) => setHomepage({ ...homepage, show_hero: v }),
+    },
+    {
+      id: "spotlight",
+      title: "2. Spotlight Highlighted Products",
+      subtitle: "Sliding showcase carousel right under Categories with custom showcase photos",
+      summary: selectedSpotlightIds.length > 0 ? `${selectedSpotlightIds.length} picked` : "Auto featured",
+      icon: Sparkles,
+      color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+      visible: homepage.show_cover_spotlight,
+      onToggle: (v: boolean) => setHomepage({ ...homepage, show_cover_spotlight: v }),
+    },
+    {
+      id: "catalog_rows",
+      title: "3. Categories Strip, Top Picks & Category Shelves",
+      subtitle: "Category medallions limit, Top Picks title/sort/count, and per-category product rows",
+      summary: `Top ${homepage.top_picks_limit} · ${homepage.category_shelves_limit} shelves`,
+      icon: LayoutGrid,
+      color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+      visible: homepage.show_categories || homepage.show_top_picks || homepage.show_category_shelves,
+      onToggle: null as null | ((v: boolean) => void),
+    },
+    {
+      id: "promo_cards",
+      title: "4. Editorial Promo Cards (3-Card Strip)",
+      subtitle: "3 pastel promotional cards with custom themes, links, and studio photos",
+      summary: `${homepage.promo_cards.length} cards`,
+      icon: Layers,
+      color: "text-purple-400 bg-purple-500/10 border-purple-500/20",
+      visible: homepage.show_promo_cards,
+      onToggle: (v: boolean) => setHomepage({ ...homepage, show_promo_cards: v }),
+    },
+    {
+      id: "reviews",
+      title: "5. Customer Reviews Carousel",
+      subtitle: "Verified customer testimonials, ratings, cities, and reviewer avatars",
+      summary: `${reviews.length} review${reviews.length !== 1 ? "s" : ""}`,
+      icon: Star,
+      color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+      visible: homepage.show_reviews,
+      onToggle: (v: boolean) => setHomepage({ ...homepage, show_reviews: v }),
+    },
+    {
+      id: "model_finder",
+      title: "6. Phone Model Finder Banner",
+      subtitle: "Exact Fit Guarantee search box, headline, placeholder, and quick model chips",
+      summary: homepage.model_finder_chips.length > 0 ? `${homepage.model_finder_chips.length} chips` : "Auto chips",
+      icon: Smartphone,
+      color: "text-teal-400 bg-teal-500/10 border-teal-500/20",
+      visible: homepage.show_model_finder,
+      onToggle: (v: boolean) => setHomepage({ ...homepage, show_model_finder: v }),
+    },
+    {
+      id: "trust_bar",
+      title: "7. Bottom Trust Bar (4 Service Cards)",
+      subtitle: "Delivery rates, 7-day exchange, COD inspection, and support badges above footer",
+      summary: `${homepage.trust_bar_items.length} badges`,
+      icon: ShieldCheck,
+      color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+      visible: homepage.show_trust_bar,
+      onToggle: (v: boolean) => setHomepage({ ...homepage, show_trust_bar: v }),
+    },
+  ];
+
+  const activeMeta = HOMEPAGE_LIST.find((s) => s.id === activeSection) || null;
+
   return (
     <div className="space-y-6 animate-fade-in w-full min-w-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-indigo-400" />
-            Dynamic Homepage Sections Manager
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Control every section of your Stylish Case BD homepage — upload images, edit copy/links, or show/hide any block.
-          </p>
+      {!activeSection ? (
+        <>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-indigo-400" />
+                Homepage Sections List
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Click any section below to edit its banners, text, products, or visibility.
+              </p>
+            </div>
+            <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 self-start sm:self-auto">
+              {HOMEPAGE_LIST.length} Editable Sections
+            </span>
+          </div>
+
+          <div className="divide-y divide-border/60 rounded-2xl border border-border/80 bg-card/60 overflow-hidden shadow-sm">
+            {HOMEPAGE_LIST.map((sec) => {
+              const Icon = sec.icon;
+              return (
+                <div
+                  key={sec.id}
+                  onClick={() => setActiveSection(sec.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActiveSection(sec.id);
+                    }
+                  }}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:px-5 hover:bg-accent/40 transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className={`h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 ${sec.color}`}>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                          {sec.title}
+                        </h3>
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-accent text-muted-foreground">
+                          {sec.summary}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                        {sec.subtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 shrink-0 pl-13 sm:pl-0">
+                    {sec.onToggle && (
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <ToggleButton checked={sec.visible} onChange={sec.onToggle} />
+                      </div>
+                    )}
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-bold group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                      <Pencil className="h-3 w-3" />
+                      Edit
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/50">
+          <button
+            type="button"
+            onClick={() => setActiveSection(null)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent/70 hover:bg-accent border border-border text-xs font-bold text-foreground transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Back to Homepage Sections
+          </button>
+          {activeMeta && (
+            <span className="text-xs font-bold text-primary">
+              Editing: {activeMeta.title}
+            </span>
+          )}
         </div>
-        <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 self-start sm:self-auto">
-          All 8 Sections Dynamic
-        </span>
-      </div>
+      )}
 
       {/* ── SECTION 1: HERO BANNER SLIDER ── */}
+      {activeSection === "hero" && (
       <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2.5">
@@ -605,8 +758,10 @@ export default function HomepageSectionsManager({
           </div>
         </div>
       </div>
+      )}
 
       {/* ── SECTION 2B: SPOTLIGHT HIGHLIGHTED PRODUCTS CAROUSEL ── */}
+      {activeSection === "spotlight" && (
       <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2.5">
@@ -826,8 +981,10 @@ export default function HomepageSectionsManager({
           </div>
         </div>
       </div>
+      )}
 
       {/* ── SECTION 2 & 3 & 5: CATEGORIES, TOP PICKS & CATEGORY SHELVES ── */}
+      {activeSection === "catalog_rows" && (
       <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-5">
         <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
           <LayoutGrid className="h-4 w-4 text-emerald-400" />
@@ -962,8 +1119,10 @@ export default function HomepageSectionsManager({
           </div>
         </div>
       </div>
+      )}
 
       {/* ── SECTION 4: 3-CARD PASTEL PROMO STRIP ── */}
+      {activeSection === "promo_cards" && (
       <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2.5">
@@ -1134,8 +1293,10 @@ export default function HomepageSectionsManager({
           ))}
         </div>
       </div>
+      )}
 
       {/* ── SECTION 5: CUSTOMER REVIEWS CAROUSEL ── */}
+      {activeSection === "reviews" && (
       <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2.5">
@@ -1304,8 +1465,10 @@ export default function HomepageSectionsManager({
           ))}
         </div>
       </div>
+      )}
 
       {/* ── SECTION 6: PHONE MODEL FINDER BANNER ── */}
+      {activeSection === "model_finder" && (
       <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2.5">
@@ -1389,8 +1552,10 @@ export default function HomepageSectionsManager({
           </div>
         </div>
       </div>
+      )}
 
       {/* ── SECTION 7: 4-COLUMN TRUST BAR ── */}
+      {activeSection === "trust_bar" && (
       <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2.5">
@@ -1467,6 +1632,7 @@ export default function HomepageSectionsManager({
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }
