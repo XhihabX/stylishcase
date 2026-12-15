@@ -1,3 +1,19 @@
+### [2026-12-15] — Fixed 5 Backend E-Commerce & Finance Audit Bugs (Coupons, Cost Privacy, COGS & Cash Flow)
+
+**What:**
+- **Coupon Null Coalescing (`CouponController.php`):** Coalesced nullable `min_order_amount` (`?? 0`) and `is_active` (`?? true` on create, preserved on update) so blank form fields never trigger MySQL `1048 Column cannot be null` 500 errors.
+- **Hidden Wholesale Cost (`CheckoutController.php`, `CustomerAuthController.php`):** Added `'cost_at_sale'` to `makeHidden(...)` on customer-facing checkout and order history responses so internal cost price is never exposed in JSON.
+- **Accurate Dashboard, Finance & Reports (`DashboardController.php`, `FinanceController.php`, `ReportController.php`):**
+  - Excluded `['cancelled', 'returned', 'refunded']` orders from Dashboard `$totalDue` receivables.
+  - Added `whereNull('orders.deleted_at')` to all raw `order_items` + `orders` COGS and category breakdown queries so Recycle Bin soft-deleted orders are excluded, and switched COGS fallback to `NULLIF(..., 0)`.
+  - Excluded `REFUND-RET-%` refund expenses from `$manualExpenses` in `ReportController::cashFlow()` so customer refunds are never double-counted.
+
+**Why:** Eliminate the last known 500 error (Coupons), protect internal wholesale cost data, and ensure accurate Dashboard, Finance, and Cash Flow numbers.
+**How:** Targeted defensive fixes across 6 PHP controllers with zero schema or frontend changes.
+**Impact:** Clean, accurate accounting and customer-safe JSON responses across all endpoints.
+
+---
+
 ### [2026-12-15] — Top Navbar Active Pills, Readable Frosted Notification Panel & Installable PWA App Notifications
 
 **What:**

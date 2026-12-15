@@ -563,11 +563,12 @@ class FinanceController extends Controller
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
             ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+            ->whereNull('orders.deleted_at')
             ->where('orders.status', '!=', 'cancelled');
         if ($startDate && $endDate) {
             $cogsQuery->whereBetween('orders.created_at', [$startDate, $endDate]);
         }
-        $totalCogs = (float) $cogsQuery->sum(\Illuminate\Support\Facades\DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
+        $totalCogs = (float) $cogsQuery->sum(\Illuminate\Support\Facades\DB::raw('order_items.quantity * COALESCE(NULLIF(order_items.cost_at_sale, 0), NULLIF(product_variants.cost_price, 0), NULLIF(products.cost_price, 0), 0)'));
 
         $totalCosts = $payrollPaid + $materialCosts + $supplierPaymentCosts + $manualExpenses;
         $netProfit = round($totalRevenue - $totalCogs - $totalCosts, 2);

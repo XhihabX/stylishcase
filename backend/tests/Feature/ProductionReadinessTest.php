@@ -606,4 +606,63 @@ class ProductionReadinessTest extends TestCase
             ->deleteJson("/api/v1/orders/{$order2Id}")
             ->assertStatus(422);
     }
+
+    public function test_coupon_null_defaults_and_checkout_hides_cost_at_sale(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        // Creating a coupon with explicit null min_order_amount & is_active must succeed (201)
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/coupons', [
+                'code'             => 'NULLSAFE10',
+                'type'             => 'percentage',
+                'value'            => 10,
+                'min_order_amount' => null,
+                'is_active'        => null,
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.min_order_amount', 0)
+            ->assertJsonPath('data.is_active', true);
+
+        // Checkout response must NOT expose internal cost_at_sale on order items
+        $location = Location::create(['name' => 'Main WH', 'code' => 'DHK-CS', 'type' => 'warehouse', 'is_active' => true]);
+        $product = Product::create([
+            'name'           => 'Cost Privacy Case',
+            'slug'           => 'cost-privacy-case',
+            'sku_prefix'     => 'CPC',
+            'base_price'     => 1000,
+            'cost_price'     => 400,
+            'status'         => 'active',
+            'is_ecom_active' => true,
+        ]);
+        $variant = ProductVariant::create([
+            'product_id' => $product->id,
+            'sku'        => 'CPC-BLK',
+            'size'       => 'S25 Ultra',
+            'color'      => 'Black',
+            'price'      => 1000,
+            'cost_price' => 400,
+            'is_active'  => true,
+        ]);
+        ProductStock::create([
+            'product_variant_id' => $variant->id,
+            'location_id'        => $location->id,
+            'quantity'           => 5,
+        ]);
+
+        $res = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Privacy Buyer',
+            'guest_phone'      => '01766667777',
+            'shipping_address' => ['line' => 'Dhanmondi', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(201);
+
+        $firstItem = $res->json('data.items.0');
+        $this->assertArrayNotHasKey('cost_at_sale', $firstItem);
+    }
 }

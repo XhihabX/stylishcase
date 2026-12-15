@@ -86,7 +86,7 @@ class CheckoutController extends Controller
             $existingOrder = \App\Models\Order::with(['items.variant.product', 'payments', 'shipment'])->find($existingOrderId);
             if ($existingOrder) {
                 $existingOrder->makeHidden(['admin_notes']);
-                $existingOrder->items->each(fn($i) => $i->makeHidden(['cost_price_snapshot', 'cost_price']));
+                $existingOrder->items->each(fn($i) => $i->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']));
                 return response()->json([
                     'success'      => true,
                     'message'      => 'Order already received.',
@@ -106,7 +106,7 @@ class CheckoutController extends Controller
 
             $order->makeHidden(['admin_notes']);
             if ($order->relationLoaded('items')) {
-                $order->items->each(fn($i) => $i->makeHidden(['cost_price_snapshot', 'cost_price']));
+                $order->items->each(fn($i) => $i->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']));
             }
 
             return response()->json([

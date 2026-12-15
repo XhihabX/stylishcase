@@ -164,6 +164,7 @@ class DashboardController extends Controller
                 ->join('orders', 'order_items.order_id', '=', 'orders.id')
                 ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
                 ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+                ->whereNull('orders.deleted_at')
                 ->where('orders.status', '!=', 'cancelled')
                 ->whereBetween('orders.created_at', [$startDate, $endDate])
                 ->when($request->channel, function ($q, $ch) {
@@ -174,7 +175,7 @@ class DashboardController extends Controller
                     }
                     return $q->where('orders.channel', $ch);
                 })
-                ->sum(DB::raw('order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)'));
+                ->sum(DB::raw('order_items.quantity * COALESCE(NULLIF(order_items.cost_at_sale, 0), NULLIF(product_variants.cost_price, 0), NULLIF(products.cost_price, 0), 0)'));
 
             $netProductRevenue = (float) (clone $validOrderQuery)
                 ->sum(DB::raw('grand_total - COALESCE(shipping_fee, 0)'));
@@ -233,7 +234,9 @@ class DashboardController extends Controller
 
             $totalExpenses = $operatingExpenses + $materialExpenses + $supplierExpenses + $payrollExpenses;
             $monthlyExpenses = $monthlyOperating + $monthlyMaterial + $monthlySupplierExpenses + $monthlyPayroll;
-            $totalDue = (float) Order::whereIn('payment_status', ['unpaid', 'partially_paid'])->sum('grand_total');
+            $totalDue = (float) Order::whereIn('payment_status', ['unpaid', 'partially_paid'])
+                ->whereNotIn('status', ['cancelled', 'returned', 'refunded'])
+                ->sum('grand_total');
 
             $profit = round($grossProfit - $totalExpenses, 2);
 
@@ -320,6 +323,7 @@ class DashboardController extends Controller
                 ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
                 ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
                 ->leftJoin('product_categories', 'products.category_id', '=', 'product_categories.id')
+                ->whereNull('orders.deleted_at')
                 ->where('orders.status', '!=', 'cancelled')
                 ->whereBetween('orders.created_at', [$startDate, $endDate])
                 ->when($request->channel, function ($q, $ch) {

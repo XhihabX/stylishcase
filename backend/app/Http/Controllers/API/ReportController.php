@@ -168,6 +168,7 @@ class ReportController extends Controller
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
             ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
+            ->whereNull('orders.deleted_at')
             ->whereBetween('orders.created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->where('orders.payment_status', 'paid');
 
@@ -183,8 +184,8 @@ class ReportController extends Controller
             'product_variants.color',
             DB::raw('SUM(order_items.quantity) as units_sold'),
             DB::raw('SUM(order_items.line_total - COALESCE(order_items.discount, 0)) as gross_revenue'),
-            DB::raw('SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)) as total_cogs'),
-            DB::raw('SUM(order_items.line_total - COALESCE(order_items.discount, 0)) - SUM(order_items.quantity * COALESCE(order_items.cost_at_sale, product_variants.cost_price, products.cost_price, 0)) as gross_profit')
+            DB::raw('SUM(order_items.quantity * COALESCE(NULLIF(order_items.cost_at_sale, 0), NULLIF(product_variants.cost_price, 0), NULLIF(products.cost_price, 0), 0)) as total_cogs'),
+            DB::raw('SUM(order_items.line_total - COALESCE(order_items.discount, 0)) - SUM(order_items.quantity * COALESCE(NULLIF(order_items.cost_at_sale, 0), NULLIF(product_variants.cost_price, 0), NULLIF(products.cost_price, 0), 0)) as gross_profit')
         )
         ->groupBy('product_variants.id', 'product_variants.sku', 'products.name', 'product_variants.size', 'product_variants.color')
         ->orderByDesc('gross_profit')
@@ -547,7 +548,12 @@ class ReportController extends Controller
         $supplierPayments = (float) \App\Models\SupplierPayment::whereBetween('paid_at', [$startDate, $endDate])->sum('amount');
         $payrollDisbursed = (float) \App\Models\WorkerSalaryRecord::where('status', 'paid')
             ->whereBetween('paid_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])->sum('net_salary');
-        $manualExpenses   = (float) \App\Models\Expense::whereBetween('date', [$startDate, $endDate])->sum('amount');
+        // Exclude REFUND-RET-* auto-expenses here so customer refunds are counted once under $customerRefunds
+        $manualExpenses   = (float) \App\Models\Expense::whereBetween('date', [$startDate, $endDate])
+            ->where(function ($q) {
+                $q->whereNull('reference_no')->orWhere('reference_no', 'not like', 'REFUND-RET-%');
+            })
+            ->sum('amount');
         $customerRefunds  = (float) \App\Models\OrderReturn::where('status', 'refunded')
             ->whereBetween('updated_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])->sum('refund_amount');
 

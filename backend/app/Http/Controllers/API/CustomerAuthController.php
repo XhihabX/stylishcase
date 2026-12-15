@@ -138,7 +138,7 @@ class CustomerAuthController extends Controller
             ->map(function ($order) {
                 $order->makeHidden(['admin_notes']);
                 $order->items->each(function ($item) {
-                    $item->makeHidden(['cost_price_snapshot', 'cost_price']);
+                    $item->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']);
                     if ($item->variant) {
                         $item->variant->makeHidden(['cost_price']);
                     }

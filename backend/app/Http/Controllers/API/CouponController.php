@@ -29,6 +29,9 @@ class CouponController extends Controller
             'is_active'        => ['nullable', 'boolean'],
         ]);
 
+        $data['min_order_amount'] = $data['min_order_amount'] ?? 0;
+        $data['is_active'] = $data['is_active'] ?? true;
+
         $coupon = Coupon::create($data);
 
         return response()->json(['success' => true, 'data' => $coupon], 201);
@@ -46,6 +49,11 @@ class CouponController extends Controller
             'expires_at'       => ['nullable', 'date'],
             'is_active'        => ['nullable', 'boolean'],
         ]);
+
+        $data['min_order_amount'] = $data['min_order_amount'] ?? 0;
+        if (!array_key_exists('is_active', $data) || $data['is_active'] === null) {
+            unset($data['is_active']);
+        }
 
         $coupon->update($data);
 
