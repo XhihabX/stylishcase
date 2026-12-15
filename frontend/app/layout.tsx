@@ -49,6 +49,16 @@ export const metadata: Metadata = {
       "Precision-fit smartphone cases, MagSafe covers & mobile accessories with Nationwide Cash on Delivery across Bangladesh.",
     images: ["/hero-samsung.jpg"],
   },
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Stylish Case BD",
+  },
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
   robots: {
     index: true,
     follow: true,

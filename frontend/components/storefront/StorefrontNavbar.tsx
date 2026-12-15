@@ -91,23 +91,20 @@ function DesktopNavLinks({
 }) {
   const searchParams = useSearchParams();
   return (
-    <nav className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
+    <nav className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
       {navLinks.map((link) => {
         const isActive = isNavLinkActive(link.href, pathname, searchParams);
         return (
           <Link
             key={`${link.label}-${link.href}`}
             href={link.href}
-            className={`relative py-3 text-[13px] whitespace-nowrap transition-colors ${
+            className={`relative px-3.5 py-1.5 rounded-full text-[13px] whitespace-nowrap transition-all ${
               isActive
-                ? "text-[#0E3A2F] font-semibold"
-                : "text-[#3B4E47] font-medium hover:text-[#0E3A2F]"
+                ? "bg-[#E6F1ED] text-[#0E3A2F] font-bold border border-[#0E3A2F]/15 shadow-[0_1px_4px_rgba(14,58,47,0.08)]"
+                : "text-[#3B4E47] font-medium border border-transparent hover:text-[#0E3A2F] hover:bg-[#F3F2EE]"
             }`}
           >
             {link.label}
-            {isActive && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0E3A2F] rounded-full" />
-            )}
           </Link>
         );
       })}
@@ -447,15 +444,15 @@ export default function StorefrontNavbar() {
               )}
             </div>
 
-            {/* Clean Horizontal Navigation Links (Query-Aware Active Highlight) */}
+            {/* Clean Horizontal Navigation Links (Query-Aware Active Pill Highlight) */}
             <Suspense
               fallback={
-                <nav className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
+                <nav className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
                   {navLinks.map((link) => (
                     <Link
                       key={`${link.label}-${link.href}`}
                       href={link.href}
-                      className="relative py-3 text-[13px] font-medium whitespace-nowrap text-[#3B4E47] hover:text-[#0E3A2F] transition-colors"
+                      className="relative px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap text-[#3B4E47] hover:text-[#0E3A2F] hover:bg-[#F3F2EE] transition-all"
                     >
                       {link.label}
                     </Link>

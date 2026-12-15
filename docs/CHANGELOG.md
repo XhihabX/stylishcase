@@ -1,3 +1,16 @@
+### [2026-12-15] — Top Navbar Active Pills, Readable Frosted Notification Panel & Installable PWA App Notifications
+
+**What:**
+- **Top Navbar Active Pills (`frontend/components/storefront/StorefrontNavbar.tsx`):** Upgraded horizontal desktop nav links to crisp rounded pills (`bg-[#E6F1ED] text-[#0E3A2F] font-bold border border-[#0E3A2F]/15` when active) so the active page/category stands out unmistakably.
+- **Readable Frosted Notification Panel (`frontend/components/admin/AdminNotificationBell.tsx`):** Replaced invalid Tailwind v3.4 opacity utility `bg-card/98` (which caused a fully transparent glass panel) with high-contrast frosted glass (`bg-white/95 dark:bg-[#111820]/95 backdrop-blur-xl`) + mobile dim backdrop overlay so all alert details are crystal clear in Light & Dark modes.
+- **Installable Mobile App (PWA) & Live OS Notifications (`manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `app/layout.tsx`, `AdminNotificationBell.tsx`):** Added Web App Manifest (`display: "standalone"`), maskable Deep Forest Pine PNG app icons, a zero-stale-cache Service Worker (`sw.js`) with `notificationclick` navigation, and a 1-tap **"Enable Alerts"** toggle in the notification drawer that fires real vibrating Android/Desktop OS notifications whenever new orders or urgent alerts arrive.
+
+**Why:** Fix unreadable transparent notification glassmorphism, make active navbar links obvious, and let the owner add the Admin Portal to their mobile Home Screen as an app with live OS alerts.
+**How:** Pure frontend PWA & Tailwind upgrades with zero backend or database changes.
+**Impact:** Crisp mobile/desktop Admin alerts, native-feeling Home Screen app installation on Chrome, and unmistakable storefront navigation.
+
+---
+
 ### [2026-12-14] — Fixed 500 SQL Error on Product Detail Pages (`product_categories.slug`)
 
 **What:**
