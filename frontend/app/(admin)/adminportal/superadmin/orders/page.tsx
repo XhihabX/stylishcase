@@ -53,19 +53,24 @@ const STATUS_CONFIG: Record<string, { label: string; style: string }> = {
   refunded:   { label: "Cancelled",   style: "bg-red-500/10 text-red-400 border-red-500/20" },
 };
 
-const TAB_OPTIONS = [
-  { key: "",           label: "All Orders" },
-  { key: "pending",    label: "Pending ⏳" },
-  { key: "processing", label: "Processing ⚙️" },
-  { key: "on_hold",    label: "On Hold ⏸️" },
-  { key: "shipped",    label: "Shipped 🚚" },
-  { key: "delivered",  label: "Delivered ✅" },
-  { key: "cancelled",  label: "Cancelled ❌" },
+const PRIMARY_VIEWS = [
+  { key: "active",    label: "Active Orders",             badgeKey: "active" },
+  { key: "delivered", label: "Successful Orders ✅",      badgeKey: "delivered" },
+  { key: "cancelled", label: "Cancelled / Returned ❌",   badgeKey: "cancelled" },
+  { key: "",          label: "All Orders",                badgeKey: "all" },
+];
+
+const ACTIVE_SUB_TABS = [
+  { key: "active",     label: "All Active",     badgeKey: "active" },
+  { key: "pending",    label: "Pending ⏳",     badgeKey: "pending" },
+  { key: "processing", label: "Processing ⚙️",  badgeKey: "processing" },
+  { key: "on_hold",    label: "On Hold ⏸️",     badgeKey: "on_hold" },
+  { key: "shipped",    label: "Shipped 🚚",     badgeKey: "shipped" },
 ];
 
 export default function AdminOrdersPage() {
   const { toast, confirm: confirmAction } = useAdminFeedback();
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("active");
   const [channelFilter] = useState<string>("online");
   const [search, setSearch] = useState<string>("");
   const [page, setPage] = useState<number>(1);
@@ -409,46 +414,99 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* International Status Tabs Header Bar */}
-      <div className="bg-card border border-border/80 p-2 rounded-2xl flex items-center gap-2 overflow-x-auto scrollbar-none shadow-sm">
-        {TAB_OPTIONS.map((tab) => {
-          const isActive = statusFilter === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setStatusFilter(tab.key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
-                isActive
-                  ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-bold shadow-lg shadow-indigo-500/25 border border-indigo-400/30"
-                  : "bg-accent/40 text-muted-foreground hover:bg-accent hover:text-foreground border border-border/50"
-              }`}
-            >
-              {tab.label}
-              {summary[tab.key || "all"] !== undefined && (
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                  isActive ? "bg-white/20 text-white" : "bg-accent text-muted-foreground"
-                }`}>
-                  {summary[tab.key || "all"]}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* Primary Order Bucket Switcher: Active Working Queue vs Successful Delivered Archive */}
+      <div className="space-y-2.5">
+        <div className="bg-card border border-border/80 p-2 rounded-2xl flex items-center gap-2 overflow-x-auto scrollbar-none shadow-sm">
+          {PRIMARY_VIEWS.map((tab) => {
+            const isActiveBucket =
+              tab.key === "active"
+                ? ["active", "pending", "processing", "on_hold", "shipped"].includes(statusFilter)
+                : statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key || "all"}
+                onClick={() => { setStatusFilter(tab.key); setPage(1); }}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer ${
+                  isActiveBucket
+                    ? tab.key === "delivered"
+                      ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 border border-emerald-400/30"
+                      : "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/30"
+                    : "bg-accent/40 text-muted-foreground hover:bg-accent hover:text-foreground border border-border/50"
+                }`}
+              >
+                {tab.label}
+                {summary[tab.badgeKey] !== undefined && (
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                    isActiveBucket ? "bg-white/20 text-white" : "bg-accent text-muted-foreground"
+                  }`}>
+                    {summary[tab.badgeKey]}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sub-Status Pills inside Active Orders */}
+        {["active", "pending", "processing", "on_hold", "shipped"].includes(statusFilter) && (
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none px-1">
+            {ACTIVE_SUB_TABS.map((sub) => {
+              const isSelected = statusFilter === sub.key;
+              return (
+                <button
+                  key={sub.key}
+                  onClick={() => { setStatusFilter(sub.key); setPage(1); }}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground font-bold shadow-sm"
+                      : "bg-card text-muted-foreground hover:text-foreground border border-border/70"
+                  }`}
+                >
+                  {sub.label}
+                  {summary[sub.badgeKey] !== undefined && (
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      isSelected ? "bg-white/20 text-white" : "bg-accent text-muted-foreground"
+                    }`}>
+                      {summary[sub.badgeKey]}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Dedicated Successful Orders Phone Filter Summary Banner */}
+        {statusFilter === "delivered" && (
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-emerald-300 font-semibold">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>
+                Successful Orders Archive — Type a customer phone number below (e.g. 017XXXXXXXX) to filter all delivered orders for that number.
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0 font-mono font-bold text-emerald-200">
+              <span>{meta?.total ?? orders.length} Delivered</span>
+              <span>·</span>
+              <span>{formatCurrency(summary.total_revenue || 0)}</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Filters & Search */}
       <div className="admin-glass-card p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative w-full sm:w-80">
+        <div className="relative w-full sm:w-96">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <input 
             type="text" 
-            placeholder="Search order #, customer, phone..." 
+            placeholder={statusFilter === "delivered" ? "Filter successful orders by phone (01XXXXXXXXX) or order #..." : "Search order #, customer, phone..."} 
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="admin-input w-full pl-10 pr-9" 
           />
           {search && (
-            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+            <button onClick={() => { setSearch(''); setPage(1); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
@@ -456,9 +514,9 @@ export default function AdminOrdersPage() {
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
           {/* Reset Filters */}
-          {(statusFilter || search) && (
+          {(statusFilter !== 'active' || search) && (
             <button
-              onClick={() => { setStatusFilter(''); setSearch(''); }}
+              onClick={() => { setStatusFilter('active'); setSearch(''); setPage(1); }}
               className="admin-btn-secondary py-2"
             >
               Reset Filters

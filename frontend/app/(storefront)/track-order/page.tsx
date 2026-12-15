@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTrackOrder } from "@/lib/hooks/useStorefront";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import {
   Search,
   Package,
@@ -236,17 +236,32 @@ function TrackOrderContent() {
                   Ordered Items
                 </h3>
                 <div className="divide-y divide-[#EAE8E2] border-y border-[#EAE8E2]">
-                  {(result.items || []).map((item: any, idx: number) => (
-                    <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs">
-                      <div>
-                        <p className="font-semibold text-[#12231E]">{item.name}</p>
-                        <p className="text-[11px] text-[#5A6B65]">{item.variant}</p>
+                  {(result.items || []).map((item: any, idx: number) => {
+                    const thumb = item.image_url ? getImageUrl(item.image_url) : PLACEHOLDER_PRODUCT_SVG;
+                    return (
+                      <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={thumb}
+                            alt={item.name || "Ordered item"}
+                            className="h-11 w-11 rounded-xl object-cover bg-[#F4F3EF] border border-[#EAE8E2] shrink-0"
+                            onError={(e) => {
+                              const t = e.currentTarget as HTMLImageElement;
+                              t.onerror = null;
+                              t.src = PLACEHOLDER_PRODUCT_SVG;
+                            }}
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#12231E] truncate">{item.name}</p>
+                            <p className="text-[11px] text-[#5A6B65]">{item.variant}</p>
+                          </div>
+                        </div>
+                        <span className="font-mono font-bold text-[#12231E] shrink-0">
+                          {item.quantity} × {formatCurrency(item.unit_price)}
+                        </span>
                       </div>
-                      <span className="font-mono font-bold text-[#12231E]">
-                        {item.quantity} × {formatCurrency(item.unit_price)}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

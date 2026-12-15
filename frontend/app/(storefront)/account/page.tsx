@@ -2,7 +2,7 @@
 
 import { useCustomerAuth } from "@/lib/hooks/useCustomerAuth";
 import { ordersApi, type Order } from "@/lib/api/orders";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import {
   ChevronLeft,
   User,
@@ -429,20 +429,47 @@ export default function AccountPage() {
                           </div>
 
                           {ord.items && ord.items.length > 0 && (
-                            <div className="space-y-1.5 pt-1">
-                              {ord.items.map((it) => (
-                                <div
-                                  key={it.id}
-                                  className="flex justify-between items-center text-xs text-[#12231E]"
-                                >
-                                  <span className="font-medium truncate max-w-[240px] sm:max-w-xs">
-                                    {it.name_snapshot || "Product Item"} x{it.quantity}
-                                  </span>
-                                  <span className="font-bold">
-                                    {formatCurrency(it.line_total)}
-                                  </span>
-                                </div>
-                              ))}
+                            <div className="space-y-2 pt-1">
+                              {ord.items.map((it: any) => {
+                                const rawImg =
+                                  it.variant?.image_url ||
+                                  it.variant?.product?.images?.[0]?.url ||
+                                  null;
+                                const thumb = rawImg ? getImageUrl(rawImg) : PLACEHOLDER_PRODUCT_SVG;
+                                const variantLabel = [it.variant?.size, it.variant?.color].filter(Boolean).join(" · ");
+                                return (
+                                  <div
+                                    key={it.id}
+                                    className="flex justify-between items-center gap-3 text-xs text-[#12231E]"
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <img
+                                        src={thumb}
+                                        alt={it.name_snapshot || "Order item"}
+                                        className="h-10 w-10 rounded-lg object-cover bg-[#F4F3EF] border border-[#EAE8E2] shrink-0"
+                                        onError={(e) => {
+                                          const t = e.currentTarget as HTMLImageElement;
+                                          t.onerror = null;
+                                          t.src = PLACEHOLDER_PRODUCT_SVG;
+                                        }}
+                                      />
+                                      <div className="min-w-0">
+                                        <span className="font-semibold block truncate max-w-[200px] sm:max-w-xs">
+                                          {it.name_snapshot || "Product Item"} ×{it.quantity}
+                                        </span>
+                                        {variantLabel && (
+                                          <span className="text-[11px] text-[#5A6B65] block truncate">
+                                            {variantLabel}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span className="font-bold shrink-0">
+                                      {formatCurrency(it.line_total)}
+                                    </span>
+                                  </div>
+                                );
+                              })}
                             </div>
                           )}
 

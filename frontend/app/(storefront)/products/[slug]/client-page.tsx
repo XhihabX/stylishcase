@@ -252,12 +252,40 @@ export default function ProductDetailPage() {
   const discountPct = (hasDiscount && basePrice > 0) ? Math.round((1 - currentPrice / basePrice) * 100) : 0;
   const savingsAmount = hasDiscount ? basePrice - currentPrice : 0;
 
-  const rawImages: any[] = product?.images?.length
-    ? product.images
-    : (product?.primary_image ? [{ url: product.primary_image }] : []);
-  const images: string[] = rawImages.length
-    ? rawImages.map(img => getImageUrl(img)).filter(Boolean)
-    : [PLACEHOLDER_PRODUCT_SVG];
+  const images: string[] = useMemo(() => {
+    const list: string[] = [];
+    const seen = new Set<string>();
+    const pushUrl = (raw: any) => {
+      if (!raw) return;
+      const resolved = getImageUrl(raw);
+      if (resolved && !seen.has(resolved)) {
+        seen.add(resolved);
+        list.push(resolved);
+      }
+    };
+    if (Array.isArray(product?.images) && product.images.length > 0) {
+      product.images.forEach((img: any) => pushUrl(img));
+    } else if (product?.primary_image) {
+      pushUrl(product.primary_image);
+    }
+    if (Array.isArray(product?.variants)) {
+      product.variants.forEach((v: any) => {
+        if (v?.image_url) pushUrl(v.image_url);
+      });
+    }
+    return list.length > 0 ? list : [PLACEHOLDER_PRODUCT_SVG];
+  }, [product]);
+
+  // Automatically switch main product image when customer selects a Color / Variant with an assigned photo
+  useEffect(() => {
+    const rawVarImg = (selectedVariant as any)?.image_url;
+    if (!rawVarImg) return;
+    const resolvedVarImg = getImageUrl(rawVarImg);
+    const matchIdx = images.findIndex((src) => src === resolvedVarImg);
+    if (matchIdx >= 0) {
+      setActiveImg(matchIdx);
+    }
+  }, [selectedVariant?.id, (selectedVariant as any)?.image_url, images]);
 
   const whatsappLink = getWhatsAppUrl(sitePhone, product?.name);
 

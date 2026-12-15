@@ -81,7 +81,7 @@ export default function NewProductClientPage() {
     { name: "Color", values: ["Black", "Titanium", "Clear"] as string[] },
   ]);
   const [optionInputs, setOptionInputs] = useState<{ [key: string]: string }>({ Model: "", Color: "" });
-  const [colorImageMap, setColorImageMap] = useState<{ [colorName: string]: number | undefined }>({});
+  const [colorImageMap, setColorImageMap] = useState<{ [colorName: string]: string | undefined }>({});
   const [variants, setVariants] = useState<any[]>([
     { size: "iPhone 16 Pro Max", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
     { size: "iPhone 16 Pro", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
@@ -170,6 +170,13 @@ export default function NewProductClientPage() {
 
   const removeImage = (id: string) => {
     setImages((prev) => prev.filter((img) => img.id !== id));
+    setColorImageMap((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((k) => {
+        if (next[k] === id) delete next[k];
+      });
+      return next;
+    });
   };
 
   const moveImage = (index: number, direction: "left" | "right") => {
@@ -316,10 +323,12 @@ export default function NewProductClientPage() {
     if (form.meta_title) formData.append("meta_title", form.meta_title);
     if (form.meta_description) formData.append("meta_description", form.meta_description);
 
-    // Variants payload with Color Image Mapping
+    // Variants payload with Color Image Mapping (resolved from stable image ID)
     if (productType === "variant" && variants.length > 0) {
       const processedVariants = variants.map((v) => {
-        const mappedIndex = v.color && colorImageMap[v.color] !== undefined ? colorImageMap[v.color] : undefined;
+        const mappedImgId = v.color ? colorImageMap[v.color] : undefined;
+        const resolvedIdx = mappedImgId ? images.findIndex((im) => im.id === mappedImgId) : -1;
+        const mappedIndex = resolvedIdx >= 0 ? resolvedIdx : undefined;
         return {
           ...v,
           barcode: (v.barcode && typeof v.barcode === "string" && v.barcode.trim() !== "") ? v.barcode.trim() : null,
@@ -661,39 +670,80 @@ export default function NewProductClientPage() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                      {colorValues.map((colorName) => (
-                        <div key={colorName} className="p-3 rounded-lg bg-black/40 border border-white/10 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block" />
-                              {colorName}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground font-mono">
-                              {colorImageMap[colorName] !== undefined ? `Photo #${colorImageMap[colorName]! + 1}` : "Cover"}
-                            </span>
-                          </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {colorValues.map((colorName) => {
+                        const selectedImgId = colorImageMap[colorName];
+                        const selectedIdx = selectedImgId ? images.findIndex((im) => im.id === selectedImgId) : -1;
+                        const activePreview = selectedIdx >= 0 ? images[selectedIdx]?.preview : images[0]?.preview;
+                        return (
+                          <div key={colorName} className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {activePreview ? (
+                                  <img
+                                    src={activePreview}
+                                    alt={colorName}
+                                    className="h-9 w-9 rounded-lg object-cover border border-cyan-400/50 shrink-0"
+                                  />
+                                ) : (
+                                  <div className="h-9 w-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                                    <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <span className="text-xs font-bold text-foreground block truncate">{colorName}</span>
+                                  <span className="text-[10px] text-cyan-300 font-mono">
+                                    {selectedIdx >= 0 ? `Assigned: Photo #${selectedIdx + 1}` : "Using Main Cover"}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
 
-                          <select
-                            value={colorImageMap[colorName] ?? ""}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setColorImageMap((prev) => ({
-                                ...prev,
-                                [colorName]: val === "" ? undefined : Number(val),
-                              }));
-                            }}
-                            className="w-full bg-black/60 border border-white/20 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-cyan-500"
-                          >
-                            <option value="">Main Cover Photo</option>
-                            {images.map((img, i) => (
-                              <option key={img.id} value={i}>
-                                Photo #{i + 1}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      ))}
+                            {images.length > 0 ? (
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setColorImageMap((prev) => ({ ...prev, [colorName]: undefined }))
+                                  }
+                                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                    selectedIdx < 0
+                                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                      : "border-white/15 bg-black/40 text-muted-foreground hover:text-white"
+                                  }`}
+                                >
+                                  Cover
+                                </button>
+                                {images.map((img, i) => {
+                                  const isPicked = selectedImgId === img.id;
+                                  return (
+                                    <button
+                                      key={img.id}
+                                      type="button"
+                                      onClick={() =>
+                                        setColorImageMap((prev) => ({ ...prev, [colorName]: img.id }))
+                                      }
+                                      title={`Assign Photo #${i + 1} to ${colorName}`}
+                                      className={`relative h-10 w-10 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                                        isPicked
+                                          ? "border-cyan-400 ring-2 ring-cyan-400/40 scale-105"
+                                          : "border-white/15 opacity-70 hover:opacity-100"
+                                      }`}
+                                    >
+                                      <img src={img.preview} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+                                      <span className="absolute bottom-0 right-0 bg-black/75 text-[9px] text-white px-1 font-mono">
+                                        #{i + 1}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <p className="text-[10px] text-muted-foreground">Upload product photos above to assign per color.</p>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );

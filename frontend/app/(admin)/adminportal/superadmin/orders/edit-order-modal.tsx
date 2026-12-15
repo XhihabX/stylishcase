@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useUpdateOrder } from "@/lib/hooks/useOrders";
 import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
-import { formatCurrency } from "@/lib/utils";
-import { X, Save, Trash2, Plus, AlertCircle, Loader2, MapPin, Package, User } from "lucide-react";
+import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { X, Save, Trash2, Plus, AlertCircle, Loader2, MapPin, Package, User, Search } from "lucide-react";
 
 interface EditOrderModalProps {
   order: any;
@@ -32,6 +32,61 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
   const [adminNotes, setAdminNotes] = useState("");
   const [items, setItems] = useState<any[]>([]);
 
+  // Add-Product Catalog Picker State
+  const [showAddProduct, setShowAddProduct] = useState(false);
+  const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
+  const [addQty, setAddQty] = useState<number>(1);
+
+  useEffect(() => {
+    if (!isOpen || !showAddProduct || catalogProducts.length > 0) return;
+    let cancelled = false;
+    setCatalogLoading(true);
+    import("@/lib/api/adminClient")
+      .then(({ adminClient }) => adminClient.get("/products", { params: { per_page: 100, status: "active" } }))
+      .then((res) => {
+        if (!cancelled) {
+          const list = Array.isArray(res.data?.data) ? res.data.data : [];
+          setCatalogProducts(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Failed to load product catalog.");
+      })
+      .finally(() => {
+        if (!cancelled) setCatalogLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, showAddProduct, catalogProducts.length, toast]);
+
+  const filteredCatalog = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return catalogProducts.slice(0, 20);
+    return catalogProducts
+      .filter((p) => {
+        const nameMatch = String(p.name || "").toLowerCase().includes(q);
+        const skuMatch = String(p.sku_prefix || "").toLowerCase().includes(q);
+        const varMatch = (p.variants || []).some(
+          (v: any) =>
+            String(v.sku || "").toLowerCase().includes(q) ||
+            String(v.size || "").toLowerCase().includes(q) ||
+            String(v.color || "").toLowerCase().includes(q)
+        );
+        return nameMatch || skuMatch || varMatch;
+      })
+      .slice(0, 20);
+  }, [catalogProducts, productSearch]);
+
+  const selectedCatalogProduct = useMemo(
+    () => catalogProducts.find((p) => Number(p.id) === Number(selectedProductId)) || null,
+    [catalogProducts, selectedProductId]
+  );
+
   useEffect(() => {
     if (order) {
       setGuestName(order.customer?.name || order.guest_name || "");
@@ -53,12 +108,69 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           product_variant_id: i.product_variant_id,
           name_snapshot: i.name_snapshot,
           sku_snapshot: i.sku_snapshot,
+          size: i.variant?.size || "",
+          color: i.variant?.color || "",
+          image_url: i.variant?.image_url || i.variant?.product?.images?.[0]?.url || "",
           quantity: Number(i.quantity),
           unit_price: Number(i.unit_price),
         }))
       );
+      setShowAddProduct(false);
+      setSelectedProductId(null);
+      setSelectedVariantId(null);
+      setAddQty(1);
     }
   }, [order]);
+
+  const handleAppendCatalogVariant = () => {
+    if (!selectedCatalogProduct || !selectedVariantId) {
+      toast.error("Please select a product and variant first.");
+      return;
+    }
+    const variant = (selectedCatalogProduct.variants || []).find(
+      (v: any) => Number(v.id) === Number(selectedVariantId)
+    );
+    if (!variant) return;
+
+    const vBase = Number(variant.price || selectedCatalogProduct.base_price || 0);
+    const vDisc = Number(variant.discount_price || selectedCatalogProduct.discount_price || 0);
+    const effectivePrice = vDisc > 0 && vDisc < vBase ? vDisc : vBase;
+    const qtyToAdd = Math.max(1, Number(addQty) || 1);
+    const imgUrl = variant.image_url || selectedCatalogProduct.images?.[0]?.url || "";
+
+    setItems((prev) => {
+      const existingIdx = prev.findIndex((it) => Number(it.product_variant_id) === Number(variant.id));
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        next[existingIdx] = {
+          ...next[existingIdx],
+          quantity: next[existingIdx].quantity + qtyToAdd,
+        };
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          id: undefined,
+          product_variant_id: variant.id,
+          name_snapshot: selectedCatalogProduct.name,
+          sku_snapshot: variant.sku || "",
+          size: variant.size || "",
+          color: variant.color || "",
+          image_url: imgUrl,
+          quantity: qtyToAdd,
+          unit_price: effectivePrice,
+        },
+      ];
+    });
+
+    toast.success(`Added ${selectedCatalogProduct.name} to order.`);
+    setSelectedProductId(null);
+    setSelectedVariantId(null);
+    setProductSearch("");
+    setAddQty(1);
+    setShowAddProduct(false);
+  };
 
   if (!isOpen || !order) return null;
 
@@ -211,7 +323,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                     }`}
                   >
                     <span>🏢 Inside Dhaka</span>
-                    <span className="font-mono text-[11px] opacity-80">৳60</span>
+                    <span className="font-mono text-[11px] opacity-80">৳{defaultInsideFee}</span>
                   </button>
                   <button
                     type="button"
@@ -223,7 +335,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                     }`}
                   >
                     <span>🚚 Outside Dhaka</span>
-                    <span className="font-mono text-[11px] opacity-80">৳120</span>
+                    <span className="font-mono text-[11px] opacity-80">৳{defaultOutsideFee}</span>
                   </button>
                 </div>
               </div>
@@ -256,16 +368,134 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
 
           {/* Section 3: Ordered Items Management */}
           <div className="space-y-3 pt-3 border-t border-white/10">
-            <h3 className="text-xs font-extrabold uppercase tracking-widest text-primary flex items-center gap-2">
-              <Package className="h-3.5 w-3.5" /> Order Items ({items.length})
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-widest text-primary flex items-center gap-2">
+                <Package className="h-3.5 w-3.5" /> Order Items ({items.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAddProduct((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition-colors shadow-sm cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {showAddProduct ? "Close Product Picker" : "Add Product to Order"}
+              </button>
+            </div>
+
+            {/* Add Product to Order Picker */}
+            {showAddProduct && (
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 space-y-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    placeholder="Search product by name, model, color, or SKU..."
+                    className="w-full rounded-xl border border-white/15 bg-black/50 pl-9 pr-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                {catalogLoading ? (
+                  <div className="flex items-center justify-center py-4 text-xs text-muted-foreground gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading products...
+                  </div>
+                ) : (
+                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                    {filteredCatalog.map((prod) => {
+                      const isSel = Number(selectedProductId) === Number(prod.id);
+                      const thumb = prod.images?.[0]?.url ? getImageUrl(prod.images[0].url) : PLACEHOLDER_PRODUCT_SVG;
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedProductId(prod.id);
+                            const firstVar = (prod.variants || []).find((v: any) => v.is_active !== false) || prod.variants?.[0];
+                            setSelectedVariantId(firstVar ? firstVar.id : null);
+                          }}
+                          className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            isSel
+                              ? "border-emerald-400 bg-emerald-500/15"
+                              : "border-white/10 bg-black/30 hover:bg-white/5"
+                          }`}
+                        >
+                          <img
+                            src={thumb}
+                            alt={prod.name}
+                            className="h-9 w-9 rounded-lg object-cover bg-black/40 border border-white/10 shrink-0"
+                            onError={(e) => { (e.currentTarget as HTMLImageElement).src = PLACEHOLDER_PRODUCT_SVG; }}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold text-white truncate">{prod.name}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {(prod.variants || []).length} variant(s) · {formatCurrency(prod.discount_price || prod.base_price || 0)}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {filteredCatalog.length === 0 && (
+                      <p className="text-center text-xs text-muted-foreground py-3">No matching products found.</p>
+                    )}
+                  </div>
+                )}
+
+                {selectedCatalogProduct && (
+                  <div className="pt-2 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <select
+                      value={selectedVariantId ?? ""}
+                      onChange={(e) => setSelectedVariantId(Number(e.target.value))}
+                      className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                    >
+                      {(selectedCatalogProduct.variants || []).map((v: any) => {
+                        const label = [v.size, v.color].filter(Boolean).join(" · ") || v.sku || "Standard";
+                        const vBase = Number(v.price || selectedCatalogProduct.base_price || 0);
+                        const vDisc = Number(v.discount_price || selectedCatalogProduct.discount_price || 0);
+                        const eff = vDisc > 0 && vDisc < vBase ? vDisc : vBase;
+                        return (
+                          <option key={v.id} value={v.id}>
+                            {label} — {formatCurrency(eff)}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={addQty}
+                        onChange={(e) => setAddQty(Math.max(1, Number(e.target.value) || 1))}
+                        className="w-16 text-center rounded-xl border border-white/15 bg-black/60 py-2 text-xs text-white font-bold outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAppendCatalogVariant}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors cursor-pointer shrink-0"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="space-y-2 border border-white/10 rounded-2xl p-3 bg-white/[0.02]">
               {items.map((item, idx) => (
-                <div key={item.id || idx} className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/5">
-                  <div className="flex-1 min-w-[180px]">
+                <div key={item.id || `new-${item.product_variant_id}-${idx}`} className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/5">
+                  <img
+                    src={item.image_url ? getImageUrl(item.image_url) : PLACEHOLDER_PRODUCT_SVG}
+                    alt={item.name_snapshot}
+                    className="h-10 w-10 rounded-lg object-cover bg-black/40 border border-white/10 shrink-0"
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = PLACEHOLDER_PRODUCT_SVG; }}
+                  />
+                  <div className="flex-1 min-w-[160px]">
                     <p className="text-xs font-bold text-white truncate">{item.name_snapshot}</p>
-                    <p className="text-[10px] text-muted-foreground font-mono">SKU: {item.sku_snapshot || "N/A"}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono">
+                      {[item.size, item.color].filter(Boolean).join(" · ") || `SKU: ${item.sku_snapshot || "N/A"}`}
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">

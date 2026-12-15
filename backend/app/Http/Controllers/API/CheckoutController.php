@@ -83,7 +83,7 @@ class CheckoutController extends Controller
             ?? \Illuminate\Support\Facades\Cache::get($fingerprintKey);
 
         if ($existingOrderId) {
-            $existingOrder = \App\Models\Order::with(['items.variant.product', 'payments', 'shipment'])->find($existingOrderId);
+            $existingOrder = \App\Models\Order::with(['items.variant.product.images', 'payments', 'shipment'])->find($existingOrderId);
             if ($existingOrder) {
                 $existingOrder->makeHidden(['admin_notes']);
                 $existingOrder->items->each(fn($i) => $i->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']));
@@ -109,9 +109,14 @@ class CheckoutController extends Controller
                 $order->items->each(fn($i) => $i->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']));
             }
 
+            $wasMerged = (bool) ($order->was_merged_order ?? false);
+
             return response()->json([
                 'success' => true,
-                'message' => 'Order placed successfully.',
+                'merged'  => $wasMerged,
+                'message' => $wasMerged
+                    ? 'Your new item(s) have been added to your existing pending order with a single delivery charge.'
+                    : 'Order placed successfully.',
                 'data'    => $order
             ], 201);
         } catch (\Exception $e) {

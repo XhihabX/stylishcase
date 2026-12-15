@@ -383,7 +383,9 @@ class StorefrontController extends Controller
 
         $order = \App\Models\Order::with([
             'items:id,order_id,product_variant_id,name_snapshot,sku_snapshot,quantity,unit_price,line_total',
-            'items.variant:id,size,color',
+            'items.variant:id,product_id,size,color,image_url',
+            'items.variant.product:id,name',
+            'items.variant.product.images:id,product_id,url,is_primary',
             'statusHistory:id,order_id,from_status,to_status,note,created_at',
             'shipment:id,order_id,courier,tracking_number,consignment_id,status,shipped_at,delivered_at',
             'customer:id,name,phone',
@@ -432,6 +434,7 @@ class StorefrontController extends Controller
                 'items'          => $order->items->map(fn($it) => [
                     'name'       => $it->name_snapshot,
                     'variant'    => trim(($it->variant?->size ?? '') . ' ' . ($it->variant?->color ?? '')) ?: 'Standard',
+                    'image_url'  => $it->variant?->image_url ?: ($it->variant?->product?->images?->first()?->url ?? null),
                     'quantity'   => (int) $it->quantity,
                     'unit_price' => (float) $it->unit_price,
                     'line_total' => (float) $it->line_total,

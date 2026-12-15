@@ -214,7 +214,19 @@ export default function OrderDetailsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-foreground">{item.name_snapshot}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">SKU: {item.sku_snapshot}</p>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      {(item as any).variant?.size && (
+                        <span className="px-2 py-0.5 rounded-md bg-accent/60 border border-border text-[11px] font-semibold text-foreground">
+                          {(item as any).variant.size}
+                        </span>
+                      )}
+                      {(item as any).variant?.color && (
+                        <span className="px-2 py-0.5 rounded-md bg-primary/15 border border-primary/30 text-[11px] font-bold text-primary">
+                          Color: {(item as any).variant.color}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-muted-foreground font-mono">SKU: {item.sku_snapshot}</span>
+                    </div>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-bold text-foreground">{formatCurrency(item.line_total)}</p>

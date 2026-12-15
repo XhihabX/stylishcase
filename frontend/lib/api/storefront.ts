@@ -42,7 +42,7 @@ export const storefrontApi = {
 
   checkout: async (payload: any): Promise<any> => {
     const { data } = await apiClient.post("/storefront/checkout", payload);
-    return data.data;
+    return data?.data ? { ...data.data, merged: Boolean(data.merged) } : data?.data;
   },
 
   validateCoupon: async (payload: { code: string, cart_total: number }) => {

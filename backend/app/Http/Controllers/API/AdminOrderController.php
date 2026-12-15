@@ -14,21 +14,21 @@ class AdminOrderController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = Order::with(['customer', 'payments', 'items', 'shipment'])
-            ->when($request->status, function ($q, $st) {
-                if ($st === 'processing') {
-                    return $q->whereIn('status', ['processing', 'confirmed', 'packed']);
-                } elseif ($st === 'delivered') {
-                    return $q->whereIn('status', ['delivered', 'completed']);
-                } elseif ($st === 'cancelled') {
-                    return $q->whereIn('status', ['cancelled', 'returned', 'refunded']);
-                }
-                return $q->where('status', $st);
-            })
+        $baseQuery = Order::with([
+                'customer',
+                'payments',
+                'items.variant:id,product_id,size,color,image_url',
+                'items.variant.product:id,name',
+                'items.variant.product.images:id,product_id,url,is_primary',
+                'shipment',
+            ])
             ->when($request->channel, fn($q) => $q->where('channel', $request->channel))
             ->when($request->search, function ($q) use ($request) {
-                $search = $request->search;
-                $q->where(function ($sq) use ($search) {
+                $search = trim((string) $request->search);
+                $digits = preg_replace('/\D+/', '', $search);
+                $phoneSuffix = (strlen($digits) >= 8) ? substr($digits, -10) : null;
+
+                $q->where(function ($sq) use ($search, $phoneSuffix) {
                     $sq->where('order_number', 'like', "%{$search}%")
                        ->orWhere('guest_name', 'like', "%{$search}%")
                        ->orWhere('guest_email', 'like', "%{$search}%")
@@ -38,14 +38,34 @@ class AdminOrderController extends Controller
                               ->orWhere('email', 'like', "%{$search}%")
                               ->orWhere('phone', 'like', "%{$search}%")
                        );
+
+                    if ($phoneSuffix && $phoneSuffix !== $search) {
+                        $sq->orWhere('guest_phone', 'like', "%{$phoneSuffix}%")
+                           ->orWhereHas('customer', fn($cq) => $cq->where('phone', 'like', "%{$phoneSuffix}%"));
+                    }
                 });
             });
+
+        $query = (clone $baseQuery)->when($request->status, function ($q, $st) {
+            if ($st === 'active') {
+                return $q->whereIn('status', ['pending', 'on_hold', 'confirmed', 'processing', 'packed', 'shipped']);
+            } elseif ($st === 'processing') {
+                return $q->whereIn('status', ['processing', 'confirmed', 'packed']);
+            } elseif ($st === 'delivered') {
+                return $q->whereIn('status', ['delivered', 'completed']);
+            } elseif ($st === 'cancelled') {
+                return $q->whereIn('status', ['cancelled', 'returned', 'refunded']);
+            } elseif ($st === 'all') {
+                return $q;
+            }
+            return $q->where('status', $st);
+        });
 
         $perPage = min(100, max(1, (int) $request->input('per_page', 20)));
         $orders = (clone $query)->orderBy('created_at', 'desc')->paginate($perPage);
 
-        // 6 Core Order Status Counts dynamically calculated from the filtered view
-        $rawStatusCounts = (clone $query)
+        // Status counts computed from baseQuery (ignoring status filter) so every tab badge stays accurate
+        $rawStatusCounts = (clone $baseQuery)
             ->select('status', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status')
@@ -53,14 +73,22 @@ class AdminOrderController extends Controller
 
         $totalRevenue = (float) (clone $query)->whereNotIn('status', ['cancelled', 'returned', 'refunded'])->sum('grand_total');
 
+        $pendingCnt    = $rawStatusCounts['pending'] ?? 0;
+        $processingCnt = ($rawStatusCounts['processing'] ?? 0) + ($rawStatusCounts['confirmed'] ?? 0) + ($rawStatusCounts['packed'] ?? 0);
+        $onHoldCnt     = $rawStatusCounts['on_hold'] ?? 0;
+        $shippedCnt    = $rawStatusCounts['shipped'] ?? 0;
+        $deliveredCnt  = ($rawStatusCounts['delivered'] ?? 0) + ($rawStatusCounts['completed'] ?? 0);
+        $cancelledCnt  = ($rawStatusCounts['cancelled'] ?? 0) + ($rawStatusCounts['returned'] ?? 0) + ($rawStatusCounts['refunded'] ?? 0);
+
         $statusCounts = [
             'all'           => array_sum($rawStatusCounts),
-            'pending'       => $rawStatusCounts['pending'] ?? 0,
-            'processing'    => ($rawStatusCounts['processing'] ?? 0) + ($rawStatusCounts['confirmed'] ?? 0) + ($rawStatusCounts['packed'] ?? 0),
-            'on_hold'       => $rawStatusCounts['on_hold'] ?? 0,
-            'shipped'       => $rawStatusCounts['shipped'] ?? 0,
-            'delivered'     => ($rawStatusCounts['delivered'] ?? 0) + ($rawStatusCounts['completed'] ?? 0),
-            'cancelled'     => ($rawStatusCounts['cancelled'] ?? 0) + ($rawStatusCounts['returned'] ?? 0) + ($rawStatusCounts['refunded'] ?? 0),
+            'active'        => $pendingCnt + $processingCnt + $onHoldCnt + $shippedCnt,
+            'pending'       => $pendingCnt,
+            'processing'    => $processingCnt,
+            'on_hold'       => $onHoldCnt,
+            'shipped'       => $shippedCnt,
+            'delivered'     => $deliveredCnt,
+            'cancelled'     => $cancelledCnt,
             'total_revenue' => $totalRevenue,
         ];
 

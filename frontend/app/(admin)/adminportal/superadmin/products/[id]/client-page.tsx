@@ -263,7 +263,7 @@ export default function ProductDetailPage() {
           price: form.base_price || 0,
           cost_price: form.cost_price || 0,
           stock: 0,
-          image_url: "",
+          image_url: (c.color && colorImageMap[c.color]) ? colorImageMap[c.color] : "",
           is_active: true,
         }
       );
@@ -375,7 +375,10 @@ export default function ProductDetailPage() {
             price: (!v.price || Number(v.price) <= 0) ? effectiveBasePrice : Number(v.price),
             discount_price: (v.discount_price && Number(v.discount_price) > 0) ? Number(v.discount_price) : (Number(form.discount_price) || null),
             cost_price: (!v.cost_price || Number(v.cost_price) <= 0) ? (Number(form.cost_price) || null) : Number(v.cost_price),
-            image_url: v.color && colorImageMap[v.color] ? colorImageMap[v.color] : v.image_url || null,
+            image_url:
+              v.color && Object.prototype.hasOwnProperty.call(colorImageMap, v.color)
+                ? (colorImageMap[v.color] || null)
+                : (v.image_url || null),
           })),
     };
 
@@ -650,36 +653,80 @@ export default function ProductDetailPage() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                      {colorValues.map((colorName) => (
-                        <div key={colorName} className="p-3 rounded-lg bg-black/40 border border-white/10 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block" />
-                              {colorName}
-                            </span>
-                          </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {colorValues.map((colorName) => {
+                        const selectedUrl = colorImageMap[colorName] || "";
+                        const selectedIdx = selectedUrl
+                          ? (product.images || []).findIndex((im) => im.url === selectedUrl)
+                          : -1;
+                        const previewRaw = selectedUrl || product.images?.[0]?.url || "";
+                        return (
+                          <div key={colorName} className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-2.5">
+                            <div className="flex items-center gap-2.5">
+                              {previewRaw ? (
+                                <img
+                                  src={getImageUrl(previewRaw)}
+                                  alt={colorName}
+                                  className="h-9 w-9 rounded-lg object-cover border border-cyan-400/50 shrink-0"
+                                />
+                              ) : (
+                                <div className="h-9 w-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                                  <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <span className="text-xs font-bold text-foreground block truncate">{colorName}</span>
+                                <span className="text-[10px] text-cyan-300 font-mono">
+                                  {selectedIdx >= 0 ? `Assigned: Photo #${selectedIdx + 1}` : selectedUrl ? "Custom Assigned" : "Using Main Cover"}
+                                </span>
+                              </div>
+                            </div>
 
-                          <select
-                            value={colorImageMap[colorName] || ""}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setColorImageMap((prev) => ({
-                                ...prev,
-                                [colorName]: val,
-                              }));
-                            }}
-                            className="w-full bg-black/60 border border-white/20 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-cyan-500"
-                          >
-                            <option value="">Main Cover Photo</option>
-                            {product.images?.map((img, i) => (
-                              <option key={img.id} value={img.url}>
-                                Photo #{i + 1}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      ))}
+                            {product.images && product.images.length > 0 ? (
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setColorImageMap((prev) => ({ ...prev, [colorName]: "" }))
+                                  }
+                                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                    !selectedUrl
+                                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                      : "border-white/15 bg-black/40 text-muted-foreground hover:text-white"
+                                  }`}
+                                >
+                                  Cover
+                                </button>
+                                {product.images.map((img, i) => {
+                                  const isPicked = selectedUrl === img.url;
+                                  return (
+                                    <button
+                                      key={img.id}
+                                      type="button"
+                                      onClick={() =>
+                                        setColorImageMap((prev) => ({ ...prev, [colorName]: img.url }))
+                                      }
+                                      title={`Assign Photo #${i + 1} to ${colorName}`}
+                                      className={`relative h-10 w-10 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                                        isPicked
+                                          ? "border-cyan-400 ring-2 ring-cyan-400/40 scale-105"
+                                          : "border-white/15 opacity-70 hover:opacity-100"
+                                      }`}
+                                    >
+                                      <img src={getImageUrl(img.url)} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+                                      <span className="absolute bottom-0 right-0 bg-black/75 text-[9px] text-white px-1 font-mono">
+                                        #{i + 1}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <p className="text-[10px] text-muted-foreground">Upload product photos above to assign per color.</p>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );

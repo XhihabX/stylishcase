@@ -1,3 +1,22 @@
+### [2026-12-15] — Order Management Upgrades, Smart Same-Phone Merging, Bangla Checkout Guides & End-to-End Color-Matched Variant Images
+
+**What:**
+- **Smart Automatic Same-Phone Order Merging (`OrderService.php`, `CheckoutController.php`, `checkout/page.tsx`):** Repeat online checkouts using the same normalized Bangladeshi phone number automatically merge into an existing open **unprocessed** order (`pending` or `on_hold`, unpaid, no shipment) inside `DB::transaction()` + `lockForUpdate()`, keeping a single delivery charge (and unlocking free delivery if combined subtotal meets the threshold). Orders already in `confirmed`, `processing`, `packed`, `shipped`, `delivered`, `completed`, or `paid` are never touched and create a separate order.
+- **Admin Add-Product to Existing Order (`edit-order-modal.tsx`):** Added a searchable **"+ Add Product to Order"** catalog + variant picker with color-matched thumbnails, live total recalculation, and dynamic Inside/Outside Dhaka shipping fees.
+- **Separated Active vs Successful Orders Archive (`AdminOrderController.php`, `admin/orders/page.tsx`, `admin/orders/[id]/client-page.tsx`):** Defaulted Admin Orders to **Active Orders** (`pending`, `on_hold`, `processing`, `shipped`) with sub-status pills, added a dedicated **Successful Orders (Delivered)** archive filterable by normalized phone number (showing count & revenue), and added explicit `Model · Color` pills on Admin Order Details.
+- **Bangla Checkout Form Guides (`checkout/page.tsx`):** Added clear Bangla placeholder guides inside all checkout fields (Name, Phone, Email, Full Delivery Address, Order Notes, and Coupon Code) plus a Bangla/English merged-order notice on the Thank-You screen.
+- **End-to-End Color-Matched Variant Image Sync (`products/new/client-page.tsx`, `products/[id]/client-page.tsx`, `products/[slug]/client-page.tsx`, `checkout/page.tsx`, `account/page.tsx`, `track-order/page.tsx`, `CustomerAuthController.php`, `StorefrontController.php`):**
+  - Upgraded Admin Create & Edit Product **Color Photo Mapping** to visual thumbnail photo pickers, fixed image reorder/delete index desync on Create (keyed by stable image ID), and fixed clearing color photo back to Main Cover on Edit.
+  - Added automatic main gallery image switching when customers click any Color pill on Product Detail Pages.
+  - Included `variant.image_url` in Checkout, Customer Order History (`/account`), Guest Track Order (`/track-order`), and Admin Order views so the exact ordered color thumbnail displays everywhere.
+- **Regression Tests (`ProductionReadinessTest.php`):** Added automated tests verifying same-phone pending merge vs processed non-merge, Admin add-product order edit, Active vs Delivered phone filtering, and color-matched `image_url` persistence (**29/29 PHPUnit tests, 238 assertions passing**, **0 TypeScript errors**, **57/57 Next.js static pages exported**).
+
+**Why:** Streamline repeat-order fulfillment with single delivery charges, separate active work from delivered archives, make checkout effortless in Bangla, and guarantee color-matched product photos from Admin upload through Order fulfillment.
+**How:** Transactional `OrderService` merging with `lockForUpdate()`, visual color-to-image pickers, PDP gallery sync, and zero-migration API eager-loading.
+**Impact:** Zero database migrations required; cleaner admin order workflow, fewer duplicate parcels, clearer Bangla checkout UX, and 100% color-accurate thumbnails across storefront and admin.
+
+---
+
 ### [2026-12-15] — Variant-First Discount Fix, Stock Count Removal, Bespoke Logo & Dynamic Admin Combo Offers
 
 **What:**

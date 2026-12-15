@@ -386,7 +386,7 @@ export default function CheckoutPage() {
 
             <div>
               <span className="inline-block px-3.5 py-1 rounded-full bg-[#E6F1ED] text-[#0E3A2F] text-xs font-bold uppercase tracking-wider mb-2">
-                Order Confirmed
+                {successOrder.merged ? "Order Merged & Confirmed" : "Order Confirmed"}
               </span>
               <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#12231E] tracking-tight">
                 {thankYouTitle}
@@ -395,6 +395,11 @@ export default function CheckoutPage() {
                 {thankYouSubtitle}{" "}
                 <span className="font-bold text-[#12231E]">#{successOrder.order_number}</span>
               </p>
+              {successOrder.merged && (
+                <div className="mt-3 mx-auto max-w-lg rounded-2xl border border-[#1D7A57]/30 bg-[#E6F1ED] px-4 py-2.5 text-xs font-semibold text-[#0E3A2F]">
+                  আপনার আগের পেন্ডিং অর্ডারের সাথে নতুন প্রোডাক্টটি যুক্ত করা হয়েছে — ডেলিভারি চার্জ একবারই প্রযোজ্য হবে। (Merged into your existing pending order with a single delivery fee.)
+                </div>
+              )}
             </div>
 
             {/* Estimated Delivery Pill */}
@@ -543,17 +548,31 @@ export default function CheckoutPage() {
                 <div className="divide-y divide-[#EAE8E2]">
                   {successOrder.items.map((item: any, idx: number) => {
                     const variantMeta = [item.variant?.size, item.variant?.color].filter(Boolean).join(" · ");
+                    const itemImgRaw =
+                      item.variant?.image_url ||
+                      item.variant?.product?.images?.[0]?.url ||
+                      item.variant?.product?.images?.[0]?.image_url ||
+                      null;
+                    const itemThumb = itemImgRaw ? getImageUrl(itemImgRaw) : PLACEHOLDER_PRODUCT_SVG;
                     return (
                       <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs">
-                        <div>
-                          <p className="font-bold text-[#12231E]">
-                            {item.name_snapshot || item.variant?.product?.name || item.product_name || item.name || "Stylish Case Item"}
-                          </p>
-                          <p className="text-[11px] text-[#5A6B65]">
-                            {variantMeta || item.variant_details || item.sku_snapshot || "Standard"}
-                          </p>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={itemThumb}
+                            alt={item.name_snapshot || "Ordered item"}
+                            className="h-12 w-12 rounded-xl object-cover bg-[#F4F3EF] border border-[#EAE8E2] shrink-0"
+                            onError={handleImageError}
+                          />
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#12231E] truncate">
+                              {item.name_snapshot || item.variant?.product?.name || item.product_name || item.name || "Stylish Case Item"}
+                            </p>
+                            <p className="text-[11px] text-[#5A6B65]">
+                              {variantMeta || item.variant_details || item.sku_snapshot || "Standard"}
+                            </p>
+                          </div>
                         </div>
-                        <div className="text-right font-mono font-bold text-[#12231E]">
+                        <div className="text-right font-mono font-bold text-[#12231E] shrink-0">
                           {item.quantity} x {formatCurrency(item.unit_price || item.price || 0)}
                         </div>
                       </div>
@@ -679,7 +698,7 @@ export default function CheckoutPage() {
                 <input
                   {...register("name")}
                   className="w-full bg-[#F8F7F4] border border-[#E7E5DF] rounded-2xl px-4 py-3 text-sm text-[#12231E] placeholder:text-[#5A6B65]/60 outline-none focus:bg-white focus:border-[#0E3A2F] focus:ring-2 focus:ring-[#0E3A2F]/15 transition-all"
-                  placeholder="e.g. Tanvir Ahmed"
+                  placeholder="আপনার সম্পূর্ণ নাম দিন (যেমন: তানভীর আহমেদ)"
                 />
                 {errors.name && (
                   <p className="text-xs font-semibold text-[#D9534F] mt-1">{errors.name.message}</p>
@@ -697,7 +716,7 @@ export default function CheckoutPage() {
                     <input
                       {...register("phone")}
                       className="w-full bg-[#F8F7F4] border border-[#E7E5DF] rounded-2xl pl-10 pr-4 py-3 text-sm text-[#12231E] placeholder:text-[#5A6B65]/60 outline-none focus:bg-white focus:border-[#0E3A2F] focus:ring-2 focus:ring-[#0E3A2F]/15 transition-all"
-                      placeholder="01XXXXXXXXX"
+                      placeholder="আপনার ১১ ডিজিটের মোবাইল নাম্বার দিন (01XXXXXXXXX)"
                     />
                   </div>
                   <p className="text-[11px] text-[#5A6B65]">Our team will call to confirm</p>
@@ -723,7 +742,7 @@ export default function CheckoutPage() {
                       {...register("email")}
                       type="email"
                       className="w-full bg-[#F8F7F4] border border-[#E7E5DF] rounded-2xl pl-10 pr-4 py-3 text-sm text-[#12231E] placeholder:text-[#5A6B65]/60 outline-none focus:bg-white focus:border-[#0E3A2F] focus:ring-2 focus:ring-[#0E3A2F]/15 transition-all"
-                      placeholder="example@gmail.com"
+                      placeholder="আপনার ইমেইল দিন (ঐচ্ছিক)"
                     />
                   </div>
                   {errors.email && (
@@ -744,7 +763,7 @@ export default function CheckoutPage() {
                   <input
                     {...register("address")}
                     className="w-full bg-[#F8F7F4] border border-[#E7E5DF] rounded-2xl pl-10 pr-4 py-3 text-sm text-[#12231E] placeholder:text-[#5A6B65]/60 outline-none focus:bg-white focus:border-[#0E3A2F] focus:ring-2 focus:ring-[#0E3A2F]/15 transition-all"
-                    placeholder="House / Flat No., Road No., Area / Village, District"
+                    placeholder="আপনার সম্পূর্ণ ডেলিভারি ঠিকানা দিন (বাসা/রোড, এলাকা/থানা, জেলা)"
                   />
                 </div>
                 {errors.address && (
@@ -767,7 +786,7 @@ export default function CheckoutPage() {
                 <input
                   {...register("notes")}
                   className="w-full bg-[#F8F7F4] border border-[#E7E5DF] rounded-2xl px-4 py-3 text-sm text-[#12231E] placeholder:text-[#5A6B65]/60 outline-none focus:bg-white focus:border-[#0E3A2F] focus:ring-2 focus:ring-[#0E3A2F]/15 transition-all"
-                  placeholder="e.g. Call before delivery, phone model note, or gate instructions"
+                  placeholder="বিশেষ কোনো নির্দেশনা বা ফোন মডেল নোট লিখুন (ঐচ্ছিক)"
                 />
               </div>
 
@@ -1032,7 +1051,7 @@ export default function CheckoutPage() {
                       setPromoCode(e.target.value);
                       if (promoError) setPromoError(null);
                     }}
-                    placeholder="Promo Code"
+                    placeholder="কুপন কোড থাকলে এখানে লিখুন"
                     className={`flex-1 bg-[#F8F7F4] border rounded-full px-4 py-2.5 text-xs text-[#12231E] uppercase tracking-wider outline-none transition-colors ${
                       promoError
                         ? "border-[#D9534F] bg-[#F8EAE8] text-[#12231E]"

@@ -665,4 +665,138 @@ class ProductionReadinessTest extends TestCase
         $firstItem = $res->json('data.items.0');
         $this->assertArrayNotHasKey('cost_at_sale', $firstItem);
     }
+
+    public function test_same_phone_auto_merges_only_unprocessed_orders_with_single_shipping(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $location = Location::create(['name' => 'Main WH', 'code' => 'DHK-MG', 'type' => 'warehouse', 'is_active' => true]);
+        $p1 = Product::create(['name' => 'Armor Case', 'slug' => 'armor-case-mg', 'base_price' => 800, 'status' => 'active', 'is_ecom_active' => true]);
+        $v1 = ProductVariant::create(['product_id' => $p1->id, 'sku' => 'ARM-BLK', 'size' => 'S24 Ultra', 'color' => 'Black', 'price' => 800, 'is_active' => true]);
+        ProductStock::create(['product_variant_id' => $v1->id, 'location_id' => $location->id, 'quantity' => 10]);
+
+        $p2 = Product::create(['name' => '9H Lens Shield', 'slug' => 'lens-shield-mg', 'base_price' => 300, 'status' => 'active', 'is_ecom_active' => true]);
+        $v2 = ProductVariant::create(['product_id' => $p2->id, 'sku' => 'LNS-CLR', 'size' => 'S24 Ultra', 'color' => 'Clear', 'price' => 300, 'is_active' => true]);
+        ProductStock::create(['product_variant_id' => $v2->id, 'location_id' => $location->id, 'quantity' => 10]);
+
+        // 1. Customer places first order (pending)
+        $first = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Merge Buyer',
+            'guest_phone'      => '01755556666',
+            'shipping_address' => ['line' => 'Uttara', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $v1->id, 'quantity' => 1]],
+        ])->assertStatus(201)->assertJsonPath('merged', false);
+
+        $firstOrderId = $first->json('data.id');
+        $firstShipping = (float) $first->json('data.shipping_fee');
+
+        // 2. Same customer (using +88 format) orders a second product while Order #1 is still pending -> MUST MERGE!
+        $second = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Merge Buyer',
+            'guest_phone'      => '+8801755556666',
+            'shipping_address' => ['line' => 'Uttara', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $v2->id, 'quantity' => 1]],
+        ])->assertStatus(201)
+          ->assertJsonPath('merged', true)
+          ->assertJsonPath('data.id', $firstOrderId)
+          ->assertJsonCount(2, 'data.items');
+
+        // Combined subtotal 800 + 300 = 1100, single shipping fee!
+        $this->assertEquals(1100.0, (float) $second->json('data.subtotal'));
+        $this->assertEquals($firstShipping, (float) $second->json('data.shipping_fee'));
+        $this->assertEquals(1100.0 + $firstShipping, (float) $second->json('data.grand_total'));
+
+        // 3. Move Order #1 to processing -> subsequent order with same phone MUST NOT merge, must create Order #2
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/orders/{$firstOrderId}/status", ['status' => 'processing'])
+            ->assertStatus(200);
+
+        $third = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Merge Buyer',
+            'guest_phone'      => '01755556666',
+            'shipping_address' => ['line' => 'Uttara', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $v1->id, 'quantity' => 1]],
+        ])->assertStatus(201)
+          ->assertJsonPath('merged', false);
+
+        $this->assertNotEquals($firstOrderId, $third->json('data.id'));
+    }
+
+    public function test_admin_can_add_product_to_order_and_filter_active_vs_delivered_by_phone(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $location = Location::create(['name' => 'Main WH', 'code' => 'DHK-AD', 'type' => 'warehouse', 'is_active' => true]);
+        $p1 = Product::create(['name' => 'Matte Case', 'slug' => 'matte-case-ad', 'base_price' => 700, 'status' => 'active', 'is_ecom_active' => true]);
+        $v1 = ProductVariant::create(['product_id' => $p1->id, 'sku' => 'MAT-1', 'size' => 'iPhone 16', 'color' => 'Black', 'image_url' => 'products/black.jpg', 'price' => 700, 'is_active' => true]);
+        ProductStock::create(['product_variant_id' => $v1->id, 'location_id' => $location->id, 'quantity' => 10]);
+
+        $p2 = Product::create(['name' => 'Fast Charger', 'slug' => 'fast-charger-ad', 'base_price' => 1200, 'status' => 'active', 'is_ecom_active' => true]);
+        $v2 = ProductVariant::create(['product_id' => $p2->id, 'sku' => 'CHG-1', 'size' => 'USB-C', 'color' => 'White', 'image_url' => 'products/white.jpg', 'price' => 1200, 'is_active' => true]);
+        ProductStock::create(['product_variant_id' => $v2->id, 'location_id' => $location->id, 'quantity' => 10]);
+
+        $orderRes = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Phone Filter Buyer',
+            'guest_phone'      => '01811223344',
+            'shipping_address' => ['line' => 'Mirpur', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $v1->id, 'quantity' => 1]],
+        ])->assertStatus(201);
+
+        $orderId = $orderRes->json('data.id');
+        $orderNumber = $orderRes->json('data.order_number');
+        $existingItemId = $orderRes->json('data.items.0.id');
+
+        // Verify color-matched variant image is present on checkout response & track-order
+        $this->assertEquals('products/black.jpg', $orderRes->json('data.items.0.variant.image_url'));
+
+        $this->postJson('/api/v1/storefront/track-order', [
+            'order_number' => $orderNumber,
+            'phone'        => '01811223344',
+        ])->assertStatus(200)
+          ->assertJsonPath('data.items.0.image_url', 'products/black.jpg');
+
+        // Admin adds a second product (Fast Charger) to the existing pending order via PUT /orders/{id}/update
+        $updated = $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/orders/{$orderId}/update", [
+                'shipping_fee'   => 70,
+                'discount_total' => 0,
+                'items'          => [
+                    ['id' => $existingItemId, 'product_variant_id' => $v1->id, 'quantity' => 1, 'unit_price' => 700],
+                    ['product_variant_id' => $v2->id, 'quantity' => 1, 'unit_price' => 1200],
+                ],
+            ])
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data.items');
+
+        $this->assertEquals(1900.0, (float) $updated->json('data.subtotal'));
+        $this->assertEquals(1970.0, (float) $updated->json('data.grand_total'));
+
+        // Deliver the order -> must disappear from status=active and appear in status=delivered filtered by +88 phone!
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'delivered'])
+            ->assertStatus(200);
+
+        $activeRes = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/orders?status=active&search=01811223344')
+            ->assertStatus(200);
+        $this->assertCount(0, $activeRes->json('data'));
+
+        $deliveredRes = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/orders?status=delivered&search=%2B8801811223344')
+            ->assertStatus(200);
+        $this->assertCount(1, $deliveredRes->json('data'));
+        $this->assertEquals($orderId, $deliveredRes->json('data.0.id'));
+    }
 }

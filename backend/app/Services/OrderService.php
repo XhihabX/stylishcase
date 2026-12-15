@@ -45,6 +45,21 @@ class OrderService
     }
 
     /**
+     * Normalize a phone number to its last 10 digits for reliable Bangladeshi matching.
+     */
+    public static function normalizePhoneSuffix(?string $phone): ?string
+    {
+        if (!$phone) {
+            return null;
+        }
+        $digits = preg_replace('/\D+/', '', $phone);
+        if (!$digits || strlen($digits) < 10) {
+            return null;
+        }
+        return substr($digits, -10);
+    }
+
+    /**
      * Create an order from a cart payload.
      */
     public function createOrder(array $data): Order
@@ -206,6 +221,102 @@ class OrderService
 
             $grandTotal = max(0, ($subtotal + $shippingFee) - $discountTotal);
 
+            // Smart Same-Phone Order Merging (Online Unprocessed Orders ONLY: pending / on_hold, unpaid, no shipment)
+            if ($isOnline) {
+                $buyerPhoneRaw = $data['guest_phone']
+                    ?? ($data['shipping_address']['phone'] ?? null)
+                    ?? (!empty($data['customer_id']) ? \App\Models\Customer::where('id', $data['customer_id'])->value('phone') : null);
+                $phoneSuffix = self::normalizePhoneSuffix($buyerPhoneRaw);
+
+                if ($phoneSuffix !== null) {
+                    $openCandidates = Order::where('channel', 'online')
+                        ->whereIn('status', ['pending', 'on_hold'])
+                        ->where('payment_status', '!=', 'paid')
+                        ->whereDoesntHave('shipment')
+                        ->with(['customer:id,phone', 'items'])
+                        ->latest('id')
+                        ->lockForUpdate()
+                        ->get();
+
+                    $mergeTarget = $openCandidates->first(function (Order $candidate) use ($phoneSuffix) {
+                        return self::normalizePhoneSuffix($candidate->guest_phone) === $phoneSuffix
+                            || self::normalizePhoneSuffix($candidate->customer?->phone) === $phoneSuffix
+                            || self::normalizePhoneSuffix($candidate->shipping_address['phone'] ?? null) === $phoneSuffix;
+                    });
+
+                    if ($mergeTarget) {
+                        $addedUnits = 0;
+                        foreach ($items as $item) {
+                            $addedUnits += (int) $item['quantity'];
+                            $existingItem = $mergeTarget->items
+                                ->firstWhere('product_variant_id', $item['variant']->id);
+
+                            if ($existingItem) {
+                                $newQty = (int) $existingItem->quantity + (int) $item['quantity'];
+                                $existingItem->update([
+                                    'quantity'   => $newQty,
+                                    'line_total' => $newQty * (float) $existingItem->unit_price,
+                                ]);
+                            } else {
+                                OrderItem::create([
+                                    'order_id'           => $mergeTarget->id,
+                                    'product_variant_id' => $item['variant']->id,
+                                    'sku_snapshot'       => $item['variant']->sku,
+                                    'name_snapshot'      => $item['variant']->product->name,
+                                    'quantity'           => $item['quantity'],
+                                    'unit_price'         => $item['unit_price'],
+                                    'cost_at_sale'       => $item['cost_at_sale'],
+                                    'discount'           => 0,
+                                    'line_total'         => $item['line_total'],
+                                ]);
+                            }
+                        }
+
+                        $combinedSubtotal = (float) OrderItem::where('order_id', $mergeTarget->id)->sum('line_total');
+                        $shipCfg = $this->resolveShippingConfig();
+                        $combinedShipping = (float) $mergeTarget->shipping_fee;
+                        if ($shipCfg['free_shipping_threshold'] > 0 && $combinedSubtotal >= $shipCfg['free_shipping_threshold']) {
+                            $combinedShipping = 0.0;
+                        }
+                        $combinedDiscount = min($combinedSubtotal, (float) $mergeTarget->discount_total + $discountTotal);
+                        $combinedGrandTotal = max(0, ($combinedSubtotal + $combinedShipping) - $combinedDiscount);
+
+                        $incomingNote = trim((string) ($data['notes'] ?? $data['delivery_note'] ?? ($data['shipping_address']['notes'] ?? '')));
+                        $mergedNotes = $mergeTarget->notes;
+                        if ($incomingNote !== '' && !str_contains((string) $mergedNotes, $incomingNote)) {
+                            $mergedNotes = $mergedNotes ? ($mergedNotes . "\n[Merged Order Note] " . $incomingNote) : $incomingNote;
+                        }
+
+                        $mergeTarget->update([
+                            'subtotal'       => $combinedSubtotal,
+                            'shipping_fee'   => $combinedShipping,
+                            'discount_total' => $combinedDiscount,
+                            'grand_total'    => $combinedGrandTotal,
+                            'notes'          => $mergedNotes,
+                        ]);
+
+                        $pendingPayment = Payment::where('order_id', $mergeTarget->id)
+                            ->where('status', 'pending')
+                            ->first();
+                        if ($pendingPayment) {
+                            $pendingPayment->update(['amount' => $combinedGrandTotal]);
+                        }
+
+                        OrderStatusHistory::create([
+                            'order_id'    => $mergeTarget->id,
+                            'from_status' => $mergeTarget->status,
+                            'to_status'   => $mergeTarget->status,
+                            'changed_by'  => $data['placed_by'] ?? null,
+                            'note'        => "Auto-merged {$addedUnits} item(s) from repeat checkout (same phone)",
+                        ]);
+
+                        $loaded = $mergeTarget->fresh(['items.variant.product.images', 'payments', 'statusHistory']);
+                        $loaded->was_merged_order = true;
+                        return $loaded;
+                    }
+                }
+            }
+
             // Create Order
             $orderObj = Order::create([
                 'order_number'     => $orderNumber,
@@ -260,7 +371,7 @@ class OrderService
                 ]);
             }
 
-            return $orderObj->load(['items', 'payments', 'statusHistory']);
+            return $orderObj->load(['items.variant.product.images', 'payments', 'statusHistory']);
         });
 
         // Outside of transaction, send order confirmation safely to the actual customer
