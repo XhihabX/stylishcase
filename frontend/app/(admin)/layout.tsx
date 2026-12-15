@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminNotificationBell, { type SystemNotification } from "@/components/admin/AdminNotificationBell";
 import { AdminFeedbackProvider } from "@/components/admin/AdminFeedbackProvider";
+import { AdminLanguageProvider, useAdminLang } from "@/lib/context/AdminLanguageContext";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { adminClient } from "@/lib/api/adminClient";
 import { Menu, Sun, Moon, LayoutDashboard, ShoppingCart, Package, Receipt, Search, Settings, Lock, LogOut, X } from "lucide-react";
@@ -71,6 +72,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { lang, setLang, t } = useAdminLang();
 
   const fetchAdminAlerts = useCallback(async () => {
     if (!user || pathname.includes("/login")) return;
@@ -151,31 +153,31 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   const getMobilePageTitle = (path: string) => {
-    if (path.includes("/dashboard")) return "Dashboard";
-    if (path.includes("/orders/returns")) return "Returns";
-    if (path.match(/\/orders\/\d+/)) return "Order Details";
-    if (path.includes("/orders")) return "Orders";
-    if (path.includes("/products/new")) return "Add Product";
-    if (path.includes("/products/categories")) return "Categories";
-    if (path.includes("/products/stock")) return "Stock Ledger";
-    if (path.includes("/products/edit") || path.match(/\/products\/\d+/)) return "Edit Product";
-    if (path.includes("/products")) return "Products";
-    if (path.includes("/shipments/failed")) return "Failed Bookings";
-    if (path.includes("/shipments/remittances")) return "Remittances";
-    if (path.includes("/shipments")) return "Shipments";
-    if (path.includes("/expenses") || path.includes("/raw-materials/suppliers")) return path.includes("suppliers") ? "Suppliers" : "Expenses";
-    if (path.includes("/finance")) return "Finance & P&L";
-    if (path.includes("/reports")) return "Reports";
-    if (path.includes("/customers")) return "Customers";
-    if (path.includes("/ecommerce")) return "Online Store";
-    if (path.includes("/coupons")) return "Coupons";
-    if (path.includes("/settings")) return "Settings";
-    if (path.includes("/users-roles")) return "Users & Roles";
-    if (path.includes("/notifications")) return "Notifications";
-    if (path.includes("/locations")) return "Locations";
-    if (path.includes("/recycle-bin")) return "Recycle Bin";
-    if (path.includes("/activity-logs")) return "Activity Logs";
-    return "Admin";
+    if (path.includes("/dashboard")) return t("Dashboard", "ড্যাশবোর্ড");
+    if (path.includes("/orders/returns")) return t("Returns", "রিটার্ন ও রিফান্ড");
+    if (path.match(/\/orders\/\d+/)) return t("Order Details", "অর্ডার ডিটেইলস");
+    if (path.includes("/orders")) return t("Orders", "অর্ডার");
+    if (path.includes("/products/new")) return t("Add Product", "নতুন প্রোডাক্ট");
+    if (path.includes("/products/categories")) return t("Categories", "ক্যাটাগরি");
+    if (path.includes("/products/stock")) return t("Stock Ledger", "স্টক লেজার");
+    if (path.includes("/products/edit") || path.match(/\/products\/\d+/)) return t("Edit Product", "প্রোডাক্ট এডিট");
+    if (path.includes("/products")) return t("Products", "প্রোডাক্ট");
+    if (path.includes("/shipments/failed")) return t("Failed Bookings", "ফেইল্ড বুকিং");
+    if (path.includes("/shipments/remittances")) return t("Remittances", "কুরিয়ার পেমেন্ট");
+    if (path.includes("/shipments")) return t("Shipments", "কুরিয়ার ও শিপমেন্ট");
+    if (path.includes("/expenses") || path.includes("/raw-materials/suppliers")) return path.includes("suppliers") ? t("Suppliers", "সাপ্লায়ার") : t("Expenses", "দৈনিক খরচ");
+    if (path.includes("/finance")) return t("Finance & P&L", "ফিন্যান্স ও হিসাব");
+    if (path.includes("/reports")) return t("Reports", "রিপোর্ট");
+    if (path.includes("/customers")) return t("Customers", "কাস্টমার");
+    if (path.includes("/ecommerce")) return t("Online Store", "অনলাইন স্টোর");
+    if (path.includes("/coupons")) return t("Coupons & Combos", "কুপন ও কম্বো");
+    if (path.includes("/settings")) return t("Settings", "সেটিংস");
+    if (path.includes("/users-roles")) return t("Users & Roles", "ইউজার ও রোল");
+    if (path.includes("/notifications")) return t("Notifications", "নোটিফিকেশন");
+    if (path.includes("/locations")) return t("Locations", "লোকেশন");
+    if (path.includes("/recycle-bin")) return t("Recycle Bin", "রিসাইকেল বিন");
+    if (path.includes("/activity-logs")) return t("Activity Logs", "অ্যাক্টিভিটি লগ");
+    return t("Admin", "অ্যাডমিন");
   };
 
   // Login page: no sidebar
@@ -186,10 +188,11 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div 
       className={cn(
-        "admin-theme flex h-[100dvh] overflow-hidden bg-background text-foreground selection:bg-primary/30 relative transition-colors duration-300",
+        "admin-portal-root admin-theme flex h-[100dvh] overflow-hidden bg-background text-foreground selection:bg-primary/30 relative transition-colors duration-300",
         theme
       )}
       data-theme={theme}
+      data-admin-lang={lang}
     >
       
       {/* ── International Platform Clean Backdrop ── */}
@@ -250,29 +253,62 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                 <Search className="h-4 w-4 text-foreground/40 group-hover:text-foreground transition-colors" />
               </div>
-              <span>Jump to orders, products, settings...</span>
+              <span>{t("Jump to orders, products, settings...", "অর্ডার, প্রোডাক্ট বা সেটিংস খুঁজুন...")}</span>
               <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded bg-foreground/5 px-1.5 text-[10px] font-medium text-foreground/50">
                 <span className="text-xs">⌘</span>K
               </kbd>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            {/* Bilingual Mode Switcher: EN | বাংলা */}
+            <div
+              data-no-translate="true"
+              className="inline-flex items-center rounded-full border border-foreground/15 bg-foreground/5 p-0.5 shadow-sm"
+              role="group"
+              aria-label="Admin language switcher"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={cn(
+                  "px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer leading-none",
+                  lang === "en"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-foreground/70 hover:text-foreground"
+                )}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("bn")}
+                className={cn(
+                  "px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer leading-none",
+                  lang === "bn"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-foreground/70 hover:text-foreground"
+                )}
+              >
+                বাংলা
+              </button>
+            </div>
+
             {/* Theme Switcher Button */}
             <button
               onClick={toggleTheme}
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-foreground/15 bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold transition-all active:scale-95 shadow-sm cursor-pointer"
+              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border border-foreground/15 bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold transition-all active:scale-95 shadow-sm cursor-pointer"
             >
               {theme === "dark" ? (
                 <>
                   <Sun className="h-4 w-4 text-amber-400 animate-spin-slow" />
-                  <span className="hidden sm:inline text-[11px] font-bold text-amber-300">Light Mode</span>
+                  <span className="hidden md:inline text-[11px] font-bold text-amber-300">{t("Light", "লাইট")}</span>
                 </>
               ) : (
                 <>
                   <Moon className="h-4 w-4 text-indigo-600" />
-                  <span className="hidden sm:inline text-[11px] font-bold text-indigo-900">Dark Mode</span>
+                  <span className="hidden md:inline text-[11px] font-bold text-indigo-900">{t("Dark", "ডার্ক")}</span>
                 </>
               )}
             </button>
@@ -315,14 +351,14 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                       onClick={() => setProfileOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors"
                     >
-                      <Lock className="h-3.5 w-3.5 text-muted-foreground" /> Change Password
+                      <Lock className="h-3.5 w-3.5 text-muted-foreground" /> {t("Change Password", "পাসওয়ার্ড পরিবর্তন")}
                     </Link>
                     <Link
                       href="/adminportal/superadmin/settings/"
                       onClick={() => setProfileOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-foreground hover:bg-accent transition-colors"
                     >
-                      <Settings className="h-3.5 w-3.5 text-muted-foreground" /> System Settings
+                      <Settings className="h-3.5 w-3.5 text-muted-foreground" /> {t("System Settings", "সিস্টেম সেটিংস")}
                     </Link>
                     <button
                       type="button"
@@ -333,7 +369,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                       }}
                       className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer text-left"
                     >
-                      <LogOut className="h-3.5 w-3.5" /> Sign Out
+                      <LogOut className="h-3.5 w-3.5" /> {t("Sign Out", "লগআউট")}
                     </button>
                   </div>
                 </>
@@ -419,7 +455,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <span className="absolute top-0 w-6 h-[2px] rounded-full bg-primary" />
             )}
             <LayoutDashboard className="h-4 w-4" />
-            <span className="text-[10px] mt-1 leading-none">Home</span>
+            <span className="text-[10px] mt-1 leading-none">{t("Home", "ড্যাশবোর্ড")}</span>
           </Link>
 
           <Link
@@ -442,7 +478,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                 </span>
               )}
             </span>
-            <span className="text-[10px] mt-1 leading-none">Orders</span>
+            <span className="text-[10px] mt-1 leading-none">{t("Orders", "অর্ডার")}</span>
           </Link>
 
           <Link
@@ -458,7 +494,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <span className="absolute top-0 w-6 h-[2px] rounded-full bg-primary" />
             )}
             <Package className="h-4 w-4" />
-            <span className="text-[10px] mt-1 leading-none">Products</span>
+            <span className="text-[10px] mt-1 leading-none">{t("Products", "প্রোডাক্ট")}</span>
           </Link>
 
           <Link
@@ -474,7 +510,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <span className="absolute top-0 w-6 h-[2px] rounded-full bg-primary" />
             )}
             <Receipt className="h-4 w-4" />
-            <span className="text-[10px] mt-1 leading-none">Expenses</span>
+            <span className="text-[10px] mt-1 leading-none">{t("Expenses", "খরচ")}</span>
           </Link>
 
           <button
@@ -483,7 +519,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             className="relative flex flex-col items-center justify-center h-full text-muted-foreground hover:text-foreground transition-all active:scale-[0.95] cursor-pointer"
           >
             <Menu className="h-4 w-4" />
-            <span className="text-[10px] mt-1 leading-none">Menu</span>
+            <span className="text-[10px] mt-1 leading-none">{t("Menu", "মেনু")}</span>
           </button>
         </nav>
       </div>
@@ -500,9 +536,11 @@ export default function AdminLayout({
 }) {
   return (
     <AuthGuard>
-      <AdminFeedbackProvider>
-        <AdminShell>{children}</AdminShell>
-      </AdminFeedbackProvider>
+      <AdminLanguageProvider>
+        <AdminFeedbackProvider>
+          <AdminShell>{children}</AdminShell>
+        </AdminFeedbackProvider>
+      </AdminLanguageProvider>
     </AuthGuard>
   );
 }

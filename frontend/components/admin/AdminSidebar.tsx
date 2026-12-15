@@ -33,14 +33,17 @@ import {
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { useAdminLang } from "@/lib/context/AdminLanguageContext";
 
 interface NavGroup {
   label: string;
+  labelBn: string;
   items: NavItem[];
 }
 
 interface NavItem {
   label: string;
+  labelBn: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   permission?: string;
@@ -51,9 +54,11 @@ interface NavItem {
 const NAV_GROUPS: NavGroup[] = [
   {
     label: "Overview",
+    labelBn: "ওভারভিউ",
     items: [
       {
         label: "Dashboard",
+        labelBn: "ড্যাশবোর্ড",
         href: "/adminportal/superadmin/dashboard/",
         icon: LayoutDashboard,
         permission: "dashboard.view",
@@ -62,15 +67,18 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Operations",
+    labelBn: "অপারেশনস",
     items: [
       {
         label: "Expenses & Daily Entry",
+        labelBn: "দৈনিক খরচ ও এন্ট্রি",
         href: "/adminportal/superadmin/expenses/",
         icon: Receipt,
         permission: "finance.expenses.manage",
       },
       {
         label: "Suppliers",
+        labelBn: "সাপ্লায়ার",
         href: "/adminportal/superadmin/raw-materials/suppliers/",
         icon: Truck,
         permission: "materials.view",
@@ -79,15 +87,18 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Selling",
+    labelBn: "অনলাইন সেলিং",
     items: [
       {
         label: "Online Store",
+        labelBn: "অনলাইন স্টোর",
         href: "/adminportal/superadmin/ecommerce/",
         icon: ShoppingCart,
         permission: "ecommerce.catalog.manage",
       },
       {
         label: "Coupons & Combo Offers",
+        labelBn: "কুপন ও কম্বো অফার",
         href: "/adminportal/superadmin/marketing/coupons/",
         icon: Tag,
         permission: "ecommerce.coupons.manage",
@@ -96,45 +107,53 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Shared",
+    labelBn: "ম্যানেজমেন্ট",
     items: [
       {
         label: "Products",
+        labelBn: "প্রোডাক্ট",
         href: "/adminportal/superadmin/products/",
         icon: Package,
         permission: "products.view",
       },
       {
         label: "Orders",
+        labelBn: "অর্ডার",
         href: "/adminportal/superadmin/orders/",
         icon: ClipboardList,
         permission: "orders.view",
       },
       {
         label: "Shipments",
+        labelBn: "কুরিয়ার ও শিপমেন্ট",
         href: "/adminportal/superadmin/shipments/",
         icon: Truck,
         permission: "shipments.view",
       },
       {
         label: "Returns",
+        labelBn: "রিটার্ন ও রিফান্ড",
         href: "/adminportal/superadmin/orders/returns/",
         icon: RotateCcw,
         permission: "orders.view",
       },
       {
         label: "Customers",
+        labelBn: "কাস্টমার",
         href: "/adminportal/superadmin/customers/",
         icon: UserCircle,
         permission: "customers.view",
       },
       {
         label: "Finance",
+        labelBn: "ফিন্যান্স ও হিসাব",
         href: "/adminportal/superadmin/finance/",
         icon: BarChart3,
         permission: "finance.expenses.manage",
       },
       {
         label: "Reports",
+        labelBn: "রিপোর্টস",
         href: "/adminportal/superadmin/reports/",
         icon: FileText,
         permission: "reports.view",
@@ -143,27 +162,32 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "System",
+    labelBn: "সিস্টেম",
     items: [
       {
         label: "Users & Roles",
+        labelBn: "ইউজার ও রোল",
         href: "/adminportal/superadmin/users-roles/",
         icon: Users,
         permission: "users.manage",
       },
       {
         label: "Settings",
+        labelBn: "সেটিংস",
         href: "/adminportal/superadmin/settings/",
         icon: Settings,
         permission: "settings.general.manage",
       },
       {
         label: "Activity Logs",
+        labelBn: "অ্যাক্টিভিটি লগ",
         href: "/adminportal/superadmin/activity-logs/",
         icon: FileText,
         permission: "activity_log.view",
       },
       {
         label: "Recycle Bin",
+        labelBn: "রিসাইকেল বিন",
         href: "/adminportal/superadmin/recycle-bin/",
         icon: Trash2,
       },
@@ -179,6 +203,7 @@ interface AdminSidebarProps {
 export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
   const { user, logout, hasPermission } = useAuth();
+  const { isBn, t } = useAdminLang();
 
   const { data: summary } = useQuery<any>({
     queryKey: ["dashboard-summary"],
@@ -220,7 +245,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
             </div>
             <div>
               <p className="text-sm font-bold text-foreground tracking-tight leading-none">Stylish Case</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5 font-medium uppercase tracking-wider">Command Center</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5 font-medium uppercase tracking-wider">{t("Command Center", "অ্যাডমিন প্যানেল")}</p>
             </div>
           </div>
           <button
@@ -245,7 +270,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
             return (
               <div key={group.label} className="mb-6 last:mb-0">
                 <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
-                  {group.label}
+                  {isBn ? group.labelBn : group.label}
                 </p>
                 <ul className="space-y-1">
                   {visibleItems.map((item) => {
@@ -280,7 +305,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                                 : "text-muted-foreground/70 group-hover:text-foreground"
                             )}
                           />
-                          <span className="flex-1 truncate">{item.label}</span>
+                          <span className="flex-1 truncate">{isBn ? item.labelBn : item.label}</span>
                           {(showBadge || showShipmentBadge) && (
                             <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500/20 px-1.5 text-[10px] font-extrabold text-rose-500 border border-rose-500/30 animate-pulse">
                               {badgeValue}

@@ -1,3 +1,15 @@
+### [2026-12-15] — Full Bilingual Admin Panel (`EN` | Standard `বাংলা` Mode)
+
+**What:**
+- **Admin Language Provider & Standard Bangla Dictionary (`frontend/lib/context/AdminLanguageContext.tsx`):** Created a React context (`AdminLanguageProvider` + `useAdminLang()`) persisted in `localStorage` (`admin_lang`) with zero SSR hydration mismatch, paired with a lossless `WeakMap`-backed Standard Bangladeshi Business Bangla dictionary covering static UI labels & placeholders across all 27 Admin pages (while never touching customer names, order numbers, phone numbers, SKUs, prices, or `<input>` values).
+- **1-Click `EN | বাংলা` Topbar Switcher & Native Localization (`app/(admin)/layout.tsx`, `AdminSidebar.tsx`, `HomepageSectionsManager.tsx`, `admin/settings/page.tsx`):** Added a clean segmented `EN | বাংলা` toggle in the Admin Topbar (desktop & mobile) and natively localized the Sidebar (5 groups + 16 links), Mobile Bottom Nav, Quick Jump, Profile Menu, all 7 Homepage Sections List rows & editor headers, and all 8 System Settings tabs & Section Lists in natural Standard Business Bangla (avoiding archaic/over-literal Bangla).
+
+**Why:** Enable store owners and staff to operate the entire Admin Panel comfortably in either English or natural everyday Bangladeshi business Bangla with 1 click.
+**How:** Context-based `t(en, bn)` for core shell/settings + lossless DOM text-node/placeholder dictionary for secondary pages.
+**Impact:** Zero backend or database changes; full bilingual (`EN | বাংলা`) support across the entire Admin Panel.
+
+---
+
 ### [2026-12-15] — Clean Section List → Click to Edit UX in Admin Settings
 
 **What:**

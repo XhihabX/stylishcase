@@ -27,6 +27,7 @@ import {
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import { useStorefrontCategories, useStorefrontProducts } from "@/lib/hooks/useStorefront";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
+import { useAdminLang } from "@/lib/context/AdminLanguageContext";
 
 export interface HeroSlideItem {
   id: string;
@@ -223,6 +224,7 @@ export default function HomepageSectionsManager({
   const { data: categories } = useStorefrontCategories();
   const { data: productsRes } = useStorefrontProducts({ per_page: 100 });
   const { toast } = useAdminFeedback();
+  const { t } = useAdminLang();
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [spotlightSearch, setSpotlightSearch] = useState("");
   const [activeSection, setActiveSection] = useState<string | null>(null);
@@ -300,7 +302,7 @@ export default function HomepageSectionsManager({
       }`}
     >
       {checked ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-      <span>{checked ? "Visible" : "Hidden"}</span>
+      <span>{checked ? t("Visible", "দেখাবে") : t("Hidden", "লুকানো")}</span>
     </button>
   );
 
@@ -316,9 +318,15 @@ export default function HomepageSectionsManager({
   const HOMEPAGE_LIST = [
     {
       id: "hero",
-      title: "1. Hero Banner Slider",
-      subtitle: "Main homepage slides, 16:9 banners, headlines, ribbons & CTA buttons",
-      summary: `${homepage.hero_slides.length} slide${homepage.hero_slides.length !== 1 ? "s" : ""}`,
+      title: t("1. Hero Banner Slider", "১. হিরো ব্যানার স্লাইডার"),
+      subtitle: t(
+        "Main homepage slides, 16:9 banners, headlines, ribbons & CTA buttons",
+        "হোমপেজের মেইন ব্যানার স্লাইড, হেডলাইন, রিবন ও বাটন এডিট করুন"
+      ),
+      summary: t(
+        `${homepage.hero_slides.length} slide${homepage.hero_slides.length !== 1 ? "s" : ""}`,
+        `${homepage.hero_slides.length}টি স্লাইড`
+      ),
       icon: ImageIcon,
       color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
       visible: homepage.show_hero,
@@ -326,9 +334,15 @@ export default function HomepageSectionsManager({
     },
     {
       id: "spotlight",
-      title: "2. Spotlight Highlighted Products",
-      subtitle: "Sliding showcase carousel right under Categories with custom showcase photos",
-      summary: selectedSpotlightIds.length > 0 ? `${selectedSpotlightIds.length} picked` : "Auto featured",
+      title: t("2. Spotlight Highlighted Products", "২. স্পটলাইট হাইলাইট প্রোডাক্টস"),
+      subtitle: t(
+        "Sliding showcase carousel right under Categories with custom showcase photos",
+        "ক্যাটাগরির নিচে স্লাইডিং শোকেস প্রোডাক্ট ও কাস্টম ছবি সিলেক্ট করুন"
+      ),
+      summary:
+        selectedSpotlightIds.length > 0
+          ? t(`${selectedSpotlightIds.length} picked`, `${selectedSpotlightIds.length}টি সিলেক্টেড`)
+          : t("Auto featured", "অটো ফিচার্ড"),
       icon: Sparkles,
       color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
       visible: homepage.show_cover_spotlight,
@@ -336,9 +350,15 @@ export default function HomepageSectionsManager({
     },
     {
       id: "catalog_rows",
-      title: "3. Categories Strip, Top Picks & Category Shelves",
-      subtitle: "Category medallions limit, Top Picks title/sort/count, and per-category product rows",
-      summary: `Top ${homepage.top_picks_limit} · ${homepage.category_shelves_limit} shelves`,
+      title: t("3. Categories Strip, Top Picks & Category Shelves", "৩. ক্যাটাগরি, টপ পিকস ও ক্যাটাগরি শেল্ফ"),
+      subtitle: t(
+        "Category medallions limit, Top Picks title/sort/count, and per-category product rows",
+        "ক্যাটাগরি আইকন সংখ্যা, টপ পিকস টাইটেল/সর্টিং ও প্রতি ক্যাটাগরির প্রোডাক্ট রো কন্ট্রোল করুন"
+      ),
+      summary: t(
+        `Top ${homepage.top_picks_limit} · ${homepage.category_shelves_limit} shelves`,
+        `টপ ${homepage.top_picks_limit} · ${homepage.category_shelves_limit} শেল্ফ`
+      ),
       icon: LayoutGrid,
       color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
       visible: homepage.show_categories || homepage.show_top_picks || homepage.show_category_shelves,
@@ -346,9 +366,12 @@ export default function HomepageSectionsManager({
     },
     {
       id: "promo_cards",
-      title: "4. Editorial Promo Cards (3-Card Strip)",
-      subtitle: "3 pastel promotional cards with custom themes, links, and studio photos",
-      summary: `${homepage.promo_cards.length} cards`,
+      title: t("4. Editorial Promo Cards (3-Card Strip)", "৪. প্রোমো কার্ড সেকশন (৩টি কার্ড)"),
+      subtitle: t(
+        "3 pastel promotional cards with custom themes, links, and studio photos",
+        "৩টি প্রোমো কার্ডের টাইটেল, কালার থিম, লিংক ও ছবি এডিট করুন"
+      ),
+      summary: t(`${homepage.promo_cards.length} cards`, `${homepage.promo_cards.length}টি কার্ড`),
       icon: Layers,
       color: "text-purple-400 bg-purple-500/10 border-purple-500/20",
       visible: homepage.show_promo_cards,
@@ -356,9 +379,15 @@ export default function HomepageSectionsManager({
     },
     {
       id: "reviews",
-      title: "5. Customer Reviews Carousel",
-      subtitle: "Verified customer testimonials, ratings, cities, and reviewer avatars",
-      summary: `${reviews.length} review${reviews.length !== 1 ? "s" : ""}`,
+      title: t("5. Customer Reviews Carousel", "৫. কাস্টমার রিভিউ"),
+      subtitle: t(
+        "Verified customer testimonials, ratings, cities, and reviewer avatars",
+        "কাস্টমারদের রিভিউ, রেটিং, শহর ও প্রোফাইল ছবি যোগ বা এডিট করুন"
+      ),
+      summary: t(
+        `${reviews.length} review${reviews.length !== 1 ? "s" : ""}`,
+        `${reviews.length}টি রিভিউ`
+      ),
       icon: Star,
       color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
       visible: homepage.show_reviews,
@@ -366,9 +395,15 @@ export default function HomepageSectionsManager({
     },
     {
       id: "model_finder",
-      title: "6. Phone Model Finder Banner",
-      subtitle: "Exact Fit Guarantee search box, headline, placeholder, and quick model chips",
-      summary: homepage.model_finder_chips.length > 0 ? `${homepage.model_finder_chips.length} chips` : "Auto chips",
+      title: t("6. Phone Model Finder Banner", "৬. ফোন মডেল ফাইন্ডার ব্যানার"),
+      subtitle: t(
+        "Exact Fit Guarantee search box, headline, placeholder, and quick model chips",
+        "ফোন মডেল সার্চ বক্স, হেডলাইন ও কুইক মডেল চিপস এডিট করুন"
+      ),
+      summary:
+        homepage.model_finder_chips.length > 0
+          ? t(`${homepage.model_finder_chips.length} chips`, `${homepage.model_finder_chips.length}টি চিপ`)
+          : t("Auto chips", "অটো চিপস"),
       icon: Smartphone,
       color: "text-teal-400 bg-teal-500/10 border-teal-500/20",
       visible: homepage.show_model_finder,
@@ -376,9 +411,12 @@ export default function HomepageSectionsManager({
     },
     {
       id: "trust_bar",
-      title: "7. Bottom Trust Bar (4 Service Cards)",
-      subtitle: "Delivery rates, 7-day exchange, COD inspection, and support badges above footer",
-      summary: `${homepage.trust_bar_items.length} badges`,
+      title: t("7. Bottom Trust Bar (4 Service Cards)", "৭. নিচের ট্রাস্ট বার (৪টি সার্ভিস কার্ড)"),
+      subtitle: t(
+        "Delivery rates, 7-day exchange, COD inspection, and support badges above footer",
+        "ফুটারের উপরে ডেলিভারি, এক্সচেঞ্জ, ক্যাশ অন ডেলিভারি ও সাপোর্ট কার্ড এডিট করুন"
+      ),
+      summary: t(`${homepage.trust_bar_items.length} badges`, `${homepage.trust_bar_items.length}টি কার্ড`),
       icon: ShieldCheck,
       color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
       visible: homepage.show_trust_bar,
@@ -396,14 +434,17 @@ export default function HomepageSectionsManager({
             <div>
               <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-indigo-400" />
-                Homepage Sections List
+                {t("Homepage Sections List", "হোমপেজ সেকশন লিস্ট")}
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Click any section below to edit its banners, text, products, or visibility.
+                {t(
+                  "Click any section below to edit its banners, text, products, or visibility.",
+                  "নিচের যেকোনো সেকশনে ক্লিক করে ব্যানার, লেখা, প্রোডাক্ট বা ভিজিবিলিটি এডিট করুন।"
+                )}
               </p>
             </div>
             <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 self-start sm:self-auto">
-              {HOMEPAGE_LIST.length} Editable Sections
+              {t(`${HOMEPAGE_LIST.length} Editable Sections`, `${HOMEPAGE_LIST.length}টি সেকশন`)}
             </span>
           </div>
 
@@ -451,7 +492,7 @@ export default function HomepageSectionsManager({
                     )}
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-bold group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                       <Pencil className="h-3 w-3" />
-                      Edit
+                      {t("Edit", "এডিট")}
                       <ChevronRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
@@ -468,11 +509,11 @@ export default function HomepageSectionsManager({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent/70 hover:bg-accent border border-border text-xs font-bold text-foreground transition-colors cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
-            Back to Homepage Sections
+            {t("Back to Homepage Sections", "সব সেকশনে ফিরে যান")}
           </button>
           {activeMeta && (
             <span className="text-xs font-bold text-primary">
-              Editing: {activeMeta.title}
+              {t("Editing:", "এডিট করছেন:")} {activeMeta.title}
             </span>
           )}
         </div>

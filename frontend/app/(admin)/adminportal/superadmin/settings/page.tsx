@@ -36,16 +36,17 @@ import { adminClient } from "@/lib/api/client";
 import { getImageUrl } from "@/lib/utils";
 import HomepageSectionsManager, { DEFAULT_HOMEPAGE_STATE, HomepageConfigState } from "@/components/admin/HomepageSectionsManager";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
+import { useAdminLang } from "@/lib/context/AdminLanguageContext";
 
 const TABS = [
-  { id: "general", label: "Store Info", icon: Settings2 },
-  { id: "homepage", label: "Homepage & Banners", icon: Share2 },
-  { id: "pages", label: "Page & Footer", icon: FileText },
-  { id: "storefront_texts", label: "Thank You Page", icon: MessageSquare },
-  { id: "marketing", label: "Marketing Analytics", icon: BarChart },
-  { id: "seo", label: "SEO Settings", icon: Search },
-  { id: "auth", label: "Authentication", icon: Lock },
-  { id: "couriers", label: "Courier Integration", icon: Globe },
+  { id: "general", label: "Store Info", labelBn: "স্টোর ইনফো", icon: Settings2 },
+  { id: "homepage", label: "Homepage & Banners", labelBn: "হোমপেজ ও ব্যানার", icon: Share2 },
+  { id: "pages", label: "Page & Footer", labelBn: "পেজ ও ফুটার", icon: FileText },
+  { id: "storefront_texts", label: "Thank You Page", labelBn: "থ্যাংক ইউ পেজ", icon: MessageSquare },
+  { id: "marketing", label: "Marketing Analytics", labelBn: "মার্কেটিং অ্যানালিটিক্স", icon: BarChart },
+  { id: "seo", label: "SEO Settings", labelBn: "SEO সেটিংস", icon: Search },
+  { id: "auth", label: "Authentication", labelBn: "সিকিউরিটি ও লগইন", icon: Lock },
+  { id: "couriers", label: "Courier Integration", labelBn: "কুরিয়ার ইন্টিগ্রেশন", icon: Globe },
 ];
 
 function SettingsFormContent() {
@@ -57,6 +58,7 @@ function SettingsFormContent() {
   const updateSettings = useUpdateSettingsGroup();
   const { hasPermission } = useAuth();
   const { toast, confirm: confirmAction } = useAdminFeedback();
+  const { isBn, t } = useAdminLang();
   
   const [tab, setTab] = useState<"general" | "homepage" | "marketing" | "seo" | "auth" | "couriers" | "pages" | "storefront_texts">("general");
   const [activeSubSection, setActiveSubSection] = useState<string | null>(null);
@@ -600,7 +602,7 @@ function SettingsFormContent() {
           <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
         </div>
         <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/20 self-start sm:self-auto">
-          {items.length} Section{items.length !== 1 ? "s" : ""}
+          {t(`${items.length} Section${items.length !== 1 ? "s" : ""}`, `${items.length}টি সেকশন`)}
         </span>
       </div>
 
@@ -642,7 +644,7 @@ function SettingsFormContent() {
 
               <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-bold group-hover:bg-primary group-hover:text-primary-foreground transition-colors self-end sm:self-auto shrink-0">
                 <Pencil className="h-3 w-3" />
-                Edit
+                {t("Edit", "এডিট")}
                 <ChevronRight className="h-3.5 w-3.5" />
               </span>
             </div>
@@ -662,7 +664,7 @@ function SettingsFormContent() {
         <ChevronLeft className="h-4 w-4" />
         {backLabel}
       </button>
-      <span className="text-xs font-bold text-primary">Editing: {editingTitle}</span>
+      <span className="text-xs font-bold text-primary">{t("Editing:", "এডিট করছেন:")} {editingTitle}</span>
     </div>
   );
 
@@ -714,7 +716,7 @@ function SettingsFormContent() {
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span className="whitespace-nowrap">{t.label}</span>
+                <span className="whitespace-nowrap">{isBn ? t.labelBn : t.label}</span>
               </button>
             );
           })}
@@ -738,38 +740,56 @@ function SettingsFormContent() {
           <div className="space-y-6 animate-fade-in w-full min-w-0">
             {!activeSubSection ? (
               renderSectionList(
-                "Store Info & Branding",
-                "Click any item below to edit your logo, store contact details, delivery charges, or social links.",
+                t("Store Info & Branding", "স্টোর ইনফো ও ব্র্যান্ডিং"),
+                t(
+                  "Click any item below to edit your logo, store contact details, delivery charges, or social links.",
+                  "লোগো, স্টোরের তথ্য, ডেলিভারি চার্জ বা সোশ্যাল লিংক এডিট করতে নিচের যেকোনো আইটেমে ক্লিক করুন।"
+                ),
                 [
                   {
                     id: "logo",
-                    title: "Website Logo Management",
-                    subtitle: "Upload or update the primary website logo displayed in storefront header",
-                    summary: logoUrl ? "Custom Logo" : "Default Logo",
+                    title: t("Website Logo Management", "ওয়েবসাইট লোগো ম্যানেজমেন্ট"),
+                    subtitle: t(
+                      "Upload or update the primary website logo displayed in storefront header",
+                      "ওয়েবসাইটের হেডারের মেইন লোগো আপলোড বা আপডেট করুন"
+                    ),
+                    summary: logoUrl ? t("Custom Logo", "কাস্টম লোগো") : t("Default Logo", "ডিফল্ট লোগো"),
                     icon: UploadCloud,
                     color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
                   },
                   {
                     id: "store_details",
-                    title: "Announcement Bar & Store Details",
-                    subtitle: "Top announcement banner, store name, support phone/email, address & footer bio",
+                    title: t("Announcement Bar & Store Details", "অ্যানাউন্সমেন্ট বার ও স্টোরের তথ্য"),
+                    subtitle: t(
+                      "Top announcement banner, store name, support phone/email, address & footer bio",
+                      "টপ ব্যানার লেখা, স্টোরের নাম, সাপোর্ট ফোন/ইমেইল, ঠিকানা ও ফুটার বিবরণ"
+                    ),
                     summary: general.store_name || "Stylish Case BD",
                     icon: Settings2,
                     color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
                   },
                   {
                     id: "shipping",
-                    title: "Delivery & Free Shipping Rates",
-                    subtitle: "Inside Dhaka fee, Outside Dhaka fee & Free Delivery minimum order threshold",
-                    summary: `Dhaka ৳${general.inside_dhaka_fee} · Outside ৳${general.outside_dhaka_fee}`,
+                    title: t("Delivery & Free Shipping Rates", "ডেলিভারি চার্জ ও ফ্রি ডেলিভারি"),
+                    subtitle: t(
+                      "Inside Dhaka fee, Outside Dhaka fee & Free Delivery minimum order threshold",
+                      "ঢাকার ভিতরে, ঢাকার বাইরে ডেলিভারি চার্জ ও ফ্রি ডেলিভারি লিমিট সেট করুন"
+                    ),
+                    summary: t(
+                      `Dhaka ৳${general.inside_dhaka_fee} · Outside ৳${general.outside_dhaka_fee}`,
+                      `ঢাকা ৳${general.inside_dhaka_fee} · বাইরে ৳${general.outside_dhaka_fee}`
+                    ),
                     icon: Globe,
                     color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
                   },
                   {
                     id: "social",
-                    title: "Social Media & Facebook Footer Widget",
-                    subtitle: "Facebook card, WhatsApp helpline, Instagram, YouTube, and TikTok links",
-                    summary: social.whatsapp_number || "Social Links",
+                    title: t("Social Media & Facebook Footer Widget", "সোশ্যাল মিডিয়া ও ফেসবুক উইজেট"),
+                    subtitle: t(
+                      "Facebook card, WhatsApp helpline, Instagram, YouTube, and TikTok links",
+                      "ফেসবুক পেজ কার্ড, হোয়াটসঅ্যাপ হেল্পলাইন, ইনস্টাগ্রাম, ইউটিউব ও টিকটক লিংক"
+                    ),
+                    summary: social.whatsapp_number || t("Social Links", "সোশ্যাল লিংক"),
                     icon: Share2,
                     color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
                   },
@@ -778,14 +798,14 @@ function SettingsFormContent() {
             ) : (
               <>
                 {renderBackBar(
-                  "Back to Store Info",
+                  t("Back to Store Info", "স্টোর ইনফো লিস্টে ফিরে যান"),
                   activeSubSection === "logo"
-                    ? "Website Logo Management"
+                    ? t("Website Logo Management", "ওয়েবসাইট লোগো ম্যানেজমেন্ট")
                     : activeSubSection === "store_details"
-                    ? "Announcement Bar & Store Details"
+                    ? t("Announcement Bar & Store Details", "অ্যানাউন্সমেন্ট বার ও স্টোরের তথ্য")
                     : activeSubSection === "shipping"
-                    ? "Delivery & Free Shipping Rates"
-                    : "Social Media & Facebook Widget"
+                    ? t("Delivery & Free Shipping Rates", "ডেলিভারি চার্জ ও ফ্রি ডেলিভারি")
+                    : t("Social Media & Facebook Widget", "সোশ্যাল মিডিয়া ও ফেসবুক উইজেট")
                 )}
 
             {/* ── Dynamic Logo Management Card ── */}
@@ -1111,22 +1131,31 @@ function SettingsFormContent() {
             <div className="space-y-6 animate-fade-in w-full min-w-0">
               {!activeSubSection ? (
                 renderSectionList(
-                  "Thank You Page & Policy Texts",
-                  "Click an item below to customize your post-order Thank You screen or storefront legal policies.",
+                  t("Thank You Page & Policy Texts", "থ্যাংক ইউ পেজ ও পলিসি টেক্সট"),
+                  t(
+                    "Click an item below to customize your post-order Thank You screen or storefront legal policies.",
+                    "অর্ডার কনফার্মেশন থ্যাংক ইউ পেজ বা স্টোরের পলিসি লেখা এডিট করতে নিচে ক্লিক করুন।"
+                  ),
                   [
                     {
                       id: "thank_you",
-                      title: "Post-Checkout Thank You Screen & FB Group CTA",
-                      subtitle: "Headline, confirmation message, delivery estimate notice, and Facebook community button",
-                      summary: "Live Preview",
+                      title: t("Post-Checkout Thank You Screen & FB Group CTA", "অর্ডার কনফার্ম থ্যাংক ইউ পেজ ও ফেসবুক গ্রুপ বাটন"),
+                      subtitle: t(
+                        "Headline, confirmation message, delivery estimate notice, and Facebook community button",
+                        "থ্যাংক ইউ হেডলাইন, কনফার্মেশন মেসেজ, ডেলিভারি টাইম ও ফেসবুক গ্রুপ বাটন"
+                      ),
+                      summary: t("Live Preview", "লাইভ প্রিভিউ"),
                       icon: HeartHandshake,
                       color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
                     },
                     {
                       id: "legal_policies",
-                      title: "Legal & Policy Storefront Content",
-                      subtitle: "Terms & Conditions (/terms), Privacy Policy (/privacy), and Product Page Shipping Policy",
-                      summary: "3 Policies",
+                      title: t("Legal & Policy Storefront Content", "টার্মস, প্রাইভেসি ও রিটার্ন পলিসি"),
+                      subtitle: t(
+                        "Terms & Conditions (/terms), Privacy Policy (/privacy), and Product Page Shipping Policy",
+                        "টার্মস অ্যান্ড কন্ডিশন (/terms), প্রাইভেসি পলিসি (/privacy) ও ডেলিভারি পলিসি"
+                      ),
+                      summary: t("3 Policies", "৩টি পলিসি"),
                       icon: FileText,
                       color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
                     },
@@ -1135,10 +1164,10 @@ function SettingsFormContent() {
               ) : (
                 <>
                   {renderBackBar(
-                    "Back to Thank You & Policies",
+                    t("Back to Thank You & Policies", "লিস্টে ফিরে যান"),
                     activeSubSection === "thank_you"
-                      ? "Post-Checkout Thank You Screen"
-                      : "Legal & Policy Storefront Content"
+                      ? t("Post-Checkout Thank You Screen", "থ্যাংক ইউ পেজ")
+                      : t("Legal & Policy Storefront Content", "টার্মস ও প্রাইভেসি পলিসি")
                   )}
 
               <div className="space-y-6 w-full min-w-0">
@@ -1321,22 +1350,31 @@ function SettingsFormContent() {
             <div className="space-y-6 animate-fade-in w-full min-w-0">
               {!activeSubSection ? (
                 renderSectionList(
-                  "Marketing & Analytics Tracking",
-                  "Click an integration below to configure Facebook Pixel / Meta CAPI or Google Analytics.",
+                  t("Marketing & Analytics Tracking", "মার্কেটিং ও অ্যানালিটিক্স ট্র্যাকিং"),
+                  t(
+                    "Click an integration below to configure Facebook Pixel / Meta CAPI or Google Analytics.",
+                    "ফেসবুক পিক্সেল / Meta CAPI বা Google Analytics সেটআপ করতে নিচে ক্লিক করুন।"
+                  ),
                   [
                     {
                       id: "meta_pixel",
-                      title: "Facebook Pixel & Meta Conversions API (CAPI)",
-                      subtitle: "Pixel ID, server-side CAPI access token, test event code & live connection tester",
-                      summary: marketing.facebook_pixel_id ? "Configured" : "Not Set",
+                      title: t("Facebook Pixel & Meta Conversions API (CAPI)", "ফেসবুক পিক্সেল ও Meta CAPI"),
+                      subtitle: t(
+                        "Pixel ID, server-side CAPI access token, test event code & live connection tester",
+                        "পিক্সেল আইডি, সার্ভার-সাইড CAPI টোকেন, টেস্ট ইভেন্ট কোড ও লাইভ টেস্টার"
+                      ),
+                      summary: marketing.facebook_pixel_id ? t("Configured", "সেট করা আছে") : t("Not Set", "সেট নেই"),
                       icon: BarChart,
                       color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
                     },
                     {
                       id: "google_analytics",
-                      title: "Google Analytics (GA4) & Tag Manager (GTM)",
-                      subtitle: "GA4 Measurement ID and Google Tag Manager Container ID",
-                      summary: marketing.ga4_measurement_id ? "Configured" : "Not Set",
+                      title: t("Google Analytics (GA4) & Tag Manager (GTM)", "Google Analytics (GA4) ও GTM"),
+                      subtitle: t(
+                        "GA4 Measurement ID and Google Tag Manager Container ID",
+                        "GA4 মেজারমেন্ট আইডি ও গুগল ট্যাগ ম্যানেজার কনটেইনার আইডি"
+                      ),
+                      summary: marketing.ga4_measurement_id ? t("Configured", "সেট করা আছে") : t("Not Set", "সেট নেই"),
                       icon: Globe,
                       color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
                     },
@@ -1345,10 +1383,10 @@ function SettingsFormContent() {
               ) : (
                 <>
                   {renderBackBar(
-                    "Back to Marketing Analytics",
+                    t("Back to Marketing Analytics", "মার্কেটিং লিস্টে ফিরে যান"),
                     activeSubSection === "meta_pixel"
-                      ? "Facebook Pixel & Meta CAPI"
-                      : "Google Analytics (GA4) & GTM"
+                      ? t("Facebook Pixel & Meta CAPI", "ফেসবুক পিক্সেল ও Meta CAPI")
+                      : t("Google Analytics (GA4) & GTM", "Google Analytics (GA4) ও GTM")
                   )}
 
               <div className="space-y-4 w-full min-w-0">
@@ -1451,21 +1489,30 @@ function SettingsFormContent() {
             <div className="space-y-6 animate-fade-in w-full min-w-0">
               {!activeSubSection ? (
                 renderSectionList(
-                  "Authentication & Admin Security",
-                  "Click an item below to view Google OAuth setup or update your Admin password.",
+                  t("Authentication & Admin Security", "সিকিউরিটি ও লগইন সেটিংস"),
+                  t(
+                    "Click an item below to view Google OAuth setup or update your Admin password.",
+                    "Google লগইন সেটআপ দেখতে বা অ্যাডমিন পাসওয়ার্ড পরিবর্তন করতে নিচে ক্লিক করুন।"
+                  ),
                   [
                     {
                       id: "google_oauth",
-                      title: "Google OAuth 2.0 Single Sign-On",
-                      subtitle: "Backend .env managed OAuth credentials and Redirect URI",
+                      title: t("Google OAuth 2.0 Single Sign-On", "Google OAuth লগইন"),
+                      subtitle: t(
+                        "Backend .env managed OAuth credentials and Redirect URI",
+                        "সার্ভার .env থেকে নিয়ন্ত্রিত Google লগইন ও Redirect URI"
+                      ),
                       summary: ".env Managed",
                       icon: Globe,
                       color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
                     },
                     {
                       id: "admin_password",
-                      title: "Admin Security & Password Change",
-                      subtitle: "Update your Super Admin login password securely",
+                      title: t("Admin Security & Password Change", "অ্যাডমিন পাসওয়ার্ড পরিবর্তন"),
+                      subtitle: t(
+                        "Update your Super Admin login password securely",
+                        "আপনার সুপার অ্যাডমিন লগইন পাসওয়ার্ড নিরাপদে আপডেট করুন"
+                      ),
                       summary: "Sanctum Guarded",
                       icon: Lock,
                       color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
@@ -1475,10 +1522,10 @@ function SettingsFormContent() {
               ) : (
                 <>
                   {renderBackBar(
-                    "Back to Authentication",
+                    t("Back to Authentication", "সিকিউরিটি লিস্টে ফিরে যান"),
                     activeSubSection === "google_oauth"
-                      ? "Google OAuth 2.0 Single Sign-On"
-                      : "Admin Security & Password Change"
+                      ? t("Google OAuth 2.0 Single Sign-On", "Google OAuth লগইন")
+                      : t("Admin Security & Password Change", "অ্যাডমিন পাসওয়ার্ড পরিবর্তন")
                   )}
 
               {activeSubSection === "google_oauth" && (
@@ -1586,21 +1633,30 @@ function SettingsFormContent() {
             <div className="space-y-6 animate-fade-in w-full min-w-0">
               {!activeSubSection ? (
                 renderSectionList(
-                  "Courier Integrations",
-                  "Click a courier partner below to view webhook URLs or configure delivery automation rules.",
+                  t("Courier Integrations", "কুরিয়ার ইন্টিগ্রেশন"),
+                  t(
+                    "Click a courier partner below to view webhook URLs or configure delivery automation rules.",
+                    "কুরিয়ার ওয়েবহুক লিংক দেখতে বা অটো-ডেলিভারি সেটিংস এডিট করতে নিচে ক্লিক করুন।"
+                  ),
                   [
                     {
                       id: "steadfast",
-                      title: "Steadfast Courier API & Automation",
-                      subtitle: "Webhook URL, auto-complete delivered orders toggle, and stuck shipment alert days",
-                      summary: couriers.auto_deliver_orders !== "false" ? "Auto-Deliver On" : "Manual",
+                      title: t("Steadfast Courier API & Automation", "Steadfast কুরিয়ার API ও অটোমেশন"),
+                      subtitle: t(
+                        "Webhook URL, auto-complete delivered orders toggle, and stuck shipment alert days",
+                        "ওয়েবহুক লিংক, অটো-ডেলিভারি অপশন ও আটকে থাকা পার্সেলের অ্যালার্ট দিন"
+                      ),
+                      summary: couriers.auto_deliver_orders !== "false" ? t("Auto-Deliver On", "অটো-ডেলিভারি চালু") : t("Manual", "ম্যানুয়াল"),
                       icon: Globe,
                       color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
                     },
                     {
                       id: "pathao",
-                      title: "Pathao Courier API Integration",
-                      subtitle: "Backend .env managed Pathao credentials status",
+                      title: t("Pathao Courier API Integration", "Pathao কুরিয়ার API"),
+                      subtitle: t(
+                        "Backend .env managed Pathao credentials status",
+                        "সার্ভার .env থেকে নিয়ন্ত্রিত Pathao কুরিয়ার সেটিংস"
+                      ),
                       summary: ".env Managed",
                       icon: Globe,
                       color: "text-rose-400 bg-rose-500/10 border-rose-500/20",
@@ -1610,10 +1666,10 @@ function SettingsFormContent() {
               ) : (
                 <>
                   {renderBackBar(
-                    "Back to Courier Integrations",
+                    t("Back to Courier Integrations", "কুরিয়ার লিস্টে ফিরে যান"),
                     activeSubSection === "steadfast"
-                      ? "Steadfast Courier API & Automation"
-                      : "Pathao Courier API Integration"
+                      ? t("Steadfast Courier API & Automation", "Steadfast কুরিয়ার API ও অটোমেশন")
+                      : t("Pathao Courier API Integration", "Pathao কুরিয়ার API")
                   )}
 
               <div className="space-y-6 w-full min-w-0">
@@ -1929,7 +1985,7 @@ function SettingsFormContent() {
                 ) : (
                   <Settings2 className="h-4 w-4" />
                 )}
-                <span>{savedTab === tab ? "Settings Saved!" : "Save Changes"}</span>
+                <span>{savedTab === tab ? t("Settings Saved!", "সেটিংস সেভ হয়েছে!") : t("Save Changes", "পরিবর্তন সেভ করুন")}</span>
               </button>
             </div>
           )}
