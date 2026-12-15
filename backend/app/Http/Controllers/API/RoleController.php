@@ -72,11 +72,17 @@ class RoleController extends Controller
 
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        activity('roles')
-            ->causedBy(auth()->user())
-            ->performedOn($role)
-            ->withProperties(['permissions' => $request->permissions])
-            ->log('Role created');
+        try {
+            activity('roles')
+                ->causedBy(auth()->user())
+                ->performedOn($role)
+                ->withProperties(['permissions' => $request->permissions])
+                ->log('Role created');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Role activity log failed: ' . $e->getMessage());
+        }
+
+        $role->users_count = 0;
 
         return response()->json([
             'success' => true,
@@ -127,14 +133,18 @@ class RoleController extends Controller
             $role->syncPermissions($permissionsToSync);
             app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-            activity('roles')
-                ->causedBy(auth()->user())
-                ->performedOn($role)
-                ->withProperties([
-                    'before' => $oldPermissions,
-                    'after'  => $request->permissions,
-                ])
-                ->log('Role permissions updated');
+            try {
+                activity('roles')
+                    ->causedBy(auth()->user())
+                    ->performedOn($role)
+                    ->withProperties([
+                        'before' => $oldPermissions,
+                        'after'  => $request->permissions,
+                    ])
+                    ->log('Role permissions updated');
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Role update activity log failed: ' . $e->getMessage());
+            }
         }
 
         return response()->json([
@@ -166,9 +176,13 @@ class RoleController extends Controller
             ], 409);
         }
 
-        activity('roles')
-            ->causedBy(auth()->user())
-            ->log("Role '{$role->name}' deleted");
+        try {
+            activity('roles')
+                ->causedBy(auth()->user())
+                ->log("Role '{$role->name}' deleted");
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Role delete activity log failed: ' . $e->getMessage());
+        }
 
         $role->delete();
 

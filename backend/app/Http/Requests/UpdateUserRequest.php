@@ -24,7 +24,7 @@ class UpdateUserRequest extends FormRequest
         return [
             'name'        => ['sometimes', 'required', 'string', 'max:255'],
             'email'       => ['sometimes', 'required', 'email', "unique:users,email,{$userId}", 'max:255'],
-            'password'    => ['nullable', Password::min(8)->mixedCase()->numbers()->symbols()],
+            'password'    => ['nullable', 'string', 'min:8'],
             'phone'       => ['nullable', 'string', 'max:30'],
             'role'        => $roleRules,
             'permissions' => ['nullable', 'array'],

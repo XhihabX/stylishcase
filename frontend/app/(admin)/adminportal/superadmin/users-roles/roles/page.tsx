@@ -131,8 +131,9 @@ function CreateRoleDialog({ onClose }: { onClose: () => void }) {
   const [selectedPerms, setSelectedPerms] = useState<string[]>([]);
   const [nameError, setNameError] = useState("");
 
-  const { data: permGroups, isLoading: permsLoading } = usePermissions();
+  const { data: permGroups, isLoading: permsLoading, isError: permsError, refetch: refetchPerms } = usePermissions();
   const createRole = useCreateRole();
+  const { toast } = useAdminFeedback();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,6 +144,7 @@ function CreateRoleDialog({ onClose }: { onClose: () => void }) {
     setNameError("");
     try {
       await createRole.mutateAsync({ name: name.trim(), permissions: selectedPerms });
+      toast.success(`Role "${name.trim()}" created successfully.`);
       onClose();
     } catch (err: unknown) {
       setNameError(formatApiErrorMessage(err));
@@ -151,20 +153,22 @@ function CreateRoleDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-2xl bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl shadow-2xl shadow-black/50 animate-fade-in">
-        <div className="flex items-center justify-between p-5 border-b border-border">
+      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden bg-card border border-border text-foreground rounded-2xl shadow-2xl animate-fade-in">
+        <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
           <h2 className="text-base font-semibold text-foreground">
             Create Role
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="p-5 space-y-5 overflow-y-auto flex-1">
           {/* Role name */}
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
@@ -172,12 +176,12 @@ function CreateRoleDialog({ onClose }: { onClose: () => void }) {
             </label>
             <input
               className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
-              placeholder="e.g., Production Manager, Store Cashier"
+              placeholder="e.g., Order Manager, Store Moderator"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             {nameError && (
-              <p className="text-xs text-destructive">{nameError}</p>
+              <p className="text-xs text-destructive whitespace-pre-line">{nameError}</p>
             )}
           </div>
 
@@ -193,6 +197,13 @@ function CreateRoleDialog({ onClose }: { onClose: () => void }) {
             </div>
             {permsLoading ? (
               <div className="h-24 rounded-xl bg-muted/50 animate-pulse" />
+            ) : permsError ? (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400 flex items-center justify-between">
+                <span>Failed to load permissions list.</span>
+                <button type="button" onClick={() => refetchPerms()} className="underline font-bold cursor-pointer">
+                  Retry
+                </button>
+              </div>
             ) : (
               <PermissionChecklist
                 groups={permGroups ?? []}
@@ -201,12 +212,13 @@ function CreateRoleDialog({ onClose }: { onClose: () => void }) {
               />
             )}
           </div>
+          </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-3 p-4 border-t border-border bg-card shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-border bg-transparent px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent transition-colors"
+              className="flex-1 rounded-lg border border-border bg-transparent px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -214,7 +226,7 @@ function CreateRoleDialog({ onClose }: { onClose: () => void }) {
               id="create-role-submit"
               type="submit"
               disabled={createRole.isPending}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 transition-all disabled:opacity-60"
+              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 transition-all disabled:opacity-60 cursor-pointer"
             >
               {createRole.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -238,6 +250,7 @@ function EditRoleDialog({ role, onClose }: { role: Role; onClose: () => void }) 
 
   const { data: permGroups, isLoading: permsLoading } = usePermissions();
   const updateRole = useUpdateRole(role.id);
+  const { toast } = useAdminFeedback();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,6 +265,7 @@ function EditRoleDialog({ role, onClose }: { role: Role; onClose: () => void }) 
     setNameError("");
     try {
       await updateRole.mutateAsync({ name: name.trim(), permissions: selectedPerms });
+      toast.success(`Role "${name.trim()}" updated successfully.`);
       onClose();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } };
@@ -263,20 +277,22 @@ function EditRoleDialog({ role, onClose }: { role: Role; onClose: () => void }) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-2xl bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl shadow-2xl shadow-black/50 animate-fade-in">
-        <div className="flex items-center justify-between p-5 border-b border-border">
+      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden bg-card border border-border text-foreground rounded-2xl shadow-2xl animate-fade-in">
+        <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
           <h2 className="text-base font-semibold text-foreground">
             Edit Role: {role.name}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="p-5 space-y-5 overflow-y-auto flex-1">
           {/* Role name */}
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
@@ -313,19 +329,20 @@ function EditRoleDialog({ role, onClose }: { role: Role; onClose: () => void }) 
               />
             )}
           </div>
+          </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-3 p-4 border-t border-border bg-card shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-border bg-transparent px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent transition-colors"
+              className="flex-1 rounded-lg border border-border bg-transparent px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={updateRole.isPending}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 transition-all disabled:opacity-60"
+              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 transition-all disabled:opacity-60 cursor-pointer"
             >
               {updateRole.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

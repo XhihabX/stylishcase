@@ -61,27 +61,49 @@ class UserController extends Controller
         }
 
         $user = DB::transaction(function () use ($request) {
-            $user = User::create([
-                'name'     => trim($request->name),
-                'email'    => trim(strtolower($request->email)),
-                'password' => Hash::make($request->password),
-                'phone'    => $request->phone ? trim($request->phone) : null,
-                'status'   => 'active',
-            ]);
+            $normalizedEmail = trim(strtolower($request->email));
+            $trashed = User::onlyTrashed()->where('email', $normalizedEmail)->first();
 
-            // Explicitly resolve role on 'web' guard
-            $role = Role::findByName($request->role, 'web');
-            $user->assignRole($role);
-
-            if ($request->permissions && is_array($request->permissions)) {
-                $user->givePermissionTo($request->permissions);
+            if ($trashed) {
+                $trashed->restore();
+                $trashed->update([
+                    'name'                  => trim($request->name),
+                    'password'              => Hash::make($request->password),
+                    'phone'                 => $request->phone ? trim($request->phone) : null,
+                    'status'                => 'active',
+                    'failed_login_attempts' => 0,
+                    'locked_until'          => null,
+                ]);
+                $user = $trashed;
+            } else {
+                $user = User::create([
+                    'name'     => trim($request->name),
+                    'email'    => $normalizedEmail,
+                    'password' => Hash::make($request->password),
+                    'phone'    => $request->phone ? trim($request->phone) : null,
+                    'status'   => 'active',
+                ]);
             }
 
-            activity('users')
-                ->causedBy(auth()->user())
-                ->performedOn($user)
-                ->withProperties(['role' => $request->role])
-                ->log('Sub-admin created');
+            // Explicitly resolve role on 'web' guard
+            $role = Role::findByName(trim((string) $request->role), 'web');
+            $user->syncRoles([$role]);
+
+            if ($request->permissions && is_array($request->permissions)) {
+                $user->syncPermissions($request->permissions);
+            }
+
+            app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+
+            try {
+                activity('users')
+                    ->causedBy(auth()->user())
+                    ->performedOn($user)
+                    ->withProperties(['role' => $role->name])
+                    ->log('Sub-admin created');
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('User create activity log failed: ' . $e->getMessage());
+            }
 
             return $user;
         });
@@ -139,12 +161,13 @@ class UserController extends Controller
 
         if ($request->role || $request->has('permissions')) {
             if ($request->role) {
-                $role = Role::findByName($request->role, 'web');
+                $role = Role::findByName(trim((string) $request->role), 'web');
                 $user->syncRoles([$role]);
             }
             if ($request->has('permissions')) {
                 $user->syncPermissions($request->permissions ?? []);
             }
+            app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
             // Revoke active sessions/tokens when role or permissions change
             $user->tokens()->delete();
         }
@@ -172,9 +195,13 @@ class UserController extends Controller
         $user->tokens()->delete();
         $user->delete();
 
-        activity('users')
-            ->causedBy(auth()->user())
-            ->log("User {$user->email} deleted (soft)");
+        try {
+            activity('users')
+                ->causedBy(auth()->user())
+                ->log("User {$user->email} deleted (soft)");
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('User delete activity log failed: ' . $e->getMessage());
+        }
 
         return response()->json([
             'success' => true,
@@ -205,11 +232,15 @@ class UserController extends Controller
             $user->tokens()->delete();
         }
 
-        activity('users')
-            ->causedBy(auth()->user())
-            ->performedOn($user)
-            ->withProperties(['from' => $oldStatus, 'to' => $request->status])
-            ->log('User status changed');
+        try {
+            activity('users')
+                ->causedBy(auth()->user())
+                ->performedOn($user)
+                ->withProperties(['from' => $oldStatus, 'to' => $request->status])
+                ->log('User status changed');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('User status activity log failed: ' . $e->getMessage());
+        }
 
         return response()->json([
             'success' => true,

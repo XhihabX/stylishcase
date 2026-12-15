@@ -799,4 +799,81 @@ class ProductionReadinessTest extends TestCase
         $this->assertCount(1, $deliveredRes->json('data'));
         $this->assertEquals($orderId, $deliveredRes->json('data.0.id'));
     }
+
+    public function test_role_and_user_creation_login_permissions_and_soft_delete_reuse(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $superAdmin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $superAdmin->assignRole($superRole);
+
+        // 1. Create a custom role with specific permissions
+        $roleRes = $this->actingAs($superAdmin, 'sanctum')
+            ->postJson('/api/v1/roles', [
+                'name'        => 'Order Moderator',
+                'permissions' => ['dashboard.view', 'orders.view'],
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.name', 'Order Moderator');
+
+        $roleId = $roleRes->json('data.id');
+
+        // 2. List roles returns 200 and includes the newly created role
+        $this->actingAs($superAdmin, 'sanctum')
+            ->getJson('/api/v1/roles')
+            ->assertStatus(200)
+            ->assertJsonFragment(['name' => 'Order Moderator']);
+
+        // 3. Create a staff user assigned to that role
+        $staffRes = $this->actingAs($superAdmin, 'sanctum')
+            ->postJson('/api/v1/users', [
+                'name'     => 'Staff One',
+                'email'    => 'staff1@stylishcasebd.com',
+                'password' => 'staffpass123',
+                'phone'    => '01744445555',
+                'role'     => 'Order Moderator',
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.email', 'staff1@stylishcasebd.com');
+
+        $staffId = $staffRes->json('data.id');
+
+        // 4. Staff user can log in via admin login & access permitted route (orders), blocked from unpermitted (roles)
+        $loginRes = $this->postJson('/api/v1/auth/admin/login', [
+            'email'    => 'staff1@stylishcasebd.com',
+            'password' => 'staffpass123',
+        ])->assertStatus(200);
+
+        $staffToken = $loginRes->json('data.token');
+        auth()->forgetGuards();
+
+        $this->withHeader('Authorization', 'Bearer ' . $staffToken)
+            ->getJson('/api/v1/orders')
+            ->assertStatus(200);
+
+        $this->withHeader('Authorization', 'Bearer ' . $staffToken)
+            ->getJson('/api/v1/roles')
+            ->assertStatus(403);
+
+        // 5. Soft-delete staff user and recreate with the exact same email -> must succeed cleanly!
+        $this->actingAs($superAdmin, 'sanctum')
+            ->deleteJson("/api/v1/users/{$staffId}")
+            ->assertStatus(200);
+
+        $this->actingAs($superAdmin, 'sanctum')
+            ->postJson('/api/v1/users', [
+                'name'     => 'Staff One Restored',
+                'email'    => 'staff1@stylishcasebd.com',
+                'password' => 'newpass1234',
+                'role'     => 'Order Moderator',
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.name', 'Staff One Restored');
+
+        // Clean check: role with assigned user cannot be deleted (409)
+        $this->actingAs($superAdmin, 'sanctum')
+            ->deleteJson("/api/v1/roles/{$roleId}")
+            ->assertStatus(409);
+    }
 }

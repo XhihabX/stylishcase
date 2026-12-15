@@ -1,3 +1,21 @@
+### [2026-12-15] — Role Creation & User Creation End-to-End Fix (Backend + Frontend)
+
+**What:**
+- **Backend RBAC Hardening (`RoleController.php`, `UserController.php`, `UserResource.php`, `CreateUserRequest.php`, `UpdateUserRequest.php`):**
+  - Wrapped all `activity()` log calls in `RoleController` and `UserController` with defensive `try/catch` so audit-log issues can never cause `500` errors on role/user creation, update, or deletion.
+  - Enabled soft-deleted email reuse in `CreateUserRequest` (`whereNull('deleted_at')`) and `UserController::store()` (cleanly restores & reactivates soft-deleted staff records with the new name/password/role instead of blocking forever).
+  - Made `UserResource.php` `created_at` null-safe (`?->toISOString()`), trimmed role names before `Role::findByName(..., 'web')`, flushed Spatie permission cache after role/user updates, and aligned `UpdateUserRequest` password rule (`min:8`) with `CreateUserRequest`.
+- **Frontend Modal & UX Fixes (`users-roles/page.tsx`, `users-roles/roles/page.tsx`):**
+  - Upgraded all 4 modals (`CreateRoleDialog`, `EditRoleDialog`, `CreateUserDialog`, `EditUserDialog`) to `max-h-[90vh] flex flex-col overflow-hidden bg-card border-border text-foreground` with a scrollable body and always-visible sticky footer so Submit buttons never clip off-screen and text is crisp in both Dark and Light modes.
+  - Added loading/error/retry states for `useRoles()` and `usePermissions()`, plus `toast.success(...)` confirmations.
+- **Automated RBAC Verification (`ProductionReadinessTest.php`):** Added `test_role_and_user_creation_login_permissions_and_soft_delete_reuse` verifying role creation, role listing, staff user creation, staff admin login, permission enforcement (`200` allowed / `403` blocked), soft-delete email reuse, and assigned-role delete guard (`409`) (**30/30 PHPUnit tests passing**, **57/57 Next.js static pages exported**).
+
+**Why:** Fix Role Creation & User Creation failures, modal submit-button clipping, Light-mode contrast, and soft-deleted staff email lockouts.
+**How:** Defensive backend RBAC controllers + semantic scrollable modals + automated end-to-end RBAC test.
+**Impact:** Zero database migrations; both `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip` updated and ready for 1-click cPanel upload.
+
+---
+
 ### [2026-12-15] — Full Bilingual Admin Panel (`EN` | Standard `বাংলা` Mode)
 
 **What:**

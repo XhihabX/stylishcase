@@ -21,7 +21,7 @@ class CreateUserRequest extends FormRequest
 
         return [
             'name'        => ['required', 'string', 'max:255'],
-            'email'       => ['required', 'email', 'unique:users,email', 'max:255'],
+            'email'       => ['required', 'email', Rule::unique('users', 'email')->whereNull('deleted_at'), 'max:255'],
             'password'    => ['required', 'string', 'min:8'],
             'phone'       => ['nullable', 'string', 'max:30'],
             'role'        => $roleRules,

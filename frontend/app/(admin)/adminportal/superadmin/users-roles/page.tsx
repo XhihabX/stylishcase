@@ -47,8 +47,9 @@ function CreateUserDialog({
 }: {
   onClose: () => void;
 }) {
-  const { data: rolesData } = useRoles();
+  const { data: rolesData, isLoading: rolesLoading, isError: rolesError, refetch: refetchRoles } = useRoles();
   const createUser = useCreateUser();
+  const { toast } = useAdminFeedback();
   const [serverError, setServerError] = useState("");
 
   const {
@@ -69,6 +70,7 @@ function CreateUserDialog({
         phone: data.phone,
         role: data.role,
       });
+      toast.success(`User "${data.name}" created successfully.`);
       onClose();
     } catch (err: unknown) {
       setServerError(formatApiErrorMessage(err));
@@ -79,21 +81,22 @@ function CreateUserDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl shadow-2xl shadow-black/50 animate-fade-in">
+      <div className="w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden bg-card border border-border text-foreground rounded-2xl shadow-2xl animate-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-border">
+        <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
           <h2 className="text-base font-semibold text-foreground">
             Create Sub-admin / Staff Account
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-5 space-y-4 overflow-y-auto flex-1">
           {serverError && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400 font-medium whitespace-pre-line">
               {serverError}
@@ -173,9 +176,10 @@ function CreateUserDialog({
                   className="w-full appearance-none rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
                   {...register("role")}
                   defaultValue=""
+                  disabled={rolesLoading}
                 >
                   <option value="" disabled>
-                    Select a role...
+                    {rolesLoading ? "Loading roles..." : availableRoles.length === 0 ? "No roles found" : "Select a role..."}
                   </option>
                   {availableRoles.map((role) => (
                     <option key={role.id} value={role.name}>
@@ -185,6 +189,14 @@ function CreateUserDialog({
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               </div>
+              {rolesError && (
+                <div className="flex items-center justify-between text-xs text-rose-400">
+                  <span>Failed to load roles.</span>
+                  <button type="button" onClick={() => refetchRoles()} className="underline font-semibold cursor-pointer">
+                    Retry
+                  </button>
+                </div>
+              )}
               {errors.role && (
                 <p className="text-xs text-destructive">{errors.role.message}</p>
               )}
@@ -235,6 +247,7 @@ function EditUserDialog({
 }) {
   const { data: rolesData } = useRoles();
   const updateUser = useUpdateUser(user.id);
+  const { toast } = useAdminFeedback();
 
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
@@ -256,6 +269,7 @@ function EditUserDialog({
         role: role || undefined,
         password: password ? password : undefined,
       });
+      toast.success(`User "${name}" updated successfully.`);
       onClose();
     } catch (err: any) {
       setErrorMsg(formatApiErrorMessage(err));
@@ -268,21 +282,22 @@ function EditUserDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl shadow-2xl shadow-black/50 animate-fade-in">
+      <div className="w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden bg-card border border-border text-foreground rounded-2xl shadow-2xl animate-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-border">
+        <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
           <h2 className="text-base font-semibold text-foreground">
             Edit User: {user.name}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="p-5 space-y-4">
+        <form onSubmit={onSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
           {errorMsg && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400 font-medium whitespace-pre-line">
               {errorMsg}

@@ -24,7 +24,7 @@ class UserResource extends JsonResource
             'avatar'         => $this->avatar,
             'status'         => $this->status,
             'last_login_at'  => $this->last_login_at?->toISOString(),
-            'created_at'     => $this->created_at->toISOString(),
+            'created_at'     => $this->created_at?->toISOString() ?? now()->toISOString(),
             'is_super_admin' => $isSuperAdmin,
             'roles'          => $this->roles->map(fn($role) => [
                 'id'   => $role->id,
