@@ -87,7 +87,7 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "ecommerce.catalog.manage",
       },
       {
-        label: "Coupons & Discounts",
+        label: "Coupons & Combo Offers",
         href: "/adminportal/superadmin/marketing/coupons/",
         icon: Tag,
         permission: "ecommerce.coupons.manage",

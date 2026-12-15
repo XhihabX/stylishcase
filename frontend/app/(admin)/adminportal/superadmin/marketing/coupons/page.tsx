@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCoupons, useCreateCoupon, useUpdateCoupon, useDeleteCoupon } from "@/lib/hooks/useCoupons";
 import type { Coupon } from "@/lib/api/coupons";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
+import { adminClient } from "@/lib/api/adminClient";
 import { formatCurrency } from "@/lib/utils";
-import { Ticket, Plus, Edit2, Trash2, X, Loader2, Calendar } from "lucide-react";
+import { Ticket, Plus, Edit2, Trash2, X, Loader2, Calendar, Sparkles, PackagePlus, Save, Check } from "lucide-react";
 
 function CouponDialog({ coupon, onClose }: { coupon?: Coupon, onClose: () => void }) {
   const create = useCreateCoupon();
@@ -127,31 +129,435 @@ function CouponDialog({ coupon, onClose }: { coupon?: Coupon, onClose: () => voi
   );
 }
 
+interface ComboRule {
+  product_id: number;
+  addon_ids: number[];
+}
+
+interface ComboOfferConfig {
+  enabled: boolean;
+  auto_fallback: boolean;
+  title: string;
+  subtitle: string;
+  default_product_ids: number[];
+  product_rules: ComboRule[];
+}
+
+const DEFAULT_COMBO_CONFIG: ComboOfferConfig = {
+  enabled: true,
+  auto_fallback: true,
+  title: "একসাথে অর্ডার করুন — ডেলিভারি চার্জ একবারই!",
+  subtitle: "",
+  default_product_ids: [],
+  product_rules: [],
+};
+
+function ComboOffersManager() {
+  const { toast } = useAdminFeedback();
+  const qc = useQueryClient();
+
+  const { data: settingsData, isLoading: loadingSettings } = useQuery({
+    queryKey: ["settings"],
+    queryFn: async () => {
+      const res = await adminClient.get("/settings");
+      return res.data.data;
+    },
+  });
+
+  const { data: productsList, isLoading: loadingProducts } = useQuery({
+    queryKey: ["admin-combo-products"],
+    queryFn: async () => {
+      const res = await adminClient.get("/products", { params: { per_page: 100 } });
+      return (res.data.data || []) as Array<{ id: number; name: string; base_price: number; discount_price?: number; category?: { name: string } }>;
+    },
+  });
+
+  const [config, setConfig] = useState<ComboOfferConfig>(DEFAULT_COMBO_CONFIG);
+  const [saving, setSaving] = useState(false);
+  const [newRuleProductId, setNewRuleProductId] = useState<string>("");
+  const [newRuleAddons, setNewRuleAddons] = useState<number[]>([]);
+
+  useEffect(() => {
+    const raw = settingsData?.marketing?.combo_offers;
+    if (!raw) return;
+    try {
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (parsed && typeof parsed === "object") {
+        setConfig({
+          enabled: parsed.enabled !== false,
+          auto_fallback: parsed.auto_fallback !== false,
+          title: parsed.title ?? DEFAULT_COMBO_CONFIG.title,
+          subtitle: parsed.subtitle ?? "",
+          default_product_ids: Array.isArray(parsed.default_product_ids) ? parsed.default_product_ids.map(Number) : [],
+          product_rules: Array.isArray(parsed.product_rules) ? parsed.product_rules : [],
+        });
+      }
+    } catch {}
+  }, [settingsData]);
+
+  const products = productsList || [];
+  const productMap = new Map(products.map((p) => [p.id, p]));
+
+  const toggleDefaultAddon = (id: number) => {
+    setConfig((prev) => {
+      const exists = prev.default_product_ids.includes(id);
+      if (exists) {
+        return { ...prev, default_product_ids: prev.default_product_ids.filter((x) => x !== id) };
+      }
+      if (prev.default_product_ids.length >= 3) {
+        toast.info("Select up to 3 global combo add-on products.");
+        return prev;
+      }
+      return { ...prev, default_product_ids: [...prev.default_product_ids, id] };
+    });
+  };
+
+  const toggleNewRuleAddon = (id: number) => {
+    setNewRuleAddons((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 3) return prev;
+      return [...prev, id];
+    });
+  };
+
+  const handleAddRule = () => {
+    const mainId = Number(newRuleProductId);
+    if (!mainId || newRuleAddons.length === 0) {
+      toast.error("Select a main product and at least 1 combo add-on product.");
+      return;
+    }
+    const cleanAddons = newRuleAddons.filter((id) => id !== mainId);
+    if (cleanAddons.length === 0) {
+      toast.error("Combo add-ons must be different from the main product.");
+      return;
+    }
+    setConfig((prev) => {
+      const filtered = prev.product_rules.filter((r) => Number(r.product_id) !== mainId);
+      return { ...prev, product_rules: [...filtered, { product_id: mainId, addon_ids: cleanAddons }] };
+    });
+    setNewRuleProductId("");
+    setNewRuleAddons([]);
+    toast.success("Combo pair added — click Save Combo Settings to publish!");
+  };
+
+  const handleRemoveRule = (productId: number) => {
+    setConfig((prev) => ({
+      ...prev,
+      product_rules: prev.product_rules.filter((r) => Number(r.product_id) !== productId),
+    }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await adminClient.post("/settings/marketing", {
+        settings: {
+          combo_offers: {
+            value: JSON.stringify(config),
+            is_encrypted: false,
+          },
+        },
+      });
+      qc.invalidateQueries({ queryKey: ["settings"] });
+      qc.invalidateQueries({ queryKey: ["storefront-products"] });
+      toast.success("Combo Offers saved & live on all product pages!");
+    } catch (e: any) {
+      toast.error(e.response?.data?.message || "Failed to save Combo Offers.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fc = "w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50";
+
+  if (loadingSettings || loadingProducts) {
+    return (
+      <div className="admin-card p-10 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading Combo Offer settings...
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Global Enable & Copy Controls */}
+      <div className="admin-card p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
+          <div>
+            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-emerald-500" />
+              <span>Combo Offer Display Settings (কম্বো অফার)</span>
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Control the &ldquo;Frequently Bought Together&rdquo; combo box shown on Product Detail Pages.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-all shadow-lg shadow-primary/20 cursor-pointer shrink-0"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            <span>Save Combo Settings</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-accent/20 cursor-pointer">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Enable Combo Offers</p>
+              <p className="text-xs text-muted-foreground">Show combo box on product pages</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={config.enabled}
+              onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}
+              className="h-4 w-4 rounded accent-primary"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-accent/20 cursor-pointer">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Smart Auto-Fallback</p>
+              <p className="text-xs text-muted-foreground">Auto-suggest other categories if no custom pair set</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={config.auto_fallback}
+              onChange={(e) => setConfig({ ...config, auto_fallback: e.target.checked })}
+              className="h-4 w-4 rounded accent-primary"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Combo Heading (Bangla or English)</label>
+            <input
+              className={fc}
+              value={config.title}
+              onChange={(e) => setConfig({ ...config, title: e.target.value })}
+              placeholder="একসাথে অর্ডার করুন — ডেলিভারি চার্জ একবারই!"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Custom Subtitle (optional — leave blank for auto delivery-savings text)</label>
+            <input
+              className={fc}
+              value={config.subtitle}
+              onChange={(e) => setConfig({ ...config, subtitle: e.target.value })}
+              placeholder="e.g. কভারের সাথে লেন্স প্রটেক্টর বা চার্জার নিন একসাথে..."
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Global Default Combo Add-On Products */}
+      <div className="admin-card p-5 space-y-3.5">
+        <div>
+          <h3 className="text-sm font-bold text-foreground">Global Combo Add-on Products (Up to 3)</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            These products will be suggested as combo add-ons on every product page (unless a custom product pair below overrides them).
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
+          {products.map((p) => {
+            const selected = config.default_product_ids.includes(p.id);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => toggleDefaultAddon(p.id)}
+                className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  selected
+                    ? "border-emerald-500 bg-emerald-500/10 text-foreground"
+                    : "border-border bg-accent/15 hover:bg-accent/30 text-muted-foreground"
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground truncate">{p.name}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {p.category?.name || "Product"} · {formatCurrency(p.discount_price || p.base_price)}
+                  </p>
+                </div>
+                <span className={`h-5 w-5 rounded-md flex items-center justify-center shrink-0 ${selected ? "bg-emerald-500 text-white" : "border border-border"}`}>
+                  {selected && <Check className="h-3.5 w-3.5" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Product-Specific Custom Combo Pairs */}
+      <div className="admin-card p-5 space-y-4">
+        <div>
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <PackagePlus className="h-4 w-4 text-primary" />
+            <span>Product-Specific Combo Pairs (Custom Rules)</span>
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Example: When a customer opens a specific Samsung Case, show a specific Lens Protector &amp; Fast Charger as its combo!
+          </p>
+        </div>
+
+        <div className="p-4 rounded-xl border border-border bg-accent/15 space-y-3">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">1. Choose Main Product</label>
+            <select
+              className={fc}
+              value={newRuleProductId}
+              onChange={(e) => {
+                setNewRuleProductId(e.target.value);
+                setNewRuleAddons([]);
+              }}
+            >
+              <option value="">-- Select main product --</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {newRuleProductId && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">2. Choose 1–3 Combo Add-on Products</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                {products
+                  .filter((p) => String(p.id) !== newRuleProductId)
+                  .map((p) => {
+                    const checked = newRuleAddons.includes(p.id);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => toggleNewRuleAddon(p.id)}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
+                          checked
+                            ? "border-primary bg-primary/15 text-foreground font-semibold"
+                            : "border-border bg-background hover:bg-accent/40 text-muted-foreground"
+                        }`}
+                      >
+                        <span className="truncate">{p.name}</span>
+                        {checked && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                      </button>
+                    );
+                  })}
+              </div>
+              <button
+                type="button"
+                onClick={handleAddRule}
+                className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Combo Pair
+              </button>
+            </div>
+          )}
+        </div>
+
+        {config.product_rules.length > 0 && (
+          <div className="space-y-2">
+            {config.product_rules.map((rule) => {
+              const mainProd = productMap.get(Number(rule.product_id));
+              return (
+                <div
+                  key={rule.product_id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-background"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-foreground truncate">
+                      Main: {mainProd?.name || `Product #${rule.product_id}`}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Combo Add-ons:{" "}
+                      {rule.addon_ids
+                        .map((id) => productMap.get(Number(id))?.name || `#${id}`)
+                        .join(" + ")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveRule(Number(rule.product_id))}
+                    className="self-end sm:self-center p-1.5 text-muted-foreground hover:text-red-400 transition-colors cursor-pointer"
+                    title="Remove combo pair"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function PromoCodesPage() {
   const { data: coupons, isLoading } = useCoupons();
   const deleteCoupon = useDeleteCoupon();
   const { hasPermission } = useAuth();
   const { toast, confirm: confirmAction } = useAdminFeedback();
-  
+
+  const [activeTab, setActiveTab] = useState<"coupons" | "combos">("coupons");
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-5xl mx-auto pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Promo Codes</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Manage discount codes for the storefront</p>
+          <h1 className="text-xl font-bold text-foreground">Coupons &amp; Combo Offers</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Manage storefront discount codes and dynamic product-page combo offers
+          </p>
         </div>
-        {hasPermission("settings.manage") && (
-          <button onClick={() => setShowCreate(true)} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
+        {activeTab === "coupons" && (hasPermission("ecommerce.coupons.manage") || hasPermission("settings.manage")) && (
+          <button
+            onClick={() => setShowCreate(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 cursor-pointer shrink-0"
+          >
             <Plus className="h-4 w-4" /> New Promo Code
           </button>
         )}
       </div>
 
-      <div className="admin-card overflow-hidden">
+      {/* Tab Bar: Coupons | Combo Offers */}
+      <div className="flex items-center gap-2 border-b border-border pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab("coupons")}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+            activeTab === "coupons"
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
+          }`}
+        >
+          <Ticket className="h-4 w-4" />
+          <span>Promo Codes / Coupons</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("combos")}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+            activeTab === "combos"
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
+          }`}
+        >
+          <PackagePlus className="h-4 w-4" />
+          <span>Combo Offers (কম্বো অফার)</span>
+        </button>
+      </div>
+
+      {activeTab === "combos" ? (
+        <ComboOffersManager />
+      ) : (
+        <div className="admin-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-sm">
           <thead>
@@ -238,7 +644,8 @@ export default function PromoCodesPage() {
           </tbody>
         </table>
         </div>
-      </div>
+        </div>
+      )}
 
       {showCreate && <CouponDialog onClose={() => setShowCreate(false)} />}
       {editing && <CouponDialog coupon={editing} onClose={() => setEditing(null)} />}

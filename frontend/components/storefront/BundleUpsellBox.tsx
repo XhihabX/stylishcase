@@ -13,6 +13,7 @@ interface BundleUpsellBoxProps {
   mainVariant: ProductVariant | null;
   mainQuantity?: number;
   upsells: Product[];
+  comboConfig?: { enabled?: boolean; title?: string | null; subtitle?: string | null };
   insideDhakaFee?: number;
   outsideDhakaFee?: number;
   freeShippingThreshold?: number;
@@ -60,6 +61,7 @@ export default function BundleUpsellBox({
   mainVariant,
   mainQuantity = 1,
   upsells,
+  comboConfig,
   insideDhakaFee = 70,
   outsideDhakaFee = 130,
   freeShippingThreshold = 3000,
@@ -69,7 +71,7 @@ export default function BundleUpsellBox({
 
   // Filter upsells to ones that actually have a selectable variant
   const validUpsells = useMemo(
-    () => (upsells || []).filter((p) => (p.variants || []).length > 0).slice(0, 2),
+    () => (upsells || []).filter((p) => (p.variants || []).length > 0).slice(0, 3),
     [upsells]
   );
 
@@ -175,15 +177,19 @@ export default function BundleUpsellBox({
             কম্বো অফার · ডেলিভারি চার্জ বাঁচান
           </span>
           <h2 className="text-lg sm:text-xl font-bold text-[#12231E] tracking-tight leading-snug">
-            একসাথে অর্ডার করুন — ডেলিভারি চার্জ একবারই!
+            {comboConfig?.title || "একসাথে অর্ডার করুন — ডেলিভারি চার্জ একবারই!"}
           </h2>
-          <p className="text-xs sm:text-[13px] text-[#5A6B65]">
-            একই ডেলিভারিতে নিলে অতিরিক্ত{" "}
-            <span className="font-bold text-[#0E3A2F]">
-              ৳{insideDhakaFee} (ঢাকা) / ৳{outsideDhakaFee} (ঢাকার বাইরে)
-            </span>{" "}
-            ডেলিভারি চার্জ সাশ্রয় হবে।
-          </p>
+          {comboConfig?.subtitle ? (
+            <p className="text-xs sm:text-[13px] text-[#5A6B65]">{comboConfig.subtitle}</p>
+          ) : (
+            <p className="text-xs sm:text-[13px] text-[#5A6B65]">
+              একই ডেলিভারিতে নিলে অতিরিক্ত{" "}
+              <span className="font-bold text-[#0E3A2F]">
+                ৳{insideDhakaFee} (ঢাকা) / ৳{outsideDhakaFee} (ঢাকার বাইরে)
+              </span>{" "}
+              ডেলিভারি চার্জ সাশ্রয় হবে।
+            </p>
+          )}
         </div>
 
         <div className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2] text-[11px] font-semibold text-[#0E3A2F] shrink-0">

@@ -601,9 +601,6 @@ export default function ProductDetailPage() {
                     +
                   </button>
                 </div>
-                {!isOutOfStock && totalStock <= 10 && (
-                  <span className="text-xs font-medium text-[#C94A3D]">Only {totalStock} left</span>
-                )}
               </div>
 
               {/* 7. Dual Pill Action CTA Row */}
@@ -669,6 +666,7 @@ export default function ProductDetailPage() {
             mainVariant={selectedVariant}
             mainQuantity={quantity}
             upsells={(product as any).bundle_upsells}
+            comboConfig={(product as any).combo_config}
             insideDhakaFee={insideDhakaFee}
             outsideDhakaFee={outsideDhakaFee}
             freeShippingThreshold={freeShippingThreshold}

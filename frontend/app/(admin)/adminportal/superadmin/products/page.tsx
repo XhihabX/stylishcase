@@ -155,6 +155,13 @@ export default function ProductsPage() {
 
         {/* Action Buttons Bar */}
         <div className="flex items-center gap-2.5 flex-wrap">
+          <Link
+            href="/adminportal/superadmin/marketing/coupons/"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold transition-all"
+          >
+            <Tag className="h-3.5 w-3.5" />
+            <span>Coupons &amp; Combos</span>
+          </Link>
           <button
             type="button"
             onClick={async () => {

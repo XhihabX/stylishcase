@@ -257,40 +257,88 @@ class StorefrontController extends Controller
             }
         }
 
-        // Smart Complementary Bundle Upsells ("Combo Offer"):
-        // Prioritize in-stock active products from DIFFERENT categories (e.g. Case -> Lens Protector / Charger),
-        // then fill with other in-stock active products if needed.
-        $upsellBaseQuery = Product::with(['category:id,name', 'images', 'variants.stocks'])
-            ->where('is_ecom_active', true)
-            ->active()
-            ->where('id', '!=', $product->id)
-            ->whereHas('variants.stocks', function ($q) {
-                $q->where('quantity', '>', 0);
-            });
-
-        $upsells = collect();
-        if ($product->category_id) {
-            $crossCategory = (clone $upsellBaseQuery)
-                ->where(function ($q) use ($product) {
-                    $q->whereNull('category_id')
-                      ->orWhere('category_id', '!=', $product->category_id);
-                })
-                ->orderByDesc('is_featured')
-                ->latest('id')
-                ->take(2)
-                ->get();
-            $upsells = $upsells->concat($crossCategory);
+        // Dynamic Admin-Managed Combo Offers ("কম্বো অফার" / Bundle Upsells):
+        // Configured from Admin -> Coupons & Combo Offers (stored in settings: marketing.combo_offers)
+        $comboRaw = app(\App\Services\SettingsService::class)->get('marketing', 'combo_offers', '');
+        $comboSettings = is_string($comboRaw) && $comboRaw !== '' ? json_decode($comboRaw, true) : (is_array($comboRaw) ? $comboRaw : []);
+        if (!is_array($comboSettings)) {
+            $comboSettings = [];
         }
 
-        if ($upsells->count() < 2) {
-            $excludeIds = $upsells->pluck('id')->push($product->id)->all();
-            $fallback = (clone $upsellBaseQuery)
-                ->whereNotIn('id', $excludeIds)
-                ->orderByDesc('is_featured')
-                ->latest('id')
-                ->take(2 - $upsells->count())
-                ->get();
-            $upsells = $upsells->concat($fallback);
+        $comboEnabled = ($comboSettings['enabled'] ?? true) !== false;
+        $comboAutoFallback = ($comboSettings['auto_fallback'] ?? true) !== false;
+        $comboTitle = trim((string) ($comboSettings['title'] ?? ''));
+        $comboSubtitle = trim((string) ($comboSettings['subtitle'] ?? ''));
+        $comboConfig = [
+            'enabled'  => $comboEnabled,
+            'title'    => $comboTitle !== '' ? $comboTitle : null,
+            'subtitle' => $comboSubtitle !== '' ? $comboSubtitle : null,
+        ];
+
+        $upsells = collect();
+
+        if ($comboEnabled) {
+            $upsellBaseQuery = Product::with(['category:id,name', 'images', 'variants.stocks'])
+                ->where('is_ecom_active', true)
+                ->active()
+                ->where('id', '!=', $product->id)
+                ->whereHas('variants.stocks', function ($q) {
+                    $q->where('quantity', '>', 0);
+                });
+
+            // 1. Check for a product-specific combo rule configured by Admin
+            $customAddonIds = [];
+            $productRules = is_array($comboSettings['product_rules'] ?? null) ? $comboSettings['product_rules'] : [];
+            foreach ($productRules as $rule) {
+                if ((int) ($rule['product_id'] ?? 0) === (int) $product->id && !empty($rule['addon_ids']) && is_array($rule['addon_ids'])) {
+                    $customAddonIds = array_values(array_filter(array_map('intval', $rule['addon_ids'])));
+                    break;
+                }
+            }
+
+            // 2. Otherwise check Admin global default combo product IDs
+            if (empty($customAddonIds) && !empty($comboSettings['default_product_ids']) && is_array($comboSettings['default_product_ids'])) {
+                $customAddonIds = array_values(array_filter(array_map('intval', $comboSettings['default_product_ids'])));
+            }
+
+            if (!empty($customAddonIds)) {
+                $found = (clone $upsellBaseQuery)
+                    ->whereIn('id', $customAddonIds)
+                    ->get()
+                    ->keyBy('id');
+                foreach ($customAddonIds as $aid) {
+                    if ($found->has($aid) && $upsells->count() < 3) {
+                        $upsells->push($found->get($aid));
+                    }
+                }
+            }
+
+            // 3. Smart automatic cross-category fallback when no custom items matched (if enabled)
+            if ($upsells->isEmpty() && $comboAutoFallback) {
+                if ($product->category_id) {
+                    $crossCategory = (clone $upsellBaseQuery)
+                        ->where(function ($q) use ($product) {
+                            $q->whereNull('category_id')
+                              ->orWhere('category_id', '!=', $product->category_id);
+                        })
+                        ->orderByDesc('is_featured')
+                        ->latest('id')
+                        ->take(2)
+                        ->get();
+                    $upsells = $upsells->concat($crossCategory);
+                }
+
+                if ($upsells->count() < 2) {
+                    $excludeIds = $upsells->pluck('id')->push($product->id)->all();
+                    $fallback = (clone $upsellBaseQuery)
+                        ->whereNotIn('id', $excludeIds)
+                        ->orderByDesc('is_featured')
+                        ->latest('id')
+                        ->take(2 - $upsells->count())
+                        ->get();
+                    $upsells = $upsells->concat($fallback);
+                }
+            }
         }
 
         $sanitizedUpsells = $upsells->map(function ($up) {
@@ -307,6 +355,7 @@ class StorefrontController extends Controller
             'success'        => true,
             'data'           => $product,
             'bundle_upsells' => $sanitizedUpsells,
+            'combo_config'   => $comboConfig,
         ]);
     }
 

@@ -19,11 +19,24 @@ export const storefrontApi = {
     return data;
   },
 
-  getProductDetails: async (slug: string): Promise<Product & { bundle_upsells?: Product[] }> => {
-    const { data } = await apiClient.get<ApiResponse<Product> & { bundle_upsells?: Product[] }>(`/storefront/products/${slug}`);
+  getProductDetails: async (
+    slug: string
+  ): Promise<
+    Product & {
+      bundle_upsells?: Product[];
+      combo_config?: { enabled?: boolean; title?: string | null; subtitle?: string | null };
+    }
+  > => {
+    const { data } = await apiClient.get<
+      ApiResponse<Product> & {
+        bundle_upsells?: Product[];
+        combo_config?: { enabled?: boolean; title?: string | null; subtitle?: string | null };
+      }
+    >(`/storefront/products/${slug}`);
     return {
       ...data.data,
       bundle_upsells: Array.isArray(data.bundle_upsells) ? data.bundle_upsells : [],
+      combo_config: data.combo_config,
     };
   },
 

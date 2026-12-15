@@ -489,16 +489,20 @@ export default function StorefrontHomePage() {
         ? getImageUrl(rawUrl)
         : defaultFloatingPngs[idx % defaultFloatingPngs.length];
 
-      const basePrice = Number(p.base_price || 0);
-      const discPrice = Number(p.discount_price || 0);
+      const variants: any[] = Array.isArray(p.variants) ? p.variants : [];
+      const defaultVariant = variants.find((v) => v.is_active !== false) || variants[0] || null;
+      const vBase = Number(defaultVariant?.price || 0);
+      const vDisc = Number(defaultVariant?.discount_price || 0);
+      const pBase = Number(p.base_price || 0);
+      const pDisc = Number(p.discount_price || 0);
+      const basePrice = vBase > 0 ? vBase : pBase;
+      const discPrice = vDisc > 0 ? vDisc : pDisc;
       const hasDiscount = discPrice > 0 && discPrice < basePrice;
       const effectivePrice = hasDiscount ? discPrice : basePrice;
       const discountPct = hasDiscount && basePrice > 0 ? Math.round(((basePrice - discPrice) / basePrice) * 100) : 0;
 
-      const variants: any[] = Array.isArray(p.variants) ? p.variants : [];
       const models = Array.from(new Set(variants.map((v) => v.size).filter(Boolean))).slice(0, 3) as string[];
       const colors = Array.from(new Set(variants.map((v) => v.color).filter(Boolean))).slice(0, 3) as string[];
-      const defaultVariant = variants.find((v) => v.is_active !== false) || variants[0] || null;
       const badgeLabel = models[0] || p.category?.name || "Featured";
       const firstLineDesc = String(p.description || "")
         .split(/\r?\n/)
@@ -1872,7 +1876,10 @@ export default function StorefrontHomePage() {
                           const img = getImageUrl(
                             item.images?.[0]?.url || item.images?.[0] || item.primary_image
                           );
-                          const price = item.discount_price || item.base_price || 0;
+                          const v0 = Array.isArray(item.variants) ? item.variants[0] : null;
+                          const fBase = Number(v0?.price || 0) || Number(item.base_price || 0);
+                          const fDisc = Number(v0?.discount_price || 0) || Number(item.discount_price || 0);
+                          const price = fDisc > 0 && fDisc < fBase ? fDisc : fBase;
                           return (
                             <Link
                               key={item.id}

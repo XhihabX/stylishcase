@@ -67,9 +67,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   const variants: any[] = Array.isArray(product?.variants) ? product.variants : [];
-  const firstVariant = variants[0];
-  const rawBase = Number(product?.base_price) || Number(firstVariant?.price) || 0;
-  const rawDiscount = Number(product?.discount_price) || Number(firstVariant?.discount_price) || 0;
+  const firstVariant = variants.find((v) => v?.is_active !== false) || variants[0];
+  const rawVariantBase = Number(firstVariant?.price) || 0;
+  const rawVariantDiscount = Number(firstVariant?.discount_price) || 0;
+  const rawProductBase = Number(product?.base_price) || 0;
+  const rawProductDiscount = Number(product?.discount_price) || 0;
+  const rawBase = rawVariantBase > 0 ? rawVariantBase : rawProductBase;
+  const rawDiscount = rawVariantDiscount > 0 ? rawVariantDiscount : rawProductDiscount;
   const hasDiscount = rawDiscount > 0 && rawDiscount < rawBase;
   const currentPrice = hasDiscount ? rawDiscount : rawBase;
   const basePrice = rawBase;

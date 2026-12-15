@@ -1,3 +1,17 @@
+### [2026-12-15] — Variant-First Discount Fix, Stock Count Removal, Bespoke Logo & Dynamic Admin Combo Offers
+
+**What:**
+- **Variant-First Discount Pricing (`ProductCard.tsx`, `page.tsx`):** Updated Product Cards, Signature Spotlight, and Phone Model Finder to resolve `variant.price` / `variant.discount_price` before `product.base_price` / `product.discount_price` so manually added products in Admin display `-XX%`, strikethrough prices, and savings badges identically to demo products.
+- **Hidden Stock Quantity Numbers (`products/[slug]/client-page.tsx`):** Removed `Only {totalStock} left` text from the Product Detail Page while preserving Model Compatibility chips and clean `● In Stock` / `Out of Stock` status.
+- **Bespoke Stylish Case BD Brand Logo (`StorefrontNavbar.tsx`):** Replaced the plain smartphone icon with a custom Deep Forest Pine + Warm Gold MagSafe Phone-Case SVG emblem and upgraded the wordmark with a brand-matched Forest Pine → Emerald-Gold `CASE` highlight and `BD` badge.
+- **Dynamic Admin-Managed Combo Offers & Coupons Shortcut (`StorefrontController.php`, `BundleUpsellBox.tsx`, `AdminSidebar.tsx`, `admin/products/page.tsx`, `admin/marketing/coupons/page.tsx`):** Added a **Combo Offers (কম্বো অফার)** tab right beside Coupons (plus a 1-click **Coupons & Combos** shortcut in Admin → Products) allowing Admin to toggle combos, edit Bangla/English headings, pick global combo add-on products, and define per-product combo pairs stored cleanly in `settings` (`marketing.combo_offers`).
+
+**Why:** Fix missing discount badges on newly added products, hide raw stock counts from customers, give the brand a signature phone-case emblem, and make product-page Combo Offers 100% manageable from Admin.
+**How:** Variant-first pricing logic, bespoke inline SVG logo, and zero-migration `settings`-backed Combo Offer builder.
+**Impact:** Complete Admin control over Combo Offers & Coupons, consistent discount display, stock privacy, and elevated brand identity.
+
+---
+
 ### [2026-12-15] — Final Zero-Blindspot Verification Sweep (62-Route Smoke Test, RoleController Fix & Tailwind Hygiene)
 
 **What:**
