@@ -658,14 +658,14 @@ export default function AdminOrdersPage() {
                   <div className="grid grid-cols-3 gap-1.5">
                     <Link
                       href={`/adminportal/superadmin/orders/${order.id}`}
-                      className="py-1.5 rounded-lg bg-primary/12 text-primary border border-primary/25 text-[11px] font-bold text-center"
+                      className="py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/25 text-[11px] font-bold text-center"
                     >
                       Manage
                     </Link>
                     <button
                       type="button"
                       onClick={() => setEditingOrder(order)}
-                      className="py-1.5 rounded-lg bg-amber-500/12 text-amber-500 border border-amber-500/25 text-[11px] font-bold"
+                      className="py-1.5 rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/25 text-[11px] font-bold"
                     >
                       Edit
                     </button>

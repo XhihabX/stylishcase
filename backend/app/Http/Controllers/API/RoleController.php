@@ -17,10 +17,24 @@ class RoleController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $roles = Role::withCount('users')
-            ->with('permissions')
+        $perPage = min(100, max(1, (int) ($request->per_page ?? 50)));
+        $roles = Role::with('permissions')
             ->orderBy('name')
-            ->paginate($request->per_page ?? 50);
+            ->paginate($perPage);
+
+        // Count assigned users directly from pivot table (avoids Spatie guard/sanctum morphedByMany crash)
+        $roleIds = $roles->getCollection()->pluck('id')->all();
+        $userCounts = !empty($roleIds)
+            ? \Illuminate\Support\Facades\DB::table('model_has_roles')
+                ->whereIn('role_id', $roleIds)
+                ->selectRaw('role_id, COUNT(*) as cnt')
+                ->groupBy('role_id')
+                ->pluck('cnt', 'role_id')
+            : collect();
+
+        $roles->getCollection()->each(function ($role) use ($userCounts) {
+            $role->users_count = (int) ($userCounts[$role->id] ?? 0);
+        });
 
         return response()->json([
             'success' => true,
@@ -142,7 +156,10 @@ class RoleController extends Controller
             ], 403);
         }
 
-        if ($role->users()->count() > 0) {
+        $assignedUsers = \Illuminate\Support\Facades\DB::table('model_has_roles')
+            ->where('role_id', $role->id)
+            ->count();
+        if ($assignedUsers > 0) {
             return response()->json([
                 'success' => false,
                 'message' => 'Cannot delete a role that has users assigned to it.',

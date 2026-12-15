@@ -225,7 +225,7 @@ export default function CustomersPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedCustomer(customer)}
-                        className="py-1.5 rounded-lg bg-primary/12 text-primary border border-primary/25 text-[11px] font-bold"
+                        className="py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/25 text-[11px] font-bold"
                       >
                         View Details
                       </button>

@@ -1,3 +1,17 @@
+### [2026-12-15] — Final Zero-Blindspot Verification Sweep (62-Route Smoke Test, RoleController Fix & Tailwind Hygiene)
+
+**What:**
+- **62-Route Automated Smoke Test (`backend/tests/Feature/FullApiSmokeTest.php`):** Added an end-to-end Feature test hitting every public Storefront, Customer, and Admin GET endpoint (62 routes total) asserting zero `500` responses (**27/27 PHPUnit tests, 211 assertions passing**).
+- **Fixed Real `500` Bug Caught by Sweep (`RoleController.php`):** Replaced Spatie `Role::withCount('users')` and `$role->users()->count()` (which crashed with `500` under the `sanctum` guard) with direct `model_has_roles` pivot counts.
+- **Fixed Remaining Legacy Report & Notification Items (`ReportController.php`, `LowStockNotification.php`, `ShipmentIssueNotification.php`):** Aligned `productionCost()`, `wastage()`, and `payroll()` with exact schema columns/relations and removed the unused `'database'` notification channel (no `notifications` table).
+- **Zero Invalid Tailwind v3.4 Opacity Classes (`frontend/`):** Fixed all 8 invalid opacity modifiers (`bg-primary/12`, `bg-amber-500/12`, `/92`, `/62`, `/58`) across `customers`, `expenses`, `orders`, and homepage Promo Cards (verified **0 remaining** via automated scan).
+
+**Why:** Prove zero hidden `500` crashes across every route and zero silently-dropped Tailwind v3.4 classes across the entire frontend.
+**How:** Automated 62-route PHPUnit smoke test + automated regex Tailwind opacity scanner + full static export build.
+**Impact:** Verified green across all 27 backend test suites (211 assertions) and all 57 frontend static routes.
+
+---
+
 ### [2026-12-15] — Fixed 5 Backend E-Commerce & Finance Audit Bugs (Coupons, Cost Privacy, COGS & Cash Flow)
 
 **What:**

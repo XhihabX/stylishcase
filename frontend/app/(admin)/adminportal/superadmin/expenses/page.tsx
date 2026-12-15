@@ -1252,7 +1252,7 @@ export default function UniversalExpensesPage() {
                         <button
                           type="button"
                           onClick={() => handleStartEdit(exp)}
-                          className="flex-1 py-1.5 rounded-lg bg-amber-500/12 text-amber-500 border border-amber-500/25 text-[11px] font-bold"
+                          className="flex-1 py-1.5 rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/25 text-[11px] font-bold"
                         >
                           Edit
                         </button>

@@ -79,22 +79,28 @@ class ReportController extends Controller
         $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->query('end_date', now()->toDateString());
 
-        $workOrders = \App\Models\WorkOrder::with(['consumptions.material', 'productVariant.product'])
+        $workOrders = \App\Models\WorkOrder::with(['materialConsumptions.material', 'items.productVariant.product'])
             ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->where('status', 'completed')
             ->get();
 
-        $data = $workOrders->map(function($wo) {
-            $materialCost = $wo->consumptions->sum(function($c) {
-                return $c->quantity * ($c->material->cost_price ?? 0);
+        $data = $workOrders->map(function ($wo) {
+            $materialCost = (float) $wo->materialConsumptions->sum(function ($c) {
+                return ((float) ($c->quantity_consumed ?? 0)) * ((float) ($c->material->standard_cost ?? 0));
             });
+            $qtyProduced = (float) $wo->items->sum('produced_quantity');
+            $firstVariant = $wo->items->first()?->productVariant;
+            $productLabel = $firstVariant
+                ? (($firstVariant->product?->name ?? 'Product') . ' - ' . $firstVariant->sku)
+                : ($wo->order_number ?? ('WO #' . $wo->id));
+
             return [
-                'work_order_id' => $wo->id,
-                'product' => $wo->productVariant->product->name . ' - ' . $wo->productVariant->sku,
-                'quantity_produced' => $wo->actual_quantity,
-                'material_cost' => $materialCost,
-                'total_cost' => $materialCost, // Add labor cost if tracked per WO
-                'cost_per_unit' => $wo->actual_quantity > 0 ? ($materialCost / $wo->actual_quantity) : 0
+                'work_order_id'     => $wo->id,
+                'product'           => $productLabel,
+                'quantity_produced' => $qtyProduced,
+                'material_cost'     => round($materialCost, 2),
+                'total_cost'        => round($materialCost, 2),
+                'cost_per_unit'     => $qtyProduced > 0 ? round($materialCost / $qtyProduced, 2) : 0,
             ];
         });
 
@@ -110,17 +116,17 @@ class ReportController extends Controller
         $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->query('end_date', now()->toDateString());
 
-        $wastage = \App\Models\MaterialWastage::with(['material', 'user'])
-            ->whereBetween('date', [$startDate, $endDate])
+        $wastage = \App\Models\MaterialWastage::with(['material', 'recorder'])
+            ->whereBetween('occurred_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->get()
-            ->map(function($w) {
+            ->map(function ($w) {
                 return [
-                    'date' => $w->date,
-                    'material' => $w->material->name,
-                    'quantity' => $w->quantity,
-                    'cost' => $w->quantity * ($w->material->cost_price ?? 0),
-                    'reason' => $w->reason,
-                    'recorded_by' => $w->user->name
+                    'date'        => $w->occurred_at,
+                    'material'    => $w->material?->name ?? 'Material',
+                    'quantity'    => (float) $w->quantity,
+                    'cost'        => round(((float) $w->quantity) * ((float) ($w->material->standard_cost ?? 0)), 2),
+                    'reason'      => $w->reason,
+                    'recorded_by' => $w->recorder?->name ?? 'System',
                 ];
             });
 
@@ -139,15 +145,15 @@ class ReportController extends Controller
         $payroll = \App\Models\WorkerSalaryRecord::with('worker')
             ->whereBetween('period_start', [$startDate, $endDate])
             ->get()
-            ->map(function($p) {
+            ->map(function ($p) {
                 return [
-                    'worker' => $p->worker->name,
-                    'period' => $p->period_start . ' to ' . $p->period_end,
-                    'base_salary' => $p->base_salary,
-                    'piece_rate_earnings' => $p->piece_rate_earnings,
-                    'deductions' => $p->deductions,
-                    'net_salary' => $p->net_salary,
-                    'status' => $p->status
+                    'worker'      => $p->worker?->name ?? 'Worker',
+                    'period'      => $p->period_start . ' to ' . $p->period_end,
+                    'base_salary' => (float) ($p->gross_salary ?? 0),
+                    'gross_salary'=> (float) ($p->gross_salary ?? 0),
+                    'deductions'  => (float) ($p->deductions ?? 0),
+                    'net_salary'  => (float) ($p->net_salary ?? 0),
+                    'status'      => $p->status,
                 ];
             });
 

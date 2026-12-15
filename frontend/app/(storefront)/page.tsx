@@ -1453,10 +1453,10 @@ export default function StorefrontHomePage() {
             {promoCards.map((card: any, cIdx: number) => {
               const scrimPalette =
                 cIdx % 3 === 0
-                  ? "from-[#0A261F]/92 via-[#0E3A2F]/62 to-[#0E3A2F]/10"
+                  ? "from-[#0A261F]/90 via-[#0E3A2F]/60 to-[#0E3A2F]/10"
                   : cIdx % 3 === 1
-                  ? "from-[#1F1C18]/90 via-[#2E2821]/58 to-[#2E2821]/10"
-                  : "from-[#122634]/90 via-[#1B394D]/58 to-[#1B394D]/10";
+                  ? "from-[#1F1C18]/90 via-[#2E2821]/60 to-[#2E2821]/10"
+                  : "from-[#122634]/90 via-[#1B394D]/60 to-[#1B394D]/10";
 
               return (
                 <Link
