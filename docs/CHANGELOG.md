@@ -1,3 +1,14 @@
+### [2026-12-15] — Sleek Smartphone Aspect Ratio Logo Icon & Brighter Emerald-Gold Palette
+
+**What:**
+- **True Smartphone Proportion & Brighter Brand Colors (`StorefrontNavbar.tsx`):** Reshaped the phone-case SVG inside the logo emblem to a sleek `17×33` (`1 : 1.94`) modern flagship aspect ratio with a subtle side button and proportional triple-lens island, and brightened both the emblem (`#196350 → #145342` with `#217C64` phone body) and the `STYLISH CASE` wordmark (`#B38736` luminous warm gold).
+
+**Why:** Eliminate the overly boxy phone silhouette and brighten the overly deep `#0E3A2F`/`#8A672F` tones for crisper contrast on the white header.
+**How:** Updated `BrandLogo` SVG geometry and colors in `StorefrontNavbar.tsx`, rebuilt static export, and repackaged `stylishcase_frontend_cpanel.zip`.
+**Impact:** Cleaner, unmistakably sleek smartphone silhouette and brighter, more vibrant brand mark.
+
+---
+
 ### [2026-12-15] — Brand Logo Color Refinement (`#0E3A2F` & `#8A672F`) & Enlarged Phone-Case Emblem
 
 **What:**

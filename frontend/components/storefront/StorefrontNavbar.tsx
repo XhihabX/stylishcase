@@ -222,11 +222,11 @@ export default function StorefrontNavbar() {
       />
     ) : (
       <div className="flex items-center gap-2.5 group">
-        {/* Bespoke MagSafe Phone-Case Brand Emblem (#0E3A2F) */}
+        {/* Bespoke MagSafe Phone-Case Brand Emblem (Vibrant Forest Emerald) */}
         <div
           className={`${
             compact ? "w-9 h-9 rounded-lg" : "w-11 h-11 rounded-xl"
-          } bg-[#0E3A2F] ring-1 ring-[#8A672F]/50 shadow-[0_4px_12px_rgba(14,58,47,0.22)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.03]`}
+          } bg-gradient-to-br from-[#196350] via-[#145342] to-[#0F4235] ring-1 ring-[#D4AA4C]/60 shadow-[0_4px_14px_rgba(20,83,66,0.26)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.03]`}
         >
           <svg
             viewBox="0 0 36 36"
@@ -234,65 +234,70 @@ export default function StorefrontNavbar() {
             className={compact ? "w-7 h-7" : "w-9 h-9"}
             aria-hidden="true"
           >
-            {/* Enlarged Sleek Phone Case Silhouette */}
+            {/* True Smartphone Aspect Ratio Silhouette (17x33 ~ 1:1.94) */}
             <rect
-              x="7.5"
-              y="2.5"
-              width="21"
-              height="31"
-              rx="5"
-              fill="#145342"
-              stroke="#F7F6F2"
-              strokeWidth="1.75"
+              x="9.5"
+              y="1.5"
+              width="17"
+              height="33"
+              rx="3.8"
+              fill="#217C64"
+              stroke="#FFFFFF"
+              strokeWidth="1.65"
             />
-            {/* Precision Camera Island */}
+            {/* Precision Triple-Lens Camera Island */}
             <rect
-              x="10.2"
-              y="5.2"
-              width="7.8"
-              height="7.8"
-              rx="2"
-              fill="#0B2D24"
-              stroke="#D6E2C5"
-              strokeWidth="1.05"
+              x="11.6"
+              y="4"
+              width="6.2"
+              height="6.4"
+              rx="1.6"
+              fill="#0E3A2F"
+              stroke="#E6F1ED"
+              strokeWidth="0.95"
             />
-            <circle cx="12.6" cy="7.6" r="1.15" fill="#E4BD64" />
-            <circle cx="12.6" cy="10.6" r="1.15" fill="#D6E2C5" />
-            <circle cx="15.7" cy="9.1" r="1.05" fill="#D6E2C5" />
-            {/* Signature Warm-Gold MagSafe Ring */}
-            <circle cx="18" cy="20.2" r="5" stroke="#E4BD64" strokeWidth="1.9" />
+            <circle cx="13.5" cy="5.9" r="0.95" fill="#F2CF7B" />
+            <circle cx="13.5" cy="8.4" r="0.95" fill="#E6F1ED" />
+            <circle cx="16" cy="7.15" r="0.85" fill="#E6F1ED" />
+            {/* Signature Bright-Gold MagSafe Ring */}
+            <circle cx="18" cy="19.5" r="4.1" stroke="#F2CF7B" strokeWidth="1.75" />
             <line
               x1="18"
-              y1="27.2"
+              y1="25.6"
               x2="18"
-              y2="30"
-              stroke="#E4BD64"
-              strokeWidth="1.9"
+              y2="28.3"
+              stroke="#F2CF7B"
+              strokeWidth="1.75"
               strokeLinecap="round"
             />
-            {/* Corner Luxury Glint */}
-            <path
-              d="M29.8 5.2L30.7 7.1L32.6 8L30.7 8.9L29.8 10.8L28.9 8.9L27 8L28.9 7.1L29.8 5.2Z"
-              fill="#E4BD64"
+            {/* Subtle Side Button Accent */}
+            <line
+              x1="27.3"
+              y1="10.5"
+              x2="27.3"
+              y2="14.5"
+              stroke="#F2CF7B"
+              strokeWidth="1.15"
+              strokeLinecap="round"
             />
           </svg>
         </div>
 
-        {/* Highlighted Brand-Matched Wordmark (#8A672F) */}
+        {/* Highlighted Luminous Gold Wordmark (#B38736) */}
         <div className="flex flex-col leading-none text-left">
           <div className="flex items-center gap-1.5 whitespace-nowrap">
             <span
-              className={`font-serif font-bold tracking-[0.04em] text-[#8A672F] ${
+              className={`font-serif font-bold tracking-[0.04em] text-[#B38736] ${
                 compact ? "text-[15.5px]" : "text-[20px]"
               }`}
             >
               STYLISH CASE
             </span>
-            <span className="px-1.5 py-0.5 rounded bg-[#0E3A2F] text-[#E4BD64] text-[8.5px] font-extrabold tracking-[0.14em] uppercase leading-none">
+            <span className="px-1.5 py-0.5 rounded bg-[#145342] text-[#F2CF7B] text-[8.5px] font-extrabold tracking-[0.14em] uppercase leading-none">
               BD
             </span>
           </div>
-          <span className="text-[8.5px] text-[#6B7A73] tracking-[0.24em] uppercase mt-1 font-semibold">
+          <span className="text-[8.5px] text-[#5B7068] tracking-[0.24em] uppercase mt-1 font-semibold">
             PROTECT IN STYLE
           </span>
         </div>
