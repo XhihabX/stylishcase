@@ -1,6 +1,6 @@
 "use client";
 
-import { useCart } from "@/lib/context/CartContext";
+import { useCart, getEffectiveItemPrice, getVariantAvailableStock } from "@/lib/context/CartContext";
 import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import { X, Minus, Plus, ShoppingBag, ArrowRight } from "lucide-react";
@@ -25,6 +25,8 @@ export default function CartDrawer() {
 
   if (!isCartOpen) return null;
 
+  const totalUnits = items.reduce((sum, i) => sum + i.quantity, 0);
+
   return (
     <div className="fixed inset-0 z-[75] flex justify-end">
       {/* Backdrop */}
@@ -39,7 +41,7 @@ export default function CartDrawer() {
         <div className="flex items-center justify-between px-5 py-4 bg-[#0E3A2F] text-white">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-[#D6E2C5]" />
-            <h2 className="font-serif text-base font-bold tracking-wide">Your Bag ({items.length})</h2>
+            <h2 className="font-serif text-base font-bold tracking-wide">Your Bag ({totalUnits})</h2>
           </div>
           <button
             type="button"
@@ -100,12 +102,9 @@ export default function CartDrawer() {
             <div className="space-y-3.5">
               {items.map((item) => {
                 const imgSrc = getImageUrl(item.variant?.image_url || item.product.images?.[0]);
-                const unitPrice =
-                  Number(item.variant?.discount_price) ||
-                  Number(item.variant?.price) ||
-                  Number(item.product?.discount_price) ||
-                  Number(item.product?.base_price) ||
-                  0;
+                const unitPrice = getEffectiveItemPrice(item.product, item.variant);
+                const maxStock = getVariantAvailableStock(item.variant);
+                const atMaxStock = maxStock !== null && maxStock > 0 && item.quantity >= maxStock;
                 return (
                   <div
                     key={item.id}
@@ -154,8 +153,9 @@ export default function CartDrawer() {
                           </span>
                           <button
                             type="button"
+                            disabled={atMaxStock}
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="flex-1 h-full flex items-center justify-center text-[#12231E] hover:bg-[#E6F1ED] transition-colors rounded-r-full cursor-pointer"
+                            className="flex-1 h-full flex items-center justify-center text-[#12231E] hover:bg-[#E6F1ED] transition-colors rounded-r-full cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Plus className="h-3 w-3" />
                           </button>

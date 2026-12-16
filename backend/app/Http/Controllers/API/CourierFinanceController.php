@@ -63,6 +63,14 @@ class CourierFinanceController extends Controller
     {
         $result = $this->financeService->syncRemittances();
 
+        if (($result['success'] ?? true) === false) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Steadfast remittance sync failed: ' . ($result['error'] ?? 'Unknown error'),
+                'data'    => $result,
+            ], 502);
+        }
+
         return response()->json([
             'success' => true,
             'message' => "Synced {$result['synced_count']} new remittance(s) totaling " . number_format($result['total_amount'], 2) . " BDT.",

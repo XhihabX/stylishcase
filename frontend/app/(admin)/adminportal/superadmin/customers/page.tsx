@@ -303,7 +303,7 @@ export default function CustomersPage() {
                       {customer.orders_count || 0}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-emerald-500">
-                      {formatCurrency(customer.grand_total || 0)}
+                      {formatCurrency(customer.orders_sum_grand_total ?? customer.grand_total ?? 0)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
@@ -318,8 +318,17 @@ export default function CustomersPage() {
                           {customer.is_blocked ? 'Unblock' : 'Block'}
                         </button>
                         <button 
-                          onClick={() => setSelectedCustomer(customer)}
-                          className="text-primary hover:text-primary/80 text-xs font-semibold inline-flex items-center gap-1"
+                          onClick={async () => {
+                            setSelectedCustomer(customer);
+                            try {
+                              const { adminClient } = await import("@/lib/api/adminClient");
+                              const res = await adminClient.get(`/customers/${customer.id}`);
+                              if (res.data?.data) {
+                                setSelectedCustomer((prev: any) => (prev?.id === customer.id ? { ...prev, ...res.data.data } : prev));
+                              }
+                            } catch {}
+                          }}
+                          className="text-primary hover:text-primary/80 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           View <ChevronRight className="h-3 w-3" />
                         </button>
@@ -449,7 +458,7 @@ export default function CustomersPage() {
                 </p>
                 <p className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-slate-400">Lifetime Value</span>
-                  <span className="font-bold text-emerald-400">{formatCurrency(selectedCustomer.grand_total || 0)}</span>
+                  <span className="font-bold text-emerald-400">{formatCurrency(selectedCustomer.orders_sum_grand_total ?? selectedCustomer.grand_total ?? 0)}</span>
                 </p>
                 {selectedCustomer.notes && (
                   <div className="border-b border-white/5 pb-2">

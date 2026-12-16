@@ -6,29 +6,13 @@ import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 export default function StorefrontTracking() {
   const { data: config } = useStorefrontConfig();
 
-  const ga4 = config?.marketing?.ga4_measurement_id;
-  const pixel = config?.marketing?.facebook_pixel_id;
-  const gtm = config?.marketing?.gtm_container_id;
+  // Note: GA4 & Meta Pixel are loaded with strict ID validation in FacebookPixel.tsx.
+  // This component loads Google Tag Manager (GTM) if configured.
+  const rawGtm = config?.marketing?.gtm_container_id;
+  const gtm = rawGtm && /^GTM-[A-Z0-9]+$/i.test(String(rawGtm).trim()) ? String(rawGtm).trim() : null;
 
   return (
     <>
-      {/* GA4 */}
-      {ga4 && (
-        <>
-          <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} strategy="afterInteractive" />
-          <Script id="google-analytics" strategy="afterInteractive">
-            {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){window.dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${ga4}');
-            `}
-          </Script>
-        </>
-      )}
-
-
-
       {/* GTM */}
       {gtm && (
         <Script id="google-tag-manager" strategy="afterInteractive">

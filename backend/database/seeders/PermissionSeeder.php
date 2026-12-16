@@ -9,32 +9,11 @@ use Spatie\Permission\Models\Role;
 class PermissionSeeder extends Seeder
 {
     /**
-     * All 43 permissions from DATABASE_SCHEMA.md §1
-     * Grouped by module for the permission checklist UI.
+     * Active e-commerce permissions for Stylish Case BD (grouped by module for the Roles checklist UI).
      */
     public const PERMISSIONS = [
         // Dashboard
         'dashboard.view',
-
-        // Raw Materials
-        'materials.view',
-        'materials.create',
-        'materials.edit',
-        'materials.delete',
-        'materials.adjust_stock',
-        'materials.purchase_orders.manage',
-
-        // Workers & Labour
-        'workers.view',
-        'workers.create',
-        'workers.edit',
-        'workers.delete',
-        'workers.attendance.manage',
-        'workers.payroll.manage',
-
-        // Production
-        'production.work_orders.manage',
-        'production.daily_entry.manage',
 
         // Products & Inventory
         'products.view',
@@ -46,33 +25,25 @@ class PermissionSeeder extends Seeder
         'ecommerce.catalog.manage',
         'ecommerce.coupons.manage',
         'ecommerce.reviews.moderate',
-        'ecommerce.settings.manage',
 
-        // POS
-        'pos.sell',
-        'pos.register.manage',
-        'pos.returns.manage',
-
-        // Orders
+        // Orders & Returns
         'orders.view',
         'orders.manage',
         'orders.refund',
+        'returns.approve',
+        'returns.refund',
 
-        // Shipments
+        // Shipments & Courier
         'shipments.view',
         'shipments.manage',
-        'shipments.book',
-        'shipments.finance',
 
         // Customers
         'customers.view',
         'customers.manage',
 
-        // Finance
+        // Finance & Suppliers
         'finance.expenses.manage',
         'finance.supplier_payments.manage',
-        'finance.payroll_payments.manage',
-        'finance.reports.view',
 
         // Reports
         'reports.view',
@@ -82,10 +53,7 @@ class PermissionSeeder extends Seeder
         'users.manage',
         'roles.manage',
         'settings.manage',
-        'settings.integrations.manage',
         'settings.general.manage',
-        'returns.approve',
-        'returns.refund',
         'activity_log.view',
     ];
 

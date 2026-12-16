@@ -144,9 +144,16 @@ class CourierFinanceService
             }
         } catch (Exception $e) {
             \Illuminate\Support\Facades\Log::error("Steadfast Remittance Sync error: " . $e->getMessage());
+            return [
+                'success'      => false,
+                'error'        => $e->getMessage(),
+                'synced_count' => $syncedCount,
+                'total_amount' => $totalAmount,
+            ];
         }
 
         return [
+            'success'      => true,
             'synced_count' => $syncedCount,
             'total_amount' => $totalAmount,
         ];

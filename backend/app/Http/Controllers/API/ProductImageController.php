@@ -60,17 +60,24 @@ class ProductImageController extends Controller
             return response()->json(['success' => false, 'message' => 'Image not found.'], 404);
         }
 
-        // Remove from storage (extract path from url)
-        $path = preg_replace('/^.*\/storage\//', '', $image->url);
-        if (Storage::disk('public')->exists($path)) {
+        // Remove from storage (extract path from url) + clean up mirrored public copies
+        $path = ltrim((string) preg_replace('/^.*\/storage\//', '', $image->url), '/');
+        if ($path && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
+        }
+        if ($path) {
+            foreach ([public_path('storage/' . $path), base_path('../public_html/storage/' . $path)] as $mirrorFile) {
+                if (is_file($mirrorFile)) {
+                    @unlink($mirrorFile);
+                }
+            }
         }
 
         $image->delete();
 
         // If we deleted the primary, make the first remaining one primary
         if ($image->is_primary) {
-            $nextImage = $product->images()->first();
+            $nextImage = $product->images()->orderBy('sort_order')->orderBy('id')->first();
             if ($nextImage) {
                 $nextImage->update(['is_primary' => true]);
             }
@@ -79,6 +86,40 @@ class ProductImageController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Image deleted successfully.',
+        ]);
+    }
+
+    public function setPrimary(Product $product, ProductImage $image): JsonResponse
+    {
+        if ($image->product_id !== $product->id) {
+            return response()->json(['success' => false, 'message' => 'Image not found.'], 404);
+        }
+
+        $product->images()->update(['is_primary' => false]);
+        $image->update(['is_primary' => true]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Primary cover image updated.',
+            'data'    => $product->images()->orderBy('sort_order')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function reorder(Request $request, Product $product): JsonResponse
+    {
+        $data = $request->validate([
+            'image_ids'   => ['required', 'array', 'min:1'],
+            'image_ids.*' => ['integer'],
+        ]);
+
+        foreach (array_values($data['image_ids']) as $index => $imageId) {
+            $product->images()->where('id', $imageId)->update(['sort_order' => $index]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Image order updated.',
+            'data'    => $product->images()->orderBy('sort_order')->orderBy('id')->get(),
         ]);
     }
 

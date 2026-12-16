@@ -2,7 +2,7 @@
   "name": "Stylish Case BD",
   "short_name": "Stylish Case",
   "description": "Stylish Case BD — Storefront & Admin Operations App",
-  "start_url": "/adminportal/superadmin/dashboard/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

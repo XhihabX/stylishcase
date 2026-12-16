@@ -2,23 +2,73 @@
 
 import { useWishlist, useToggleWishlist } from "@/lib/hooks/useStorefront";
 import { useCustomerAuth } from "@/lib/hooks/useCustomerAuth";
+import { useCart, getEffectiveItemPrice } from "@/lib/context/CartContext";
 import { ChevronLeft, Heart, Loader2, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function WishlistPage() {
   const { user, isLoading: isAuthLoading } = useCustomerAuth();
-  const router = useRouter();
-  const { data: wishlist, isLoading: isWishlistLoading } = useWishlist(Boolean(user));
+  const { addItem, setIsCartOpen } = useCart();
+  const { data: serverWishlist, isLoading: isWishlistLoading } = useWishlist(Boolean(user));
   const toggleWishlist = useToggleWishlist();
+  const [guestWishlist, setGuestWishlist] = useState<any[]>([]);
 
   useEffect(() => {
-    if (!isAuthLoading && !user) router.push("/login");
-  }, [user, isAuthLoading, router]);
+    if (typeof window === "undefined") return;
+    const loadGuest = () => {
+      try {
+        const raw = localStorage.getItem("stylishcase_guest_wishlist");
+        const parsed = raw ? JSON.parse(raw) : [];
+        setGuestWishlist(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        setGuestWishlist([]);
+      }
+    };
+    loadGuest();
+    window.addEventListener("stylishcase-wishlist-change", loadGuest);
+    return () => window.removeEventListener("stylishcase-wishlist-change", loadGuest);
+  }, []);
 
-  if (isAuthLoading || !user || isWishlistLoading) {
+  const wishlist = user ? serverWishlist || [] : guestWishlist;
+
+  const handleRemove = (e: React.MouseEvent, product: any) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (user) {
+      toggleWishlist.mutate({
+        product_id: product.id,
+        product_variant_id: product.wishlist_variant_id || product.variants?.[0]?.id,
+      });
+    } else {
+      const next = guestWishlist.filter((p: any) => Number(p?.id) !== Number(product.id));
+      setGuestWishlist(next);
+      try {
+        localStorage.setItem("stylishcase_guest_wishlist", JSON.stringify(next));
+        window.dispatchEvent(new Event("stylishcase-wishlist-change"));
+      } catch {}
+    }
+  };
+
+  const handleAddToCart = (e: React.MouseEvent, product: any) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const variants: any[] = Array.isArray(product?.variants) ? product.variants : [];
+    const variant =
+      variants.find((v) => v?.is_active !== false) ||
+      variants[0] || {
+        id: product.id,
+        size: null,
+        color: null,
+        price: product.base_price,
+        discount_price: product.discount_price,
+      };
+    addItem(product, variant, 1);
+    setIsCartOpen(true);
+  };
+
+  if (isAuthLoading || (Boolean(user) && isWishlistLoading)) {
     return (
       <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[#0E3A2F]" />
@@ -47,12 +97,13 @@ export default function WishlistPage() {
                 Saved Wishlist
               </h1>
               <p className="text-xs text-[#5A6B65]">
-                {wishlist?.length || 0} saved item{(wishlist?.length || 0) !== 1 ? "s" : ""}
+                {wishlist.length} saved item{wishlist.length !== 1 ? "s" : ""}
+                {!user && wishlist.length > 0 ? " (saved on this device)" : ""}
               </p>
             </div>
           </div>
 
-          {wishlist && wishlist.length > 0 && (
+          {wishlist.length > 0 && (
             <Link
               href="/products"
               className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E7E5DF] bg-white text-xs font-bold text-[#12231E] hover:border-[#0E3A2F] hover:text-[#0E3A2F] transition-colors"
@@ -62,7 +113,7 @@ export default function WishlistPage() {
           )}
         </div>
 
-        {!wishlist || wishlist.length === 0 ? (
+        {wishlist.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-3xl border border-[#EAE8E2] shadow-sm px-6">
             <div className="h-20 w-20 rounded-3xl bg-[#F4F3EF] border border-dashed border-[#D8D4C9] flex items-center justify-center mb-5">
               <Heart className="h-9 w-9 text-[#5A6B65]/50" />
@@ -83,11 +134,14 @@ export default function WishlistPage() {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
             {wishlist.map((product: any) => {
-              const displayPrice = product.discount_price || product.base_price || 0;
+              const firstVariant =
+                (Array.isArray(product?.variants) ? product.variants : []).find((v: any) => v?.is_active !== false) ||
+                product?.variants?.[0];
+              const displayPrice = getEffectiveItemPrice(product, firstVariant);
               return (
                 <Link
                   key={product.id}
-                  href={`/products/${product.slug}`}
+                  href={`/products/${product.slug || product.id}`}
                   className="group flex flex-col bg-white rounded-2xl p-3 border border-[#ECEAE4] shadow-[0_2px_12px_rgba(14,58,47,0.04)] hover:shadow-[0_10px_28px_rgba(14,58,47,0.09)] transition-all duration-300 hover:-translate-y-0.5"
                 >
                   <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F4F3EF] shrink-0">
@@ -103,14 +157,7 @@ export default function WishlistPage() {
                     />
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleWishlist.mutate({
-                          product_id: product.id,
-                          product_variant_id: product.wishlist_variant_id || product.variants?.[0]?.id,
-                        });
-                      }}
+                      onClick={(e) => handleRemove(e, product)}
                       title="Remove from wishlist"
                       aria-label="Remove from wishlist"
                       className="absolute top-2.5 right-2.5 h-8 w-8 rounded-full bg-white/95 hover:bg-[#F8EAE8] backdrop-blur-sm flex items-center justify-center shadow-sm transition-colors cursor-pointer"
@@ -125,9 +172,13 @@ export default function WishlistPage() {
                     <p className="text-sm font-extrabold text-[#C94A3D] mb-3">
                       {formatCurrency(displayPrice)}
                     </p>
-                    <span className="w-full py-2 mt-auto text-xs font-bold rounded-full text-center block bg-[#0E3A2F] text-white group-hover:bg-[#0A2B23] transition-colors">
-                      View Item
-                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => handleAddToCart(e, product)}
+                      className="w-full py-2 mt-auto text-xs font-bold rounded-full flex items-center justify-center gap-1.5 bg-[#0E3A2F] hover:bg-[#0A2B23] text-white transition-colors cursor-pointer"
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" /> Add to Bag
+                    </button>
                   </div>
                 </Link>
               );

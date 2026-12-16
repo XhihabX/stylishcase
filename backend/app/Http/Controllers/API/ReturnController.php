@@ -17,6 +17,14 @@ class ReturnController extends Controller
     {
         $returns = OrderReturn::with(['order.customer', 'customer', 'items.orderItem.variant.product', 'approver', 'receiver'])
             ->when($request->status, fn($q) => $q->where('status', $request->status))
+            ->when($request->search, function ($q) use ($request) {
+                $s = trim((string) $request->search);
+                $q->where(function ($sq) use ($s) {
+                    $sq->where('reason', 'like', "%{$s}%")
+                       ->orWhereHas('order', fn($oq) => $oq->where('order_number', 'like', "%{$s}%")->orWhere('guest_phone', 'like', "%{$s}%"))
+                       ->orWhereHas('customer', fn($cq) => $cq->where('name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%"));
+                });
+            })
             ->orderByDesc('created_at')
             ->paginate($request->per_page ?? 20);
 
@@ -92,6 +100,25 @@ class ReturnController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Return request approved.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function reject(Request $request, OrderReturn $return): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->returnService->reject($return, auth()->id(), $data['reason'] ?? null);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Return request rejected.',
+                'data'    => $return->fresh(),
             ]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);

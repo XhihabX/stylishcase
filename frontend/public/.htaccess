@@ -55,6 +55,13 @@ Options -Indexes
     RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html !-f
     RewriteRule ^ /adminportal/superadmin/products/1/index.html [L]
 
+    # 4d) Dynamic CMS Page fallback for custom pages created in Admin after static export build:
+    #     Serves /pages/about/index.html so client JS hydrates any custom CMS slug.
+    RewriteCond %{REQUEST_URI} ^/pages/[^/]+/?$
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html !-f
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html !-f
+    RewriteRule ^ /pages/about/index.html [L]
+
     # 5) Prevent SPA fallback for Next.js data/asset requests (.txt, .json, _next)
     RewriteCond %{REQUEST_URI} \.(txt|json)$ [OR]
     RewriteCond %{REQUEST_URI} ^/_next/

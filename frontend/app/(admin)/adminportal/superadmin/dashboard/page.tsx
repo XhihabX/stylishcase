@@ -108,7 +108,7 @@ export default function DashboardPage() {
     return (
       <div className="flex min-h-[75vh] items-center justify-center flex-col gap-4">
         <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-        <p className="text-xs text-muted-foreground font-semibold">Loading WowDash Executive Control Center...</p>
+        <p className="text-xs text-muted-foreground font-semibold">Loading Stylish Case BD Dashboard...</p>
       </div>
     );
   }

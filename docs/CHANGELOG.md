@@ -1,3 +1,38 @@
+### [2026-12-16] — Master 4-Phase System Completion & International Hardening (Backend + Admin + Storefront)
+
+**What:**
+- **Phase 1 — Backend Logic & Integrity Fixes:**
+  - `ShipmentAdminController::bulkBookSteadfast()`: Reordered Steadfast API booking BEFORE marking order `shipped` so failed courier API calls never leave orders stuck in `shipped` with deducted stock.
+  - `CheckLowStockLevels.php`: Replaced nonexistent `inventory.manage` / `products.inventory.manage` permission checks with valid `products.manage` / `products.stock.adjust`.
+  - `ReturnService.php` & `ReturnController.php` & `routes/api.php`: Added `POST /api/v1/returns/{return}/reject`, search filter on `index()`, and synced `orders.status = 'refunded'` during `refund()`.
+  - `ProductImageController.php` & `routes/api.php`: Added `PUT /products/{product}/images/reorder` and `PUT /products/{product}/images/{image}/primary`; updated `destroy()` and `RecycleBinController::forceDelete()` to clean up mirrored storage files.
+  - `CourierFinanceService.php` & `CourierFinanceController.php`: Returned honest `502` / `success: false` on Steadfast remittance API errors instead of fake green success.
+  - `CheckoutController.php`: Normalized blocked-customer guest phone check via `OrderService::normalizePhoneSuffix()` so `+88`/dashes cannot bypass blocking.
+  - `DashboardController.php` & `FinanceController.php`: Excluded `['cancelled', 'returned', 'refunded']` consistently from revenue, order counts, and COGS.
+  - `ReportController::inventoryValuation()`: Fixed inventory valuation to calculate at cost (`average_cost` / `variant.cost_price` / `product.cost_price`) instead of retail selling price.
+  - `ProductController.php`: Fixed CSV `import()` to auto-create default `ProductVariant` + `ProductStock` and preserve slugs; added CSV formula-injection escaping in `export()`; switched `storeFileSafely()` to allowlisted `$file->extension()`.
+  - `OrderConfirmed.php`, `PermissionSeeder.php`: Enriched order confirmation email with itemized summary + storefront `/track-order` link; removed 18 dead legacy garment/POS permissions.
+- **Phase 2 — Complete Half-Built Admin Panel Features:**
+  - Created Reviews Moderation page (`adminportal/superadmin/reviews/page.tsx`) with Pending/Approved/Rejected/All tabs and Approve/Reject actions; wired into `AdminSidebar.tsx` and Cmd+K quick jump.
+  - Fixed `customers/page.tsx` Total Spent (`orders_sum_grand_total` fixing `৳0` bug) and live `GET /customers/{id}` fetch for real Transaction History.
+  - Upgraded `orders/returns/page.tsx` with `adminClient`, Reject action + confirmation, status filter tabs, search, and error toasts.
+  - Added **Set Primary Cover** star & **Move Left/Right** reorder controls in `products/[id]/client-page.tsx`, **Bulk Status Update** + **Export CSV** in `orders/page.tsx`, and **Transfer Stock** modal in `products/stock/page.tsx`.
+  - Replaced legacy `"WowDash"` loader text in `dashboard/page.tsx`, permission-gated `QUICK_JUMP_ROUTES` in `(admin)/layout.tsx`, and removed `material_purchase_order` from `recycle-bin/page.tsx`.
+- **Phase 3 — Storefront Fixes & International UX Polish:**
+  - Fixed `manifest.json` (`start_url: "/"`), removed duplicate GA4 load from `StorefrontTracking.tsx`, added `.htaccess` + `CmsPageClient.tsx` dynamic fallback for newly created `/pages/<slug>` CMS pages, fixed `OrderInvoiceModal.tsx` (`support_phone` & courier tracking), and fixed `BundleUpsellBox.tsx` stock fallback.
+  - Unified `CartContext.tsx` + `CartDrawer.tsx` effective pricing, max-stock clamping, total unit count, and `replaceVariant()`.
+  - Upgraded `ProductCard.tsx` with interactive clickable color swatches (swaps photo + selected variant), explicit Out-of-Stock guard, and guest wishlist (`localStorage`) without forced login; removed dead `ProductCard.classic.tsx`.
+  - Upgraded `checkout/page.tsx` (auto-prefill logged-in customer, Remove Coupon `✕` button, stock cap, cart variant sync), `products/page.tsx` + `StorefrontController.php` (**Min/Max Price** & **In-Stock Only** filters + `meta.total` count + URL chip sync), `wishlist/page.tsx` (guest wishlist + Add to Bag), `account/page.tsx` + `CustomerAuthController.php` (editable Name/Phone via `PUT /storefront/customer/profile` + 1-click Track Order), `page.tsx` (removed internal admin empty-state copy), and `products/[slug]` (clickable category breadcrumb + removed duplicate `generateMetadata`).
+- **Phase 4 — Automated Verification & Packaging:**
+  - Added `test_phase_1_to_3_integrity_returns_images_valuation_profile_and_filters` in `ProductionReadinessTest.php` (**31/31 PHPUnit tests, 269 assertions passing**).
+  - Verified TypeScript (`tsc --noEmit` 0 errors) and Next.js static export build (`58/58` pages), and repackaged BOTH `stylishcase_frontend_cpanel.zip` and live-safe `stylishcase_backend_cpanel.zip`.
+
+**Why:** Close every real backend logic flaw, half-built admin screen, and storefront UX gap identified in the full-system audit with zero random additions and zero DB migrations.
+**How:** Four-phase targeted upgrade across Laravel API controllers/services, Next.js Admin Portal, and Next.js Storefront, verified by automated PHPUnit and static export builds.
+**Impact:** Zero database migrations; production-ready international e-commerce stability across storefront, admin, inventory, finance, returns, and courier workflows.
+
+---
+
 ### [2026-12-15] — Fixed Admin Notifications (Read/Remove Sync + Live Phone Alerts)
 
 **What:**

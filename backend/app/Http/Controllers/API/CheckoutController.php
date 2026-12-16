@@ -49,11 +49,24 @@ class CheckoutController extends Controller
             'delivery_note'    => ['nullable', 'string', 'max:1000'],
         ]);
 
-        // Also check if guest phone belongs to a blocked customer record
+        // Also check if guest phone belongs to a blocked customer record (normalized last-10-digit match so +88/dashes cannot bypass)
         if (!$resolvedCustomerId && !empty($data['guest_phone'])) {
-            $blockedGuest = \App\Models\Customer::where('phone', trim($data['guest_phone']))
-                ->where('is_blocked', true)
-                ->exists();
+            $guestSuffix = \App\Services\OrderService::normalizePhoneSuffix($data['guest_phone']);
+            $blockedGuest = \App\Models\Customer::where('is_blocked', true)
+                ->where(function ($q) use ($data, $guestSuffix) {
+                    $q->where('phone', trim($data['guest_phone']));
+                    if ($guestSuffix) {
+                        $q->orWhere('phone', 'like', "%{$guestSuffix}");
+                    }
+                })
+                ->get(['id', 'phone'])
+                ->contains(function ($c) use ($data, $guestSuffix) {
+                    if (trim((string) $c->phone) === trim((string) $data['guest_phone'])) {
+                        return true;
+                    }
+                    return $guestSuffix && \App\Services\OrderService::normalizePhoneSuffix($c->phone) === $guestSuffix;
+                });
+
             if ($blockedGuest) {
                 return response()->json([
                     'success' => false,

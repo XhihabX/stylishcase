@@ -1,6 +1,7 @@
 "use client";
 
-import { useCart, CartItem } from "@/lib/context/CartContext";
+import { useCart, CartItem, getVariantAvailableStock } from "@/lib/context/CartContext";
+import { useCustomerAuth } from "@/lib/hooks/useCustomerAuth";
 import { useCheckout, useValidateCoupon, useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import {
@@ -71,7 +72,8 @@ const DELIVERY_TAGS = [
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, clearCart, updateQuantity, removeItem, setIsCartOpen } = useCart();
+  const { items, clearCart, updateQuantity, removeItem, replaceVariant, setIsCartOpen } = useCart();
+  const { user: customerUser } = useCustomerAuth();
   const checkout = useCheckout();
   const validateCoupon = useValidateCoupon();
   const { data: storefrontConfig } = useStorefrontConfig();
@@ -174,6 +176,14 @@ export default function CheckoutPage() {
   const paymentMethod = watch("payment_method");
   const notesValue = watch("notes");
 
+  // Auto-prefill logged-in customer details if fields are empty
+  useEffect(() => {
+    if (!customerUser) return;
+    if (!watch("name") && customerUser.name) setValue("name", customerUser.name);
+    if (!watch("phone") && customerUser.phone) setValue("phone", customerUser.phone);
+    if (!watch("email") && customerUser.email) setValue("email", customerUser.email);
+  }, [customerUser]);
+
   // Dynamic calculations based strictly on checkoutItems
   const checkoutSubtotal = checkoutItems.reduce(
     (acc, it) => acc + getItemEffectivePrice(it) * it.quantity,
@@ -226,6 +236,8 @@ export default function CheckoutPage() {
   const handleQtyChange = (currentItem: CartItem, delta: number) => {
     const newQty = currentItem.quantity + delta;
     if (newQty < 1) return;
+    const maxStock = getVariantAvailableStock(currentItem.variant);
+    if (delta > 0 && maxStock !== null && maxStock > 0 && newQty > maxStock) return;
     setCheckoutItems((prev) => {
       const next = prev.map((it) =>
         it.variant.id === currentItem.variant.id ? { ...it, quantity: newQty } : it
@@ -271,6 +283,10 @@ export default function CheckoutPage() {
       syncDirectBuySession(next);
       return next;
     });
+
+    if (!isDirectBuy) {
+      replaceVariant(currentItem.variant.id.toString(), nextVariant);
+    }
 
     if (appliedPromo) {
       setAppliedPromo(null);
@@ -1072,10 +1088,25 @@ export default function CheckoutPage() {
                   </button>
                 </div>
                 {appliedPromo && (
-                  <p className="text-xs font-semibold text-[#1D7A57] flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Code {appliedPromo.code} applied (-
-                    {formatCurrency(appliedPromo.discount)})
-                  </p>
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1D7A57] bg-[#E6F1ED] px-3 py-1.5 rounded-full">
+                    <span className="flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" /> Code {appliedPromo.code} applied (-
+                      {formatCurrency(appliedPromo.discount)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedPromo(null);
+                        setPromoCode("");
+                        setPromoError(null);
+                      }}
+                      className="text-[#0E3A2F] hover:text-[#D9534F] font-bold px-1 cursor-pointer"
+                      aria-label="Remove coupon"
+                      title="Remove coupon"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 )}
                 {promoError && <p className="text-xs font-semibold text-[#D9534F]">{promoError}</p>}
               </div>

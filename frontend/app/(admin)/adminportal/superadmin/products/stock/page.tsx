@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { adminClient } from "@/lib/api/adminClient";
 import {
   useProductStock,
   useProductMovements,
@@ -13,7 +15,7 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import type { ProductStock } from "@/lib/api/products";
 import Link from "next/link";
 import {
-  ChevronLeft, Settings2, Layers, Loader2, X, Activity, Grid, Check, Sparkles
+  ChevronLeft, Settings2, Layers, Loader2, X, Activity, Grid, Check, Sparkles, ArrowLeftRight
 } from "lucide-react";
 
 // Single Stock Adjustment Dialog
@@ -421,9 +423,195 @@ function BatchMatrixStockDialog({
   );
 }
 
+// Stock Transfer Between Locations Dialog
+function TransferStockDialog({
+  products,
+  onClose,
+}: {
+  products: Product[];
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [locations, setLocations] = useState<Array<{ id: number; name: string }>>([]);
+  const [variantId, setVariantId] = useState<string>("");
+  const [fromLocationId, setFromLocationId] = useState<string>("");
+  const [toLocationId, setToLocationId] = useState<string>("");
+  const [quantity, setQuantity] = useState<string>("1");
+  const [reason, setReason] = useState<string>("Inter-warehouse transfer");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const allVariants = useMemo(() => {
+    const list: Array<{ id: number; label: string }> = [];
+    products.forEach((p) => {
+      (p.variants || []).forEach((v: any) => {
+        const parts = [p.name, v.size, v.color, v.sku].filter(Boolean);
+        list.push({ id: v.id, label: parts.join(" • ") });
+      });
+    });
+    return list;
+  }, [products]);
+
+  useEffect(() => {
+    adminClient
+      .get("/locations")
+      .then((res) => {
+        const locs = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
+        setLocations(locs);
+        if (locs.length > 0) setFromLocationId(String(locs[0].id));
+        if (locs.length > 1) setToLocationId(String(locs[1].id));
+      })
+      .catch(() => setErr("Failed to load warehouse locations."));
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (!variantId || !fromLocationId || !toLocationId) {
+      setErr("Please select a variant and both source and destination locations.");
+      return;
+    }
+    if (fromLocationId === toLocationId) {
+      setErr("Source and destination locations must be different.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await adminClient.post("/product-stock/transfer", {
+        product_variant_id: Number(variantId),
+        from_location_id: Number(fromLocationId),
+        to_location_id: Number(toLocationId),
+        quantity: Number(quantity),
+        reason,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["products"] });
+      await queryClient.invalidateQueries({ queryKey: ["product-stock"] });
+      await queryClient.invalidateQueries({ queryKey: ["product-movements"] });
+      onClose();
+    } catch (e: any) {
+      setErr(e?.response?.data?.message || "Stock transfer failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div className="w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between p-5 border-b border-border">
+          <div className="flex items-center gap-2">
+            <ArrowLeftRight className="h-4 w-4 text-primary" />
+            <h2 className="text-base font-bold text-foreground">Transfer Stock Between Locations</h2>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent transition-colors">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {err && (
+            <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-3 text-xs text-destructive font-medium">
+              {err}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Product Variant</label>
+            <select
+              required
+              value={variantId}
+              onChange={(e) => setVariantId(e.target.value)}
+              className="w-full rounded-xl border border-border bg-input px-3 py-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
+            >
+              <option value="">Select a product variant...</option>
+              {allVariants.map((v) => (
+                <option key={v.id} value={v.id}>{v.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">From Location</label>
+              <select
+                required
+                value={fromLocationId}
+                onChange={(e) => setFromLocationId(e.target.value)}
+                className="w-full rounded-xl border border-border bg-input px-3 py-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
+              >
+                <option value="">Source...</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>{loc.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">To Location</label>
+              <select
+                required
+                value={toLocationId}
+                onChange={(e) => setToLocationId(e.target.value)}
+                className="w-full rounded-xl border border-border bg-input px-3 py-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
+              >
+                <option value="">Destination...</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>{loc.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Quantity</label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                className="w-full rounded-xl border border-border bg-input px-3 py-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Reason</label>
+              <input
+                type="text"
+                required
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="w-full rounded-xl border border-border bg-input px-3 py-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-border px-4 py-2.5 text-xs font-medium hover:bg-accent transition-colors">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || locations.length < 2}
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Transfer Stock"}
+            </button>
+          </div>
+          {locations.length < 2 && (
+            <p className="text-[11px] text-amber-500 text-center">
+              Add at least 2 locations in Settings → Locations to transfer stock.
+            </p>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function ProductStockPage() {
   const [tab, setTab] = useState<"balances" | "movements">("balances");
   const [isMatrixOpen, setIsMatrixOpen] = useState(false);
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [selectedProductForMatrix, setSelectedProductForMatrix] = useState<Product | null>(null);
   const [search, setSearch] = useState("");
 
@@ -444,20 +632,28 @@ export default function ProductStockPage() {
             <p className="text-sm text-muted-foreground mt-0.5">Manage live stock levels across all locations</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {hasPermission("products.stock.adjust") && (productsData?.data?.length ?? 0) > 0 && (
-            <button
-              onClick={() => {
-                const firstProd = productsData?.data?.[0] || null;
-                if (firstProd) {
-                  setSelectedProductForMatrix(firstProd);
-                  setIsMatrixOpen(true);
-                }
-              }}
-              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 flex items-center gap-2 shadow-lg shadow-primary/20 cursor-pointer"
-            >
-              <Grid className="h-4 w-4" /> Batch Matrix Input (Model × Color)
-            </button>
+            <>
+              <button
+                onClick={() => setIsTransferOpen(true)}
+                className="rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-accent flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5 text-cyan-400" /> Transfer Stock
+              </button>
+              <button
+                onClick={() => {
+                  const firstProd = productsData?.data?.[0] || null;
+                  if (firstProd) {
+                    setSelectedProductForMatrix(firstProd);
+                    setIsMatrixOpen(true);
+                  }
+                }}
+                className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 flex items-center gap-2 shadow-lg shadow-primary/20 cursor-pointer"
+              >
+                <Grid className="h-4 w-4" /> Batch Matrix Input (Model × Color)
+              </button>
+            </>
           )}
           <div className="relative max-w-xs">
             <input
@@ -586,6 +782,12 @@ export default function ProductStockPage() {
             setIsMatrixOpen(false);
             setSelectedProductForMatrix(null);
           }}
+        />
+      )}
+      {isTransferOpen && productsData?.data && (
+        <TransferStockDialog
+          products={productsData.data}
+          onClose={() => setIsTransferOpen(false)}
         />
       )}
     </div>

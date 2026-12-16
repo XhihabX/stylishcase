@@ -13,7 +13,7 @@ export const storefrontApi = {
     return data.data;
   },
 
-  getProducts: async (params?: { category_id?: number; category?: string; search?: string; sort?: string; page?: number; per_page?: number }): Promise<PaginatedResponse<Product>> => {
+  getProducts: async (params?: { category_id?: number; category?: string; search?: string; sort?: string; min_price?: number; max_price?: number; in_stock?: boolean; page?: number; per_page?: number }): Promise<PaginatedResponse<Product>> => {
     const queryParams = { per_page: 100, ...params };
     const { data } = await apiClient.get("/storefront/products", { params: queryParams });
     return data;

@@ -36,7 +36,7 @@ function getVariantStock(variant?: ProductVariant | null): number {
   if (Array.isArray(stocks) && stocks.length > 0) {
     return stocks.reduce((acc: number, s: any) => acc + Number(s.quantity || 0), 0);
   }
-  return Number((variant as any).stock ?? 0);
+  return Number((variant as any).total_stock ?? (variant as any).stock ?? 0);
 }
 
 function pickDefaultInStockVariant(product: Product): ProductVariant | null {

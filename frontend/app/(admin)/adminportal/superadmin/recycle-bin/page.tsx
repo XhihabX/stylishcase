@@ -14,7 +14,6 @@ const TYPES = [
   { value: "order", label: "Orders" },
   { value: "expense", label: "Expenses" },
   { value: "supplier", label: "Suppliers" },
-  { value: "material_purchase_order", label: "Purchase Orders" },
 ];
 
 export default function RecycleBinPage() {
@@ -58,7 +57,15 @@ export default function RecycleBinPage() {
     }
   };
 
-  // Unconditional access for all logged-in admin panel users
+  if (!hasPermission("products.manage")) {
+    return (
+      <div className="p-12 text-center text-muted-foreground">
+        <ShieldAlert className="h-10 w-10 mx-auto mb-3 text-rose-400" />
+        <p className="text-sm font-bold text-foreground">Access Restricted</p>
+        <p className="text-xs mt-1">You need product management permission to access the Recycle Bin.</p>
+      </div>
+    );
+  }
 
 
   return (

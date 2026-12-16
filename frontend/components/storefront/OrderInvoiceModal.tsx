@@ -54,6 +54,8 @@ export interface InvoiceOrderInput {
   notes?: string | null;
   shipment?: {
     tracking_code?: string | null;
+    tracking_number?: string | null;
+    consignment_id?: string | null;
     courier_name?: string | null;
   } | null;
 }
@@ -82,9 +84,14 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
 
   const general = config?.general || {};
   const storeName = general.store_name || "Stylish Case BD";
-  const storePhone = general.store_phone || "";
+  const storePhone = general.support_phone || general.store_phone || "";
   const storeEmail = general.store_email || "support@stylishcasebd.com";
   const storeAddress = general.store_address || "Dhaka, Bangladesh";
+  const courierTracking =
+    order.shipment?.tracking_number ||
+    order.shipment?.consignment_id ||
+    order.shipment?.tracking_code ||
+    "";
 
   const customerName =
     order.customer?.name ||
@@ -288,11 +295,11 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
                   {isPaid ? "Settled" : "Pay on Delivery"}
                 </span>
               </div>
-              {order.shipment?.tracking_code && (
+              {courierTracking && (
                 <div className="flex justify-between">
                   <span className="text-[#5A6B65]">Courier Tracking:</span>
                   <span className="font-mono font-bold text-[#0E3A2F]">
-                    {order.shipment.tracking_code}
+                    {courierTracking}
                   </span>
                 </div>
               )}

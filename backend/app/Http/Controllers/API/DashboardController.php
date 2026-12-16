@@ -114,9 +114,9 @@ class DashboardController extends Controller
         $salesTrend = [];
         $materialValuation = 0;
 
-        // Base valid orders query matching channel filter and non-cancelled status
+        // Base valid orders query matching channel filter and non-cancelled/returned/refunded status
         $baseOrderQuery = Order::where(function($q) {
-            $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+            $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'returned', 'refunded']);
         })
         ->when($request->channel, function ($q, $ch) {
             if ($ch === 'online') {
@@ -142,7 +142,7 @@ class DashboardController extends Controller
 
             // Channel revenue totals strictly within active date period
             $channelRevenue = Order::where(function($q) {
-                    $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+                    $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'returned', 'refunded']);
                 })
                 ->whereBetween('created_at', [$startDate, $endDate])
                 ->select(
@@ -152,7 +152,7 @@ class DashboardController extends Controller
 
             // Channel order counts strictly within active date period
             $channelOrderCounts = Order::where(function($q) {
-                    $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+                    $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'returned', 'refunded']);
                 })
                 ->whereBetween('created_at', [$startDate, $endDate])
                 ->select(
@@ -165,7 +165,7 @@ class DashboardController extends Controller
                 ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
                 ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
                 ->whereNull('orders.deleted_at')
-                ->where('orders.status', '!=', 'cancelled')
+                ->whereNotIn('orders.status', ['cancelled', 'returned', 'refunded'])
                 ->whereBetween('orders.created_at', [$startDate, $endDate])
                 ->when($request->channel, function ($q, $ch) {
                     if ($ch === 'online') {

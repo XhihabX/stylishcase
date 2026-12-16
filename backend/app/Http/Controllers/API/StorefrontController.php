@@ -119,6 +119,9 @@ class StorefrontController extends Controller
         $isDefaultUnfiltered = !$request->filled('category_id')
             && !$request->filled('category')
             && !$request->filled('search')
+            && !$request->filled('min_price')
+            && !$request->filled('max_price')
+            && !$request->boolean('in_stock')
             && $sort === '';
 
         $buildPayload = function () use ($request, $perPage, $sort) {
@@ -164,6 +167,17 @@ class StorefrontController extends Controller
                                     ->orWhere('sku', 'like', $like);
                             });
                     });
+                })
+                ->when($request->filled('min_price') && is_numeric($request->min_price), function ($q) use ($request) {
+                    $q->whereRaw('(CASE WHEN discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN discount_price ELSE base_price END) >= (? + 0)', [(float) $request->min_price]);
+                })
+                ->when($request->filled('max_price') && is_numeric($request->max_price), function ($q) use ($request) {
+                    $q->whereRaw('(CASE WHEN discount_price IS NOT NULL AND discount_price > 0 AND discount_price < base_price THEN discount_price ELSE base_price END) <= (? + 0)', [(float) $request->max_price]);
+                })
+                ->when($request->boolean('in_stock'), function ($q) {
+                    $q->whereHas('variants.stocks', function ($sq) {
+                        $sq->where('quantity', '>', 0);
+                    });
                 });
 
             if ($sort === 'price_asc') {
@@ -198,6 +212,7 @@ class StorefrontController extends Controller
                 'meta'    => [
                     'current_page' => $products->currentPage(),
                     'last_page'    => $products->lastPage(),
+                    'total'        => $products->total(),
                 ],
             ];
         };

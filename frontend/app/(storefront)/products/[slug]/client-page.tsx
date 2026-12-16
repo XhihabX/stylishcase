@@ -427,7 +427,12 @@ export default function ProductDetailPage() {
           {product.category?.name && (
             <>
               <span>/</span>
-              <span className="hover:text-[#0E3A2F] transition-colors">{product.category.name}</span>
+              <Link
+                href={product.category?.id ? `/products?category_id=${product.category.id}` : "/products"}
+                className="hover:text-[#0E3A2F] transition-colors"
+              >
+                {product.category.name}
+              </Link>
             </>
           )}
           <span>/</span>

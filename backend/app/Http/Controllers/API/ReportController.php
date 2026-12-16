@@ -56,11 +56,16 @@ class ReportController extends Controller
         $totalItems = 0;
 
         foreach ($variants as $variant) {
-            $qty = $variant->stocks->sum('quantity');
-            $price = $variant->price ?? ($variant->product->base_price ?? 0);
+            $qty = (float) $variant->stocks->sum('quantity');
+            $avgStockCost = (float) ($variant->stocks->first()?->average_cost ?? 0);
+            $unitCost = $avgStockCost > 0
+                ? $avgStockCost
+                : ((float) ($variant->cost_price ?? 0) > 0
+                    ? (float) $variant->cost_price
+                    : (float) ($variant->product->cost_price ?? 0));
             
             if ($qty > 0) {
-                $totalStockValue += ($qty * $price);
+                $totalStockValue += ($qty * $unitCost);
                 $totalItems += $qty;
             }
         }

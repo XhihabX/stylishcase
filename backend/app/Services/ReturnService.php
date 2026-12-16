@@ -203,8 +203,11 @@ class ReturnService
                 'refund_method' => $refundMethod,
             ]);
 
-            // Update order payment status
-            $return->order->update(['payment_status' => 'refunded']);
+            // Update order status & payment status so revenue/reporting excludes refunded orders
+            $return->order->update([
+                'status'         => 'refunded',
+                'payment_status' => 'refunded',
+            ]);
 
             activity('returns')
                 ->causedBy(auth()->user())
@@ -236,6 +239,41 @@ class ReturnService
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning("Ledger error for refund #{$return->id}: {$e->getMessage()}");
                 }
+            }
+        });
+    }
+
+    /**
+     * Reject a pending return request with an optional admin reason.
+     */
+    public function reject(OrderReturn $return, int $userId, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($return, $userId, $reason) {
+            $return = OrderReturn::where('id', $return->id)->lockForUpdate()->firstOrFail();
+
+            if (!in_array($return->status, ['requested', 'pending', 'approved'], true)) {
+                throw new InvalidArgumentException("Return #{$return->id} cannot be rejected from '{$return->status}' status.");
+            }
+
+            $note = $reason ? trim($reason) : null;
+            $updatedReason = $note
+                ? trim(($return->reason ?? '') . "\n[Rejected by Admin]: {$note}")
+                : $return->reason;
+
+            $return->update([
+                'status'      => 'rejected',
+                'approved_by' => $userId,
+                'reason'      => $updatedReason,
+            ]);
+
+            try {
+                activity('returns')
+                    ->causedBy(auth()->user())
+                    ->performedOn($return)
+                    ->withProperties(['rejection_reason' => $note])
+                    ->log("Return #{$return->id} rejected");
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Return reject activity log failed: {$e->getMessage()}");
             }
         });
     }

@@ -23,9 +23,11 @@ class CheckLowStockLevels extends Command
     ): int {
         $this->info('Checking low stock levels...');
 
-        // Admin users to notify
+        // Admin users to notify (safe permission check — never throws PermissionDoesNotExist)
         $admins = User::active()->get()->filter(function (User $user) {
-            return $user->isSuperAdmin() || $user->hasPermissionTo('inventory.manage') || $user->hasPermissionTo('products.inventory.manage');
+            return $user->isSuperAdmin()
+                || $user->can('products.manage')
+                || $user->can('products.stock.adjust');
         });
 
         // 1. Process Raw Materials

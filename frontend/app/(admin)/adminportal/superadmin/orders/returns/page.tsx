@@ -1,61 +1,87 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api/client";
+import { adminClient } from "@/lib/api/adminClient";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, RotateCcw, CheckCircle, PackageCheck, DollarSign, Loader2 } from "lucide-react";
+import { ChevronLeft, RotateCcw, CheckCircle, PackageCheck, DollarSign, Loader2, XCircle, Search } from "lucide-react";
 
 export default function AdminReturnsPage() {
   const { hasPermission } = useAuth();
-  const { toast } = useAdminFeedback();
+  const { toast, confirm: confirmAction } = useAdminFeedback();
   const queryClient = useQueryClient();
   const [selectedReturn, setSelectedReturn] = useState<any>(null);
   const [actionModal, setActionModal] = useState<"receive" | "refund" | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [search, setSearch] = useState<string>("");
 
   const [refundAmount, setRefundAmount] = useState("");
   const [refundMethod, setRefundMethod] = useState("cash");
 
   const { data: returnsData, isLoading } = useQuery<any>({
-    queryKey: ["admin-returns"],
+    queryKey: ["admin-returns", statusFilter, search],
     queryFn: async () => {
-      const { data } = await apiClient.get("/returns");
+      const { data } = await adminClient.get("/returns", {
+        params: { status: statusFilter || undefined, search: search || undefined, per_page: 50 },
+      });
       return data;
     },
   });
 
   const approveMutation = useMutation({
     mutationFn: async (returnId: number) => {
-      await apiClient.post(`/returns/${returnId}/approve`);
+      await adminClient.post(`/returns/${returnId}/approve`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
       toast.success("Return request approved successfully!");
     },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to approve return request.");
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async ({ returnId, reason }: { returnId: number; reason?: string }) => {
+      await adminClient.post(`/returns/${returnId}/reject`, { reason });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
+      toast.success("Return request rejected.");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to reject return request.");
+    },
   });
 
   const receiveMutation = useMutation({
     mutationFn: async ({ returnId, items }: { returnId: number, items: any[] }) => {
-      await apiClient.post(`/returns/${returnId}/receive`, { items });
+      await adminClient.post(`/returns/${returnId}/receive`, { items });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
       setActionModal(null);
       toast.success("Returned items received and restocked!");
     },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to mark return as received.");
+    },
   });
 
   const refundMutation = useMutation({
     mutationFn: async ({ returnId, refund_amount, refund_method }: { returnId: number, refund_amount: number, refund_method: string }) => {
-      await apiClient.post(`/returns/${returnId}/refund`, { refund_amount, refund_method });
+      await adminClient.post(`/returns/${returnId}/refund`, { refund_amount, refund_method });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-returns"] });
       setActionModal(null);
       toast.success("Refund disbursed successfully!");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to disburse refund.");
     },
   });
 
@@ -65,6 +91,7 @@ export default function AdminReturnsPage() {
       case "approved":  return <span className="px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-400 text-xs font-bold border border-blue-500/30">Approved</span>;
       case "received":  return <span className="px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-400 text-xs font-bold border border-purple-500/30">Received</span>;
       case "refunded":  return <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/30">Refunded</span>;
+      case "rejected":  return <span className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-400 text-xs font-bold border border-rose-500/30">Rejected</span>;
       default:          return <span className="px-2.5 py-1 rounded-full bg-slate-500/20 text-slate-400 text-xs font-bold border border-slate-500/30">{status}</span>;
     }
   };
@@ -154,6 +181,43 @@ export default function AdminReturnsPage() {
         </div>
       </div>
 
+      {/* Filter & Search Bar */}
+      <div className="admin-glass-card p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+          {[
+            { k: "", l: "All" },
+            { k: "requested", l: "Requested" },
+            { k: "approved", l: "Approved" },
+            { k: "received", l: "Received" },
+            { k: "refunded", l: "Refunded" },
+            { k: "rejected", l: "Rejected" },
+          ].map((tab) => (
+            <button
+              key={tab.k || "all"}
+              type="button"
+              onClick={() => setStatusFilter(tab.k)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                statusFilter === tab.k
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-accent/50 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.l}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search order #, customer, phone..."
+            className="admin-input w-full pl-9 py-1.5 text-xs"
+          />
+        </div>
+      </div>
+
       <div className="bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
@@ -187,14 +251,31 @@ export default function AdminReturnsPage() {
                     <td className="px-5 py-3 text-right font-bold text-emerald-400">{ret.refund_amount > 0 ? formatCurrency(ret.refund_amount) : "—"}</td>
                     <td className="px-5 py-3 text-center">
                       <div className="flex items-center justify-center gap-1.5">
-                        {ret.status === "requested" && (
-                          <button
-                            onClick={() => approveMutation.mutate(ret.id)}
-                            disabled={approveMutation.isPending}
-                            className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 text-xs font-bold flex items-center gap-1 border border-blue-500/30"
-                          >
-                            <CheckCircle className="h-3.5 w-3.5" /> Approve
-                          </button>
+                        {ret.status === "requested" && (hasPermission("returns.approve") || hasPermission("orders.manage")) && (
+                          <>
+                            <button
+                              onClick={() => approveMutation.mutate(ret.id)}
+                              disabled={approveMutation.isPending}
+                              className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 text-xs font-bold flex items-center gap-1 border border-blue-500/30 cursor-pointer"
+                            >
+                              <CheckCircle className="h-3.5 w-3.5" /> Approve
+                            </button>
+                            <button
+                              onClick={async () => {
+                                const ok = await confirmAction({
+                                  title: "Reject Return Request",
+                                  message: `Reject return #${ret.id} for order #${ret.order?.order_number || ret.order_id}?`,
+                                  confirmText: "Reject Return",
+                                  destructive: true,
+                                });
+                                if (ok) rejectMutation.mutate({ returnId: ret.id });
+                              }}
+                              disabled={rejectMutation.isPending}
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 text-xs font-bold flex items-center gap-1 border border-rose-500/30 cursor-pointer"
+                            >
+                              <XCircle className="h-3.5 w-3.5" /> Reject
+                            </button>
+                          </>
                         )}
                         {ret.status === "approved" && (
                           <button

@@ -552,13 +552,18 @@ class ProductController extends Controller
             $file = fopen('php://output', 'w');
             fputcsv($file, ['ID', 'Name', 'SKU Prefix', 'Category', 'Brand', 'Base Price', 'Cost Price', 'Status']);
             
+            $csvSafe = function ($v) {
+                $s = (string) ($v ?? '');
+                return (isset($s[0]) && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? "'" . $s : $s;
+            };
+
             foreach ($products as $product) {
                 fputcsv($file, [
                     $product->id,
-                    $product->name,
-                    $product->sku_prefix,
-                    $product->category?->name,
-                    $product->brand,
+                    $csvSafe($product->name),
+                    $csvSafe($product->sku_prefix),
+                    $csvSafe($product->category?->name),
+                    $csvSafe($product->brand),
                     $product->base_price,
                     $product->cost_price,
                     $product->status,
@@ -597,18 +602,51 @@ class ProductController extends Controller
                 $category = \App\Models\ProductCategory::firstOrCreate(['name' => $row['Category']]);
             }
             
-            Product::updateOrCreate(
-                ['name' => $row['Name']], // Use name as unique identifier for simplified import
-                [
-                    'sku_prefix'  => $row['SKU Prefix'] ?? null,
-                    'category_id' => $category?->id,
-                    'brand'       => $row['Brand'] ?? null,
-                    'base_price'  => $row['Base Price'],
-                    'cost_price'  => $row['Cost Price'] ?: null,
-                    'status'      => $row['Status'] ?? 'draft',
-                    'slug'        => Str::slug($row['Name']) . '-' . uniqid(),
-                ]
-            );
+            $existing = Product::where('name', $row['Name'])->first();
+            $basePrice = (float) $row['Base Price'];
+            $costPrice = !empty($row['Cost Price']) ? (float) $row['Cost Price'] : null;
+
+            if ($existing) {
+                $existing->update([
+                    'sku_prefix'  => $row['SKU Prefix'] ?? $existing->sku_prefix,
+                    'category_id' => $category?->id ?? $existing->category_id,
+                    'brand'       => $row['Brand'] ?? $existing->brand,
+                    'base_price'  => $basePrice,
+                    'cost_price'  => $costPrice ?? $existing->cost_price,
+                    'status'      => $row['Status'] ?? $existing->status,
+                ]);
+                $product = $existing;
+            } else {
+                $product = Product::create([
+                    'name'           => $row['Name'],
+                    'sku_prefix'     => $row['SKU Prefix'] ?? null,
+                    'category_id'    => $category?->id,
+                    'brand'          => $row['Brand'] ?? null,
+                    'base_price'     => $basePrice,
+                    'cost_price'     => $costPrice,
+                    'status'         => $row['Status'] ?? 'active',
+                    'is_ecom_active' => true,
+                    'slug'           => Str::slug($row['Name']) . '-' . uniqid(),
+                ]);
+            }
+
+            // Guarantee at least 1 active variant + stock row so imported products are immediately purchasable
+            if ($product->variants()->count() === 0) {
+                $prefix = !empty($product->sku_prefix) ? Str::slug($product->sku_prefix) : 'PRD';
+                $defaultVariant = $product->variants()->create([
+                    'sku'        => strtoupper($prefix . '-MAIN-' . Str::random(5)),
+                    'price'      => $basePrice,
+                    'cost_price' => $costPrice,
+                    'is_active'  => true,
+                ]);
+                $defaultLocation = \App\Models\Location::first();
+                if ($defaultLocation) {
+                    $defaultVariant->stocks()->create([
+                        'location_id' => $defaultLocation->id,
+                        'quantity'    => max(0, (int) ($row['Stock'] ?? 0)),
+                    ]);
+                }
+            }
             
             $importedCount++;
         }
@@ -664,8 +702,10 @@ class ProductController extends Controller
      */
     private function storeFileSafely($file, string $folder = 'products', string $disk = 'public'): string
     {
-        $extension = $file->getClientOriginalExtension() ?: 'jpg';
-        $filename = \Illuminate\Support\Str::random(40) . '.' . strtolower($extension);
+        $guessedExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: 'jpg'));
+        $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+        $extension = in_array($guessedExt, $allowedExts, true) ? $guessedExt : 'jpg';
+        $filename = \Illuminate\Support\Str::random(40) . '.' . $extension;
         $relativePath = $folder . '/' . $filename;
 
         $targetDir = storage_path('app/public/' . $folder);

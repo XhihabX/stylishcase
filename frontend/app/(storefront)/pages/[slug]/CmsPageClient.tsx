@@ -7,15 +7,30 @@ import { apiClient } from "@/lib/api/client";
 import { ChevronRight, Loader2, FileText } from "lucide-react";
 
 export default function CmsPageClient({ slug }: { slug: string }) {
+  const [resolvedSlug, setResolvedSlug] = useState<string>(slug);
   const [sanitizedHtml, setSanitizedHtml] = useState<string>("");
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/^\/pages\/([^/]+)/);
+      if (match && match[1]) {
+        const pathSlug = decodeURIComponent(match[1]);
+        if (pathSlug !== resolvedSlug) {
+          setResolvedSlug(pathSlug);
+        }
+        return;
+      }
+    }
+    setResolvedSlug(slug);
+  }, [slug]);
+
   const { data: page, isLoading, isError } = useQuery({
-    queryKey: ["cms-page", slug],
+    queryKey: ["cms-page", resolvedSlug],
     queryFn: async () => {
-      const res = await apiClient.get(`/pages/${slug}`);
+      const res = await apiClient.get(`/pages/${resolvedSlug}`);
       return res.data.data;
     },
-    enabled: !!slug,
+    enabled: !!resolvedSlug,
   });
 
   useEffect(() => {
@@ -42,10 +57,10 @@ export default function CmsPageClient({ slug }: { slug: string }) {
               Home
             </Link>
             <ChevronRight className="h-3.5 w-3.5" />
-            <span className="text-[#0E3A2F]">{page?.title || slug}</span>
+            <span className="text-[#0E3A2F]">{page?.title || resolvedSlug}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[#12231E] tracking-tight mb-2 capitalize">
-            {page?.title || slug.replace(/-/g, " ")}
+            {page?.title || resolvedSlug.replace(/-/g, " ")}
           </h1>
           {page?.meta_description && (
             <p className="text-[#465952] max-w-xl text-xs sm:text-sm leading-relaxed">

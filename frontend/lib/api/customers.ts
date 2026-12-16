@@ -11,6 +11,7 @@ export interface Customer {
   notes: string | null;
   is_blocked?: boolean;
   orders_count?: number;
+  orders_sum_grand_total?: number;
   grand_total?: number;
   lifetime_value?: number;
   orders?: Order[];

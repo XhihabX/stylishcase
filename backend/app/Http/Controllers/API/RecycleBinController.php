@@ -129,7 +129,16 @@ class RecycleBinController extends Controller
 
         DB::transaction(function () use ($item, $type) {
             if ($type === 'product') {
-                $item->variants()->onlyTrashed()->forceDelete();
+                foreach ($item->images()->get() as $img) {
+                    $path = ltrim((string) preg_replace('/^.*\/storage\//', '', (string) $img->url), '/');
+                    if ($path) {
+                        \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+                        foreach ([public_path('storage/' . $path), base_path('../public_html/storage/' . $path)] as $mFile) {
+                            if (is_file($mFile)) @unlink($mFile);
+                        }
+                    }
+                }
+                $item->variants()->withTrashed()->forceDelete();
                 $item->images()->delete();
             } elseif ($type === 'order') {
                 $item->items()->delete();

@@ -88,6 +88,7 @@ export default function AdminOrdersPage() {
   // Selection & Bulk Action State
   const [selectedOrderIds, setSelectedOrderIds] = useState<number[]>([]);
   const [isBulkLoading, setIsBulkLoading] = useState(false);
+  const [bulkTargetStatus, setBulkTargetStatus] = useState<string>("");
 
   const handleBulkBookSteadfast = async () => {
     if (selectedOrderIds.length === 0) return;
@@ -119,6 +120,74 @@ export default function AdminOrdersPage() {
     } finally {
       setIsBulkLoading(false);
     }
+  };
+
+  const handleBulkStatusUpdate = async () => {
+    if (selectedOrderIds.length === 0 || !bulkTargetStatus) return;
+    const ok = await confirmAction({
+      title: "Bulk Update Order Status",
+      message: `Update ${selectedOrderIds.length} selected order(s) to "${bulkTargetStatus}"?`,
+      confirmText: "Update All",
+      destructive: bulkTargetStatus === "cancelled",
+    });
+    if (!ok) return;
+
+    setIsBulkLoading(true);
+    try {
+      const results = await Promise.allSettled(
+        selectedOrderIds.map((id) =>
+          updateStatus.mutateAsync({
+            id,
+            payload: { status: bulkTargetStatus, note: `Bulk status update to ${bulkTargetStatus}` },
+          })
+        )
+      );
+      const succeeded = results.filter((r) => r.status === "fulfilled").length;
+      const failed = results.length - succeeded;
+      if (succeeded > 0) {
+        toast.success(`Updated ${succeeded} order(s) to ${bulkTargetStatus}${failed > 0 ? ` (${failed} failed)` : ""}.`);
+      } else {
+        toast.error("Failed to update selected orders.");
+      }
+      setSelectedOrderIds([]);
+      setBulkTargetStatus("");
+      refetch();
+    } finally {
+      setIsBulkLoading(false);
+    }
+  };
+
+  const handleExportOrdersCsv = () => {
+    if (orders.length === 0) {
+      toast.error("No orders available to export.");
+      return;
+    }
+    const esc = (v: any) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const headers = ["Order Number", "Date", "Customer Name", "Phone", "Address", "Status", "Payment Status", "Grand Total", "Courier Consignment"];
+    const rows = orders.map((o: Order) => [
+      esc(o.order_number || `#${o.id}`),
+      esc(o.created_at ? new Date(o.created_at).toLocaleString() : ""),
+      esc(o.guest_name || o.customer?.name || "Guest"),
+      esc(o.guest_phone || o.customer?.phone || ""),
+      esc(o.shipping_address || ""),
+      esc(o.status),
+      esc(o.payment_status),
+      esc(o.grand_total),
+      esc(o.shipment?.consignment_id || o.shipment?.tracking_number || ""),
+    ].join(","));
+    const csv = [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `stylishcase-orders-${statusFilter || "all"}-page${page}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${orders.length} order(s) to CSV.`);
   };
   
   const [selectedNoteOrder, setSelectedNoteOrder] = useState<Order | null>(null);
@@ -319,6 +388,16 @@ export default function AdminOrdersPage() {
           >
             <RefreshCw className={`h-4 w-4 text-indigo-400 ${isFetching ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline font-bold">Refresh</span>
+          </button>
+
+          {/* Export CSV Button */}
+          <button
+            onClick={handleExportOrdersCsv}
+            className="admin-btn-secondary flex items-center gap-2"
+            title="Export Current Orders as CSV"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
+            <span className="hidden sm:inline font-bold">Export CSV</span>
           </button>
 
           <Link
@@ -536,6 +615,29 @@ export default function AdminOrdersPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <select
+                value={bulkTargetStatus}
+                onChange={(e) => setBulkTargetStatus(e.target.value)}
+                disabled={isBulkLoading}
+                className="rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground outline-none focus:border-primary"
+              >
+                <option value="">Bulk Set Status...</option>
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="on_hold">On Hold</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <button
+                type="button"
+                disabled={isBulkLoading || !bulkTargetStatus}
+                onClick={handleBulkStatusUpdate}
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-all disabled:opacity-40"
+              >
+                Apply
+              </button>
+            </div>
             <button
               disabled={isBulkLoading}
               onClick={handleBulkBookSteadfast}

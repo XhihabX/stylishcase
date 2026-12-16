@@ -26,6 +26,10 @@ function ProductsPageContent() {
   const [search, setSearch] = useState(urlSearch || "");
   const [debouncedSearch, setDebouncedSearch] = useState(urlSearch || "");
   const [sort, setSort] = useState(urlSort || "");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [categoryId, setCategoryId] = useState<number | undefined>(
     urlCategoryId ? Number(urlCategoryId) : undefined
@@ -165,16 +169,23 @@ function ProductsPageContent() {
   const effectiveSort =
     sort || (urlCategory === "new-arrivals" ? "newest" : urlCategory === "deals" ? "deals" : "");
 
+  const parsedMinPrice = minPrice.trim() !== "" && !Number.isNaN(Number(minPrice)) ? Number(minPrice) : undefined;
+  const parsedMaxPrice = maxPrice.trim() !== "" && !Number.isNaN(Number(maxPrice)) ? Number(maxPrice) : undefined;
+
   const { data, isLoading } = useStorefrontProducts({
     search: debouncedSearch.trim() || undefined,
     category_id: categoryId,
     category: !categoryId && urlCategory && !["new-arrivals", "deals"].includes(urlCategory) ? urlCategory : undefined,
     sort: effectiveSort || undefined,
+    min_price: parsedMinPrice,
+    max_price: parsedMaxPrice,
+    in_stock: inStockOnly || undefined,
     page,
     per_page: 24,
   });
 
   const products = data?.data || [];
+  const totalCount = (data?.meta as any)?.total ?? products.length;
   const lastPage = data?.meta?.last_page || 1;
 
   const updateUrlParams = (next: { category_id?: number; sort?: string; search?: string }) => {
@@ -191,6 +202,9 @@ function ProductsPageContent() {
     setSearch("");
     setDebouncedSearch("");
     setSort("");
+    setMinPrice("");
+    setMaxPrice("");
+    setInStockOnly(false);
     setPage(1);
     router.push("/products");
   };
@@ -301,8 +315,20 @@ function ProductsPageContent() {
               </button>
             ))}
 
-            {/* Right Sort Dropdown & Count */}
-            <div className="ml-auto flex items-center gap-2.5 shrink-0 pl-2">
+            {/* Right Sort Dropdown, Filter Toggle & Count */}
+            <div className="ml-auto flex items-center gap-2 shrink-0 pl-2">
+              <button
+                type="button"
+                onClick={() => setShowFilters((f) => !f)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                  showFilters || parsedMinPrice !== undefined || parsedMaxPrice !== undefined || inStockOnly
+                    ? "border-[#0E3A2F] bg-[#E6F1ED] text-[#0E3A2F]"
+                    : "border-[#E0DDD5] bg-[#F8F7F4] text-[#12231E] hover:border-[#0E3A2F]"
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filter</span>
+              </button>
               <div className="relative flex items-center">
                 <ArrowUpDown className="h-3.5 w-3.5 text-[#5A6B65] absolute left-3 pointer-events-none" />
                 <select
@@ -326,16 +352,51 @@ function ProductsPageContent() {
 
               {!isLoading && (
                 <span className="hidden sm:inline text-xs font-semibold text-[#5A6B65] whitespace-nowrap">
-                  {products.length} {products.length === 1 ? "Product" : "Products"}
+                  {totalCount} {totalCount === 1 ? "Product" : "Products"}
                 </span>
               )}
             </div>
           </div>
+
+          {/* Expandable Price Range & In-Stock Filter Row */}
+          {showFilters && (
+            <div className="flex flex-wrap items-center gap-3 py-3 border-t border-[#EAE8E2] text-xs">
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-[#5A6B65]">Price (৳):</span>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="Min"
+                  value={minPrice}
+                  onChange={(e) => { setMinPrice(e.target.value); setPage(1); }}
+                  className="w-20 px-2.5 py-1.5 rounded-full border border-[#E0DDD5] bg-[#F8F7F4] text-[#12231E] outline-none focus:border-[#0E3A2F] focus:bg-white"
+                />
+                <span className="text-[#7B8B85]">–</span>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="Max"
+                  value={maxPrice}
+                  onChange={(e) => { setMaxPrice(e.target.value); setPage(1); }}
+                  className="w-20 px-2.5 py-1.5 rounded-full border border-[#E0DDD5] bg-[#F8F7F4] text-[#12231E] outline-none focus:border-[#0E3A2F] focus:bg-white"
+                />
+              </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-full border border-[#E0DDD5] bg-[#F8F7F4] hover:border-[#0E3A2F]">
+                <input
+                  type="checkbox"
+                  checked={inStockOnly}
+                  onChange={(e) => { setInStockOnly(e.target.checked); setPage(1); }}
+                  className="accent-[#0E3A2F] rounded"
+                />
+                <span className="font-semibold text-[#12231E]">In Stock Only</span>
+              </label>
+            </div>
+          )}
         </div>
       </div>
 
       {/* ── Active Search / Filter Indicator ── */}
-      {(search.trim() || categoryId || effectiveSort) && (
+      {(search.trim() || categoryId || effectiveSort || parsedMinPrice !== undefined || parsedMaxPrice !== undefined || inStockOnly) && (
         <div className="max-w-[1400px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {search.trim() && (
@@ -345,7 +406,11 @@ function ProductsPageContent() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSearch("")}
+                  onClick={() => {
+                    setSearch("");
+                    setDebouncedSearch("");
+                    updateUrlParams({ category_id: categoryId, sort: effectiveSort || undefined });
+                  }}
                   className="text-[#5A6B65] hover:text-[#D9534F] cursor-pointer"
                   aria-label="Remove search filter"
                 >
@@ -363,9 +428,40 @@ function ProductsPageContent() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSort("")}
+                  onClick={() => {
+                    setSort("");
+                    updateUrlParams({ category_id: categoryId, search: search || undefined });
+                  }}
                   className="text-[#5A6B65] hover:text-[#D9534F] cursor-pointer"
                   aria-label="Remove sort"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+            {(parsedMinPrice !== undefined || parsedMaxPrice !== undefined) && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E0DDD5] text-[#12231E] font-medium">
+                <span>
+                  Price: <strong className="text-[#0E3A2F]">৳{parsedMinPrice ?? 0} – ৳{parsedMaxPrice ?? "∞"}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { setMinPrice(""); setMaxPrice(""); }}
+                  className="text-[#5A6B65] hover:text-[#D9534F] cursor-pointer"
+                  aria-label="Remove price filter"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+            {inStockOnly && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E0DDD5] text-[#12231E] font-medium">
+                <strong className="text-[#0E3A2F]">In Stock Only</strong>
+                <button
+                  type="button"
+                  onClick={() => setInStockOnly(false)}
+                  className="text-[#5A6B65] hover:text-[#D9534F] cursor-pointer"
+                  aria-label="Remove in-stock filter"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

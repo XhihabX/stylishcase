@@ -29,6 +29,7 @@ import {
   Tag,
   Trash2,
   X,
+  Star,
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -81,7 +82,7 @@ const NAV_GROUPS: NavGroup[] = [
         labelBn: "সাপ্লায়ার",
         href: "/adminportal/superadmin/raw-materials/suppliers/",
         icon: Truck,
-        permission: "materials.view",
+        permission: "products.view",
       },
     ],
   },
@@ -102,6 +103,13 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/adminportal/superadmin/marketing/coupons/",
         icon: Tag,
         permission: "ecommerce.coupons.manage",
+      },
+      {
+        label: "Reviews",
+        labelBn: "কাস্টমার রিভিউ",
+        href: "/adminportal/superadmin/reviews/",
+        icon: Star,
+        permission: "ecommerce.reviews.moderate",
       },
     ],
   },
@@ -190,6 +198,7 @@ const NAV_GROUPS: NavGroup[] = [
         labelBn: "রিসাইকেল বিন",
         href: "/adminportal/superadmin/recycle-bin/",
         icon: Trash2,
+        permission: "products.manage",
       },
     ],
   },

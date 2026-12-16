@@ -37,6 +37,42 @@ export default function AccountPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwSubmitting, setPwSubmitting] = useState(false);
   const [pwNotice, setPwNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setProfileName(user.name || "");
+      setProfilePhone(user.phone || "");
+    }
+  }, [user]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileNotice(null);
+    if (profileName.trim().length < 2) {
+      setProfileNotice({ type: "error", text: "Name must be at least 2 characters." });
+      return;
+    }
+    setProfileSaving(true);
+    try {
+      const { apiClient } = await import("@/lib/api/client");
+      await apiClient.put("/storefront/customer/profile", {
+        name: profileName.trim(),
+        phone: profilePhone.trim() || null,
+      });
+      setProfileNotice({ type: "success", text: "Profile updated successfully." });
+    } catch (err: any) {
+      setProfileNotice({
+        type: "error",
+        text: err.response?.data?.message || "Failed to update profile.",
+      });
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -275,24 +311,57 @@ export default function AccountPage() {
                   <h2 className="text-xl font-serif font-bold text-[#12231E] border-b border-[#EAE8E2] pb-4">
                     Profile Details
                   </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {[
-                      { label: "Full Name", value: user.name },
-                      { label: "Email Address", value: user.email },
-                      { label: "Phone Number", value: user.phone || "Not provided" },
-                      { label: "Account Type", value: "Customer" },
-                    ].map(({ label, value }) => (
-                      <div
-                        key={label}
-                        className="p-4 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]"
-                      >
-                        <p className="text-[10px] font-bold tracking-widest uppercase text-[#5A6B65] mb-1.5">
-                          {label}
-                        </p>
-                        <p className="text-sm font-bold text-[#12231E] truncate">{value}</p>
+                  <form onSubmit={handleSaveProfile} className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#5A6B65] mb-1">Full Name</label>
+                        <input
+                          type="text"
+                          required
+                          minLength={2}
+                          value={profileName}
+                          onChange={(e) => setProfileName(e.target.value)}
+                          className="w-full h-11 rounded-2xl border border-[#E0DDD5] bg-[#F8F7F4] px-4 text-sm text-[#12231E] outline-none focus:border-[#0E3A2F] focus:bg-white transition-colors"
+                        />
                       </div>
-                    ))}
-                  </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#5A6B65] mb-1">Phone Number</label>
+                        <input
+                          type="tel"
+                          value={profilePhone}
+                          onChange={(e) => setProfilePhone(e.target.value)}
+                          placeholder="01XXXXXXXXX"
+                          className="w-full h-11 rounded-2xl border border-[#E0DDD5] bg-[#F8F7F4] px-4 text-sm text-[#12231E] outline-none focus:border-[#0E3A2F] focus:bg-white transition-colors"
+                        />
+                      </div>
+                      <div className="p-3.5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]">
+                        <p className="text-[10px] font-bold tracking-widest uppercase text-[#5A6B65] mb-1">Email Address</p>
+                        <p className="text-sm font-bold text-[#12231E] truncate">{user.email}</p>
+                      </div>
+                      <div className="p-3.5 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2]">
+                        <p className="text-[10px] font-bold tracking-widest uppercase text-[#5A6B65] mb-1">Account Type</p>
+                        <p className="text-sm font-bold text-[#12231E]">Customer</p>
+                      </div>
+                    </div>
+                    {profileNotice && (
+                      <div
+                        className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold ${
+                          profileNotice.type === "success"
+                            ? "bg-[#E6F1ED] text-[#1D7A57]"
+                            : "bg-[#F8EAE8] text-[#C94A3D]"
+                        }`}
+                      >
+                        {profileNotice.text}
+                      </div>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={profileSaving}
+                      className="inline-flex items-center justify-center gap-2 px-6 h-10 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {profileSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Profile"}
+                    </button>
+                  </form>
 
                   {/* Account Security — Change Password */}
                   <div className="pt-4 border-t border-[#EAE8E2] space-y-4">
@@ -474,6 +543,13 @@ export default function AccountPage() {
                           )}
 
                           <div className="pt-2.5 border-t border-[#EAE8E2] flex flex-wrap items-center justify-end gap-2">
+                            <Link
+                              href={`/track-order?order=${encodeURIComponent(ord.order_number || String(ord.id))}`}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E6F1ED] hover:bg-[#D4E8DF] text-[#0E3A2F] text-[11px] font-bold uppercase tracking-wider transition-colors"
+                            >
+                              <Truck className="h-3.5 w-3.5" />
+                              Track Order
+                            </Link>
                             <button
                               type="button"
                               onClick={() => setInvoiceOrder(ord)}

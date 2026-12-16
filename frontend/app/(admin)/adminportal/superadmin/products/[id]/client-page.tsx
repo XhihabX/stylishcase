@@ -19,8 +19,13 @@ import {
   DollarSign,
   Tag,
   CheckCircle2,
+  Star,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { adminClient } from "@/lib/api/adminClient";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 
 export default function ProductDetailPage() {
@@ -54,6 +59,8 @@ export default function ProductDetailPage() {
 
   const productId = resolvedId;
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [imageActionId, setImageActionId] = useState<number | null>(null);
 
   const { data: product, isLoading } = useProduct(productId);
   const updateProduct = useUpdateProduct(productId);
@@ -223,6 +230,40 @@ export default function ProductDetailPage() {
       } catch (err: any) {
         toast.error("Failed to delete image.");
       }
+    }
+  };
+
+  const handleSetPrimaryImage = async (imageId: number) => {
+    setImageActionId(imageId);
+    try {
+      await adminClient.put(`/products/${productId}/images/${imageId}/primary`);
+      await queryClient.invalidateQueries({ queryKey: ["products", productId] });
+      toast.success("Primary cover image updated.");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to set primary image.");
+    } finally {
+      setImageActionId(null);
+    }
+  };
+
+  const handleMoveImage = async (index: number, direction: -1 | 1) => {
+    if (!product?.images) return;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= product.images.length) return;
+    const reordered = [...product.images];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+    setImageActionId(moved.id);
+    try {
+      await adminClient.put(`/products/${productId}/images/reorder`, {
+        image_ids: reordered.map((img) => img.id),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["products", productId] });
+      toast.success("Image order saved.");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to reorder images.");
+    } finally {
+      setImageActionId(null);
     }
   };
 
@@ -564,13 +605,50 @@ export default function ProductDetailPage() {
                         Primary Cover
                       </span>
                     )}
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-2">
+                    <div className="absolute inset-0 bg-black/65 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
+                      <div className="flex items-center gap-1.5">
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            disabled={imageActionId !== null}
+                            onClick={() => handleMoveImage(idx, -1)}
+                            title="Move Left"
+                            className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-white border border-white/15 transition-colors disabled:opacity-50"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {!img.is_primary && (
+                          <button
+                            type="button"
+                            disabled={imageActionId !== null}
+                            onClick={() => handleSetPrimaryImage(img.id)}
+                            title="Set as Primary Cover"
+                            className="p-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors disabled:opacity-50"
+                          >
+                            <Star className="h-3.5 w-3.5 fill-current" />
+                          </button>
+                        )}
+                        {idx < (product.images?.length || 0) - 1 && (
+                          <button
+                            type="button"
+                            disabled={imageActionId !== null}
+                            onClick={() => handleMoveImage(idx, 1)}
+                            title="Move Right"
+                            className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-white border border-white/15 transition-colors disabled:opacity-50"
+                          >
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                       <button
                         type="button"
+                        disabled={imageActionId !== null}
                         onClick={() => handleDeleteImage(img.id)}
-                        className="p-2 rounded-lg bg-rose-500 hover:bg-rose-600 text-white transition-colors"
+                        title="Delete Image"
+                        className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white transition-colors disabled:opacity-50"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>

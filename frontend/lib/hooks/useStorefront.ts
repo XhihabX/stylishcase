@@ -70,7 +70,7 @@ export function useStorefrontCategories() {
   });
 }
 
-export function useStorefrontProducts(params?: { category_id?: number; category?: string; search?: string; sort?: string; page?: number; per_page?: number }) {
+export function useStorefrontProducts(params?: { category_id?: number; category?: string; search?: string; sort?: string; min_price?: number; max_price?: number; in_stock?: boolean; page?: number; per_page?: number }) {
   return useQuery({
     queryKey: [STOREFRONT_PRODUCTS_KEY, params],
     queryFn: () => storefrontApi.getProducts(params),

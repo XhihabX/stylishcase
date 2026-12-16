@@ -876,4 +876,132 @@ class ProductionReadinessTest extends TestCase
             ->deleteJson("/api/v1/roles/{$roleId}")
             ->assertStatus(409);
     }
+
+    public function test_phase_1_to_3_integrity_returns_images_valuation_profile_and_filters(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $location = Location::firstOrCreate(['name' => 'Main Warehouse'], ['code' => 'WH-MAIN', 'type' => 'warehouse', 'is_active' => true]);
+        $category = ProductCategory::create(['name' => 'MagSafe Cases', 'slug' => 'magsafe-cases-test', 'is_active' => true]);
+
+        $product = Product::create([
+            'name'           => 'Test MagSafe Case',
+            'slug'           => 'test-magsafe-case',
+            'category_id'    => $category->id,
+            'base_price'     => 1000,
+            'discount_price' => 800,
+            'cost_price'     => 400,
+            'status'         => 'active',
+            'is_ecom_active' => true,
+        ]);
+
+        $variant = ProductVariant::create([
+            'product_id'     => $product->id,
+            'sku'            => 'TST-MS-01',
+            'size'           => 'iPhone 16 Pro',
+            'color'          => 'Forest Green',
+            'price'          => 1000,
+            'discount_price' => 800,
+            'cost_price'     => 400,
+            'is_active'      => true,
+        ]);
+
+        ProductStock::create([
+            'product_variant_id' => $variant->id,
+            'location_id'        => $location->id,
+            'quantity'           => 10,
+            'average_cost'       => 400,
+        ]);
+
+        // 1. Blocked customer phone normalization (+88 prefix cannot bypass block)
+        \App\Models\Customer::create([
+            'name'       => 'Blocked Buyer',
+            'phone'      => '01799887766',
+            'is_blocked' => true,
+        ]);
+
+        $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Blocked Buyer',
+            'guest_phone'      => '+8801799887766',
+            'shipping_address' => ['line' => 'Banani', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(403);
+
+        // 2. Product image reorder & setPrimary endpoints
+        $img1 = \App\Models\ProductImage::create(['product_id' => $product->id, 'url' => 'products/a.jpg', 'is_primary' => true, 'sort_order' => 0]);
+        $img2 = \App\Models\ProductImage::create(['product_id' => $product->id, 'url' => 'products/b.jpg', 'is_primary' => false, 'sort_order' => 1]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/products/{$product->id}/images/{$img2->id}/primary")
+            ->assertStatus(200);
+        $this->assertTrue((bool) $img2->fresh()->is_primary);
+        $this->assertFalse((bool) $img1->fresh()->is_primary);
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/products/{$product->id}/images/reorder", [
+                'image_ids' => [$img2->id, $img1->id],
+            ])
+            ->assertStatus(200);
+        $this->assertEquals(0, $img2->fresh()->sort_order);
+        $this->assertEquals(1, $img1->fresh()->sort_order);
+
+        // 3. Inventory valuation uses cost (10 * 400 = 4000), NOT retail (10 * 1000 = 10000)
+        $valRes = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/reports/inventory-valuation')
+            ->assertStatus(200);
+        $this->assertEquals(4000.0, (float) $valRes->json('data.total_value'));
+
+        // 4. Return reject endpoint works cleanly
+        $orderRes = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Valid Return Buyer',
+            'guest_phone'      => '01611223344',
+            'shipping_address' => ['line' => 'Uttara', 'city' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(201);
+
+        $orderId = $orderRes->json('data.id');
+        $orderItemId = $orderRes->json('data.items.0.id');
+
+        $returnOrder = \App\Models\OrderReturn::create([
+            'order_id'     => $orderId,
+            'status'       => 'requested',
+            'reason'       => 'Changed mind',
+            'requested_at' => now(),
+        ]);
+        \App\Models\OrderReturnItem::create([
+            'return_id'           => $returnOrder->id,
+            'order_item_id'       => $orderItemId,
+            'quantity'            => 1,
+            'condition'           => 'sellable',
+            'restock_location_id' => $location->id,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/returns/{$returnOrder->id}/reject", ['notes' => 'Outside return window'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'rejected');
+
+        // 5. Storefront products min_price / max_price / in_stock + meta.total
+        $sfRes = $this->getJson('/api/v1/storefront/products?min_price=700&max_price=900&in_stock=1')
+            ->assertStatus(200);
+        $this->assertGreaterThanOrEqual(1, (int) $sfRes->json('meta.total'));
+
+        // 6. Customer profile update updates both user & customer
+        $custUser = User::factory()->create(['name' => 'Old Name', 'phone' => '01700000001', 'status' => 'active']);
+        $custRecord = \App\Models\Customer::create(['user_id' => $custUser->id, 'name' => 'Old Name', 'email' => $custUser->email, 'phone' => '01700000001']);
+        $this->actingAs($custUser, 'sanctum')
+            ->putJson('/api/v1/storefront/customer/profile', [
+                'name'  => 'Updated Customer Name',
+                'phone' => '01700000099',
+            ])
+            ->assertStatus(200);
+        $this->assertEquals('Updated Customer Name', $custUser->fresh()->name);
+        $this->assertEquals('01700000099', $custRecord->fresh()->phone);
+    }
 }

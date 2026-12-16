@@ -43,22 +43,24 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 
 // ── Admin Shell ───────────────────────────────────────────────────────────────
 
-const QUICK_JUMP_ROUTES = [
+const QUICK_JUMP_ROUTES: Array<{ label: string; href: string; group: string; permission?: string }> = [
   { label: "Dashboard Overview", href: "/adminportal/superadmin/dashboard/", group: "Core" },
-  { label: "Orders Management", href: "/adminportal/superadmin/orders/", group: "Commerce" },
-  { label: "Products Catalog", href: "/adminportal/superadmin/products/", group: "Catalog" },
-  { label: "Add New Product", href: "/adminportal/superadmin/products/new/", group: "Catalog" },
-  { label: "Categories", href: "/adminportal/superadmin/products/categories/", group: "Catalog" },
-  { label: "Inventory Stock Ledger", href: "/adminportal/superadmin/products/stock/", group: "Catalog" },
-  { label: "Shipments & Steadfast", href: "/adminportal/superadmin/shipments/", group: "Fulfillment" },
-  { label: "Daily Expenses & Ledger", href: "/adminportal/superadmin/expenses/", group: "Finance" },
-  { label: "Finance & P&L", href: "/adminportal/superadmin/finance/", group: "Finance" },
-  { label: "Executive Reports", href: "/adminportal/superadmin/reports/", group: "Finance" },
-  { label: "Customers Directory", href: "/adminportal/superadmin/customers/", group: "Commerce" },
-  { label: "Online Store & Tracking", href: "/adminportal/superadmin/ecommerce/", group: "Storefront" },
-  { label: "Homepage Sections Builder", href: "/adminportal/superadmin/settings/?tab=homepage", group: "Storefront" },
-  { label: "System Settings & Shipping", href: "/adminportal/superadmin/settings/", group: "System" },
-  { label: "Users & Roles (RBAC)", href: "/adminportal/superadmin/users-roles/", group: "System" },
+  { label: "Orders Management", href: "/adminportal/superadmin/orders/", group: "Commerce", permission: "orders.view" },
+  { label: "Returns & Refunds", href: "/adminportal/superadmin/orders/returns/", group: "Commerce", permission: "orders.view" },
+  { label: "Products Catalog", href: "/adminportal/superadmin/products/", group: "Catalog", permission: "products.view" },
+  { label: "Add New Product", href: "/adminportal/superadmin/products/new/", group: "Catalog", permission: "products.manage" },
+  { label: "Categories", href: "/adminportal/superadmin/products/categories/", group: "Catalog", permission: "products.view" },
+  { label: "Inventory Stock Ledger", href: "/adminportal/superadmin/products/stock/", group: "Catalog", permission: "products.view" },
+  { label: "Reviews Moderation", href: "/adminportal/superadmin/reviews/", group: "Commerce", permission: "ecommerce.reviews.moderate" },
+  { label: "Shipments & Steadfast", href: "/adminportal/superadmin/shipments/", group: "Fulfillment", permission: "orders.view" },
+  { label: "Daily Expenses & Ledger", href: "/adminportal/superadmin/expenses/", group: "Finance", permission: "finance.view" },
+  { label: "Finance & P&L", href: "/adminportal/superadmin/finance/", group: "Finance", permission: "finance.view" },
+  { label: "Executive Reports", href: "/adminportal/superadmin/reports/", group: "Finance", permission: "reports.view" },
+  { label: "Customers Directory", href: "/adminportal/superadmin/customers/", group: "Commerce", permission: "customers.view" },
+  { label: "Online Store & Tracking", href: "/adminportal/superadmin/ecommerce/", group: "Storefront", permission: "ecommerce.manage" },
+  { label: "Homepage Sections Builder", href: "/adminportal/superadmin/settings/?tab=homepage", group: "Storefront", permission: "settings.manage" },
+  { label: "System Settings & Shipping", href: "/adminportal/superadmin/settings/", group: "System", permission: "settings.manage" },
+  { label: "Users & Roles (RBAC)", href: "/adminportal/superadmin/users-roles/", group: "System", permission: "users.view" },
 ];
 
 function AdminShell({ children }: { children: React.ReactNode }) {
@@ -73,7 +75,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const [alertsLoading, setAlertsLoading] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, hasPermission } = useAuth();
   const { lang, setLang, t } = useAdminLang();
 
   const fetchAdminAlerts = useCallback(async () => {
@@ -130,8 +132,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   const filteredQuickRoutes = QUICK_JUMP_ROUTES.filter(
     (r) =>
-      r.label.toLowerCase().includes(quickQuery.trim().toLowerCase()) ||
-      r.group.toLowerCase().includes(quickQuery.trim().toLowerCase())
+      (!r.permission || hasPermission(r.permission)) &&
+      (r.label.toLowerCase().includes(quickQuery.trim().toLowerCase()) ||
+        r.group.toLowerCase().includes(quickQuery.trim().toLowerCase()))
   );
 
   // Load saved theme preference from localStorage on mount
@@ -170,6 +173,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     if (path.includes("/finance")) return t("Finance & P&L", "ফিন্যান্স ও হিসাব");
     if (path.includes("/reports")) return t("Reports", "রিপোর্ট");
     if (path.includes("/customers")) return t("Customers", "কাস্টমার");
+    if (path.includes("/reviews")) return t("Reviews", "রিভিউ");
     if (path.includes("/ecommerce")) return t("Online Store", "অনলাইন স্টোর");
     if (path.includes("/coupons")) return t("Coupons & Combos", "কুপন ও কম্বো");
     if (path.includes("/settings")) return t("Settings", "সেটিংস");

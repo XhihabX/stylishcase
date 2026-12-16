@@ -157,6 +157,41 @@ class CustomerAuthController extends Controller
     }
 
     /**
+     * PUT /api/v1/storefront/customer/profile
+     * Allow logged-in customer to update their own name and phone number.
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+        $data = $request->validate([
+            'name'  => ['required', 'string', 'min:2', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:25'],
+        ]);
+
+        $user->update([
+            'name'  => trim($data['name']),
+            'phone' => isset($data['phone']) && trim($data['phone']) !== '' ? trim($data['phone']) : null,
+        ]);
+
+        $customer = Customer::where('user_id', $user->id)->first();
+        if ($customer) {
+            $customer->update([
+                'name'  => $user->name,
+                'phone' => $user->phone,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile updated successfully.',
+            'data'    => [
+                'user'     => $user->fresh(),
+                'customer' => $customer ? $customer->fresh() : null,
+            ],
+        ]);
+    }
+
+    /**
      * POST /api/v1/storefront/forgot-password
      * Generate a secure 60-minute password reset token and email a reset link.
      */

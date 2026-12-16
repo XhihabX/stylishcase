@@ -1436,7 +1436,7 @@ export default function StorefrontHomePage() {
                   New Mobile Accessories Coming Soon
                 </p>
                 <p className="text-xs sm:text-sm text-[#5A6B65] max-w-md mx-auto">
-                  Add categories and products from your Stylish Case BD Admin Portal and they will appear right here automatically.
+                  Fresh cases, MagSafe accessories, and camera lens protectors are arriving shortly. Check back soon!
                 </p>
               </div>
             ) : (

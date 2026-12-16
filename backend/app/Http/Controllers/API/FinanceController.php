@@ -480,9 +480,9 @@ class FinanceController extends Controller
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
 
-        // Sales Revenue (All non-cancelled orders matching Dashboard logic)
+        // Sales Revenue (All active/delivered orders — excludes cancelled, returned, refunded)
         $ordersQuery = \App\Models\Order::where(function($q) {
-            $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
+            $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'returned', 'refunded']);
         });
         if ($startDate && $endDate) {
             $ordersQuery->whereBetween('created_at', [$startDate, $endDate]);
@@ -564,7 +564,7 @@ class FinanceController extends Controller
             ->leftJoin('product_variants', 'order_items.product_variant_id', '=', 'product_variants.id')
             ->leftJoin('products', 'product_variants.product_id', '=', 'products.id')
             ->whereNull('orders.deleted_at')
-            ->where('orders.status', '!=', 'cancelled');
+            ->whereNotIn('orders.status', ['cancelled', 'returned', 'refunded']);
         if ($startDate && $endDate) {
             $cogsQuery->whereBetween('orders.created_at', [$startDate, $endDate]);
         }

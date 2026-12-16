@@ -223,6 +223,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ─── Storefront Authenticated (Customer specific)
     Route::get('/storefront/customer/orders', [CustomerAuthController::class, 'orders']);
+    Route::put('/storefront/customer/profile', [CustomerAuthController::class, 'updateProfile']);
     Route::post('/storefront/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/storefront/wishlist', [WishlistController::class, 'index']);
     Route::post('/storefront/wishlist', [WishlistController::class, 'toggle'])->middleware('throttle:30,1');
@@ -316,8 +317,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/recycle-bin/force-delete', [RecycleBinController::class, 'forceDelete']);
 
         // Product Images
-        Route::post('/products/{product}/images',               [\App\Http\Controllers\API\ProductImageController::class, 'store']);
-        Route::delete('/products/{product}/images/{image}',     [\App\Http\Controllers\API\ProductImageController::class, 'destroy']);
+        Route::post('/products/{product}/images',                       [\App\Http\Controllers\API\ProductImageController::class, 'store']);
+        Route::put('/products/{product}/images/reorder',                [\App\Http\Controllers\API\ProductImageController::class, 'reorder']);
+        Route::put('/products/{product}/images/{image}/primary',        [\App\Http\Controllers\API\ProductImageController::class, 'setPrimary']);
+        Route::delete('/products/{product}/images/{image}',             [\App\Http\Controllers\API\ProductImageController::class, 'destroy']);
         
         // Product Variants
         Route::post('/product-variants',                    [ProductVariantController::class, 'store']);
@@ -382,6 +385,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:returns.approve|orders.refund|orders.manage')->group(function () {
         Route::post('/returns',                  [ReturnController::class, 'store']);
         Route::post('/returns/{return}/approve', [ReturnController::class, 'approve']);
+        Route::post('/returns/{return}/reject',  [ReturnController::class, 'reject']);
         Route::post('/returns/{return}/receive', [ReturnController::class, 'receive']);
     });
     Route::middleware('permission:returns.refund|orders.refund|orders.manage')->group(function () {

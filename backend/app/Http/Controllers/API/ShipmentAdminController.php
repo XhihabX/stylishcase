@@ -142,8 +142,10 @@ class ShipmentAdminController extends Controller
                 continue;
             }
 
-            // Transition via OrderService so stock is properly deducted (idempotently) and status history is logged
+            // Book with Steadfast FIRST so a courier API failure never leaves the order stuck in 'shipped' with deducted stock
             try {
+                $this->shipmentService->createShipment($order, 'steadfast');
+
                 if ($order->status !== 'shipped') {
                     app(\App\Services\OrderService::class)->updateStatus(
                         order: $order,
@@ -151,10 +153,7 @@ class ShipmentAdminController extends Controller
                         userId: auth()->id(),
                         note: 'Bulk dispatched via Steadfast'
                     );
-                    $order->refresh();
                 }
-
-                $this->shipmentService->createShipment($order, 'steadfast');
                 $successCount++;
             } catch (Exception $e) {
                 $errors[] = "Order #{$order->order_number}: " . $e->getMessage();

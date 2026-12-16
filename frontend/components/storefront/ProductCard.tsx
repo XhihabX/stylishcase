@@ -34,26 +34,58 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [isOrdering, setIsOrdering] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [isCustomerLoggedIn, setIsCustomerLoggedIn] = useState(false);
+  const [guestWishlisted, setGuestWishlisted] = useState(false);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       setIsCustomerLoggedIn(!!localStorage.getItem(CUSTOMER_TOKEN_KEY));
+      const syncGuestWishlist = () => {
+        try {
+          const raw = localStorage.getItem("stylishcase_guest_wishlist");
+          const list = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(list)) {
+            setGuestWishlisted(list.some((p: any) => Number(p?.id) === Number(product?.id)));
+          }
+        } catch {
+          setGuestWishlisted(false);
+        }
+      };
+      syncGuestWishlist();
+      window.addEventListener("stylishcase-wishlist-change", syncGuestWishlist);
+      return () => window.removeEventListener("stylishcase-wishlist-change", syncGuestWishlist);
     }
-  }, []);
+  }, [product?.id]);
 
   const { data: wishlistItems } = useWishlist(isCustomerLoggedIn);
   const toggleWishlist = useToggleWishlist();
   const isWishlisted = useMemo(() => {
-    if (!product || !Array.isArray(wishlistItems)) return false;
-    return wishlistItems.some((w: any) => Number(w.id) === Number(product.id));
-  }, [product, wishlistItems]);
+    if (!product) return false;
+    if (isCustomerLoggedIn) {
+      if (!Array.isArray(wishlistItems)) return false;
+      return wishlistItems.some((w: any) => Number(w.id) === Number(product.id));
+    }
+    return guestWishlisted;
+  }, [product, wishlistItems, isCustomerLoggedIn, guestWishlisted]);
 
   const handleToggleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (!product) return;
     if (!isCustomerLoggedIn) {
-      router.push("/login");
+      try {
+        const raw = localStorage.getItem("stylishcase_guest_wishlist");
+        const list: any[] = raw ? JSON.parse(raw) : [];
+        const exists = list.some((p: any) => Number(p?.id) === Number(product.id));
+        const next = exists
+          ? list.filter((p: any) => Number(p?.id) !== Number(product.id))
+          : [product, ...list].slice(0, 50);
+        localStorage.setItem("stylishcase_guest_wishlist", JSON.stringify(next));
+        setGuestWishlisted(!exists);
+        window.dispatchEvent(new Event("stylishcase-wishlist-change"));
+      } catch {
+        // ignore storage quota errors
+      }
       return;
     }
     try {
@@ -67,7 +99,35 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   const variants: any[] = Array.isArray(product?.variants) ? product.variants : [];
-  const firstVariant = variants.find((v) => v?.is_active !== false) || variants[0];
+  const activeColorVariant = selectedColor
+    ? variants.find((v) => v?.color === selectedColor && v?.is_active !== false) || variants.find((v) => v?.color === selectedColor)
+    : null;
+  const firstVariant = activeColorVariant || variants.find((v) => v?.is_active !== false) || variants[0];
+
+  // Stock availability check: only mark Out of Stock when stock data is explicitly reported as 0
+  const isOutOfStock = useMemo(() => {
+    if (variants.length > 0) {
+      const hasStockMeta = variants.some(
+        (v) =>
+          (Array.isArray(v?.stocks) && v.stocks.length > 0) ||
+          v?.total_stock !== undefined ||
+          v?.stock !== undefined
+      );
+      if (hasStockMeta) {
+        const total = variants.reduce((sum, v) => {
+          if (Array.isArray(v?.stocks) && v.stocks.length > 0) {
+            return sum + v.stocks.reduce((a: number, s: any) => a + Number(s.quantity || 0), 0);
+          }
+          return sum + Number(v?.total_stock ?? v?.stock ?? 0);
+        }, 0);
+        return total <= 0;
+      }
+    }
+    if (product?.total_stock !== undefined && product?.total_stock !== null) {
+      return Number(product.total_stock) <= 0;
+    }
+    return false;
+  }, [variants, product?.total_stock]);
   const rawVariantBase = Number(firstVariant?.price) || 0;
   const rawVariantDiscount = Number(firstVariant?.discount_price) || 0;
   const rawProductBase = Number(product?.base_price) || 0;
@@ -84,8 +144,15 @@ export default function ProductCard({ product }: ProductCardProps) {
   const productSlug = product?.slug || product?.id;
 
   // Primary & optional secondary gallery angle for smooth hover cross-fade
-  const rawPrimaryImg = product?.images?.[0]?.url || product?.images?.[0]?.image_url || product?.images?.[0] || product?.primary_image;
-  const rawSecondaryImg = product?.images?.[1]?.url || product?.images?.[1]?.image_url || product?.images?.[1] || null;
+  const rawPrimaryImg =
+    (activeColorVariant?.image_url ? activeColorVariant.image_url : null) ||
+    product?.images?.[0]?.url ||
+    product?.images?.[0]?.image_url ||
+    product?.images?.[0] ||
+    product?.primary_image;
+  const rawSecondaryImg = activeColorVariant?.image_url
+    ? null
+    : product?.images?.[1]?.url || product?.images?.[1]?.image_url || product?.images?.[1] || null;
   const primaryImgUrl = getImageUrl(rawPrimaryImg);
   const secondaryImgUrl = rawSecondaryImg ? getImageUrl(rawSecondaryImg) : null;
 
@@ -255,24 +322,38 @@ export default function ProductCard({ product }: ProductCardProps) {
             </h3>
           </Link>
 
-          {/* Live Color Swatch Dots */}
+          {/* Live Interactive Color Swatch Dots */}
           {uniqueColors.length > 0 && (
             <div className="flex items-center gap-1.5 pt-0.5">
-              {uniqueColors.slice(0, 4).map((color) => (
-                <span
-                  key={color}
-                  title={color}
-                  style={{ backgroundColor: resolveColorDot(color) }}
-                  className="w-3 h-3 rounded-full ring-1 ring-black/15 shadow-inner shrink-0"
-                />
-              ))}
+              {uniqueColors.slice(0, 4).map((color) => {
+                const isSelected = (selectedColor || uniqueColors[0]) === color;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSelectedColor(color);
+                    }}
+                    title={`Preview ${color}`}
+                    aria-label={`Select color ${color}`}
+                    style={{ backgroundColor: resolveColorDot(color) }}
+                    className={`w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer transition-transform ${
+                      isSelected
+                        ? "ring-2 ring-offset-1 ring-[#0E3A2F] scale-110"
+                        : "ring-1 ring-black/15 hover:scale-110"
+                    }`}
+                  />
+                );
+              })}
               {uniqueColors.length > 4 && (
                 <span className="text-[10px] font-medium text-[#6B7C76]">
                   +{uniqueColors.length - 4}
                 </span>
               )}
               <span className="text-[10px] text-[#7B8B85] truncate ml-0.5">
-                {uniqueColors[0]}
+                {selectedColor || uniqueColors[0]}
               </span>
             </div>
           )}
@@ -304,27 +385,33 @@ export default function ProductCard({ product }: ProductCardProps) {
             <button
               type="button"
               onClick={handleOrderNow}
-              disabled={isOrdering}
-              className="flex-1 h-9 px-3 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-[11.5px] font-bold tracking-wide transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 shadow-[0_3px_10px_rgba(14,58,47,0.18)]"
+              disabled={isOrdering || isOutOfStock}
+              className={`flex-1 h-9 px-3 rounded-full text-[11.5px] font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 ${
+                isOutOfStock
+                  ? "bg-[#E7E5DF] text-[#7B8B85] cursor-not-allowed"
+                  : "bg-[#0E3A2F] hover:bg-[#0A2B23] text-white active:scale-[0.98] cursor-pointer shadow-[0_3px_10px_rgba(14,58,47,0.18)]"
+              }`}
             >
               {isOrdering ? (
                 <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" />
-              ) : (
+              ) : !isOutOfStock ? (
                 <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
-              )}
-              <span>Order Now</span>
+              ) : null}
+              <span>{isOutOfStock ? "Out of Stock" : "Order Now"}</span>
             </button>
 
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={isAdding}
-              title={isAdding ? "Added to Bag" : "Add to Bag"}
+              disabled={isAdding || isOutOfStock}
+              title={isOutOfStock ? "Out of Stock" : isAdding ? "Added to Bag" : "Add to Bag"}
               aria-label="Add to Bag"
-              className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 border transition-all cursor-pointer active:scale-95 ${
-                isAdding
-                  ? "bg-[#1D7A57] border-[#1D7A57] text-white"
-                  : "bg-[#F8F7F4] border-[#DCD8CE] text-[#0E3A2F] hover:bg-[#E6F1ED] hover:border-[#0E3A2F]/40"
+              className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 border transition-all ${
+                isOutOfStock
+                  ? "bg-[#F3F2EE] border-[#E7E5DF] text-[#9CA3AF] cursor-not-allowed"
+                  : isAdding
+                    ? "bg-[#1D7A57] border-[#1D7A57] text-white cursor-pointer"
+                    : "bg-[#F8F7F4] border-[#DCD8CE] text-[#0E3A2F] hover:bg-[#E6F1ED] hover:border-[#0E3A2F]/40 cursor-pointer active:scale-95"
               }`}
             >
               {isAdding ? (
