@@ -515,7 +515,7 @@ export default function AccountPage() {
                                       <img
                                         src={thumb}
                                         alt={it.name_snapshot || "Order item"}
-                                        className="h-10 w-10 rounded-lg object-cover bg-[#F4F3EF] border border-[#EAE8E2] shrink-0"
+                                        className="h-10 w-10 rounded-lg object-contain p-0.5 bg-[#F7F6F2] border border-[#EAE8E2] shrink-0"
                                         onError={(e) => {
                                           const t = e.currentTarget as HTMLImageElement;
                                           t.onerror = null;

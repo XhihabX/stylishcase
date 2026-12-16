@@ -118,11 +118,11 @@ export default function CartDrawer() {
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
-                    <div className="h-20 w-20 shrink-0 rounded-xl overflow-hidden bg-[#F3F2EE] border border-[#ECEAE4]">
+                    <div className="h-20 w-20 shrink-0 rounded-xl overflow-hidden bg-[#F7F6F2] border border-[#ECEAE4]">
                       <img
                         src={imgSrc}
                         alt={item.product.name}
-                        className="object-cover w-full h-full"
+                        className="object-contain p-1 w-full h-full"
                         onError={(e) => {
                           const target = e.currentTarget as HTMLImageElement;
                           target.onerror = null;

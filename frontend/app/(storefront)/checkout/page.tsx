@@ -990,7 +990,7 @@ export default function CheckoutPage() {
                       <img
                         src={imgUrl}
                         alt={item.product?.name}
-                        className="w-16 h-16 object-cover rounded-xl shrink-0 bg-[#F4F3EF] border border-[#EAE8E2]"
+                        className="w-16 h-16 object-contain p-1 rounded-xl shrink-0 bg-[#F7F6F2] border border-[#EAE8E2]"
                         onError={handleImageError}
                       />
                       <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">

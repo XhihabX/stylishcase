@@ -223,12 +223,12 @@ export default function BundleUpsellBox({
               {selectedIds[mainProduct.id] !== false && <Check className="w-3.5 h-3.5 stroke-[3]" />}
             </button>
 
-            <div className="h-14 w-14 rounded-xl bg-white border border-[#EAE8E2] overflow-hidden shrink-0">
+            <div className="h-14 w-14 rounded-xl bg-[#F7F6F2] border border-[#EAE8E2] overflow-hidden shrink-0">
               <img
                 src={mainImg}
                 alt={mainProduct.name}
                 loading="lazy"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain p-1"
               />
             </div>
 
@@ -297,13 +297,13 @@ export default function BundleUpsellBox({
 
                 <Link
                   href={`/products/${up.slug || up.id}`}
-                  className="h-14 w-14 rounded-xl bg-white border border-[#EAE8E2] overflow-hidden shrink-0 block"
+                  className="h-14 w-14 rounded-xl bg-[#F7F6F2] border border-[#EAE8E2] overflow-hidden shrink-0 block"
                 >
                   <img
                     src={upImg}
                     alt={up.name}
                     loading="lazy"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain p-1"
                   />
                 </Link>
 

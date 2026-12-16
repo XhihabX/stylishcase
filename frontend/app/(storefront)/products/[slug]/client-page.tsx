@@ -445,12 +445,12 @@ export default function ProductDetailPage() {
 
             {/* LEFT: Soft Stone Photo Frame + 4-Column Thumbnail Grid */}
             <div className="w-full">
-              <div className="relative aspect-square w-full rounded-2xl bg-[#F4F3EF] overflow-hidden border border-[#ECEAE4] flex items-center justify-center">
+              <div className="relative aspect-square w-full rounded-2xl bg-[#F7F6F2] overflow-hidden border border-[#ECEAE4] flex items-center justify-center">
                 <img
                   key={activeImg}
                   src={images[activeImg]}
                   alt={product.name}
-                  className="w-full h-full object-contain sm:object-cover"
+                  className="w-full h-full object-contain p-2 sm:p-3"
                 />
                 {hasDiscount && discountPct > 0 && (
                   <span className="absolute top-3.5 left-3.5 bg-[#D9534F] text-white px-3 py-1 rounded-full text-xs font-bold shadow-sm z-10">

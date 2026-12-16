@@ -1,3 +1,20 @@
+### [2026-12-16] — Unified `1:1 Square` Image Fitting + Admin Interactive Crop/Zoom Studio + Live Product Card Preview
+
+**What:**
+- **Storefront Unified `1:1 Square` + `object-contain` Fitting (`ProductCard.tsx`, `products/[slug]/client-page.tsx`, `BundleUpsellBox.tsx`, `CartDrawer.tsx`, `checkout/page.tsx`, `wishlist/page.tsx`, `account/page.tsx`):**
+  - Unified all storefront product image frames to `1:1` (`aspect-square`) with `object-contain` on a clean soft studio background (`#F7F6F2`) so images of any aspect ratio (tall phone cases, wide chargers, square protectors) fit completely without ever cropping edges.
+- **Admin Interactive Image Crop, Zoom & Resize Studio (`frontend/components/admin/ProductImageCropperModal.tsx`):**
+  - Built a zero-dependency HTML5 `<canvas>` + Pointer Events cropper supporting mouse & mobile touch drag-to-pan, zoom slider (`0.5×–3.0×`), `Fit Full Image`, `Fill Frame`, `90° Rotate`, `Reset`, Studio/White background toggle, and crisp `1200×1200` WebP/JPEG export (with "Skip Crop / Upload Original" fallback).
+  - Integrated into both Add Product (`products/new/client-page.tsx`) and Edit Product (`products/[id]/client-page.tsx`), including a per-thumbnail Crop/Resize (`✂️`) button for multi-image uploads.
+- **Instant Live Storefront Product Card Preview (`frontend/components/admin/LiveProductCardPreview.tsx`):**
+  - Mounted at the top of the right sidebar in both Add Product and Edit Product pages, dynamically reflecting title, category, cropped cover photo, interactive color swatches, model badge, base/discount price, and savings badge in real time.
+
+**Why:** Prevent awkward cropping of mixed-aspect product photos, give admins visual control to crop/zoom/reposition photos during upload, and let admins preview the exact live storefront card before saving.
+**How:** Pure CSS layout unification on storefront + native Canvas cropper & live storefront card preview component on Admin.
+**Impact:** Frontend-only update (zero DB migrations, zero backend changes); repackaged into `stylishcase_frontend_cpanel.zip`.
+
+---
+
 ### [2026-12-16] — Master 4-Phase System Completion & International Hardening (Backend + Admin + Storefront)
 
 **What:**

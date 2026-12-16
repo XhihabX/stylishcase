@@ -19,11 +19,14 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Crop,
 } from "lucide-react";
 import { useCreateProduct, useProductCategories } from "@/lib/hooks/useProducts";
 import type { Product } from "@/lib/api/products";
 import { useRouter } from "next/navigation";
 import { compressImageFile } from "@/lib/utils";
+import ProductImageCropperModal from "@/components/admin/ProductImageCropperModal";
+import LiveProductCardPreview from "@/components/admin/LiveProductCardPreview";
 
 export default function NewProductClientPage() {
   const router = useRouter();
@@ -148,9 +151,14 @@ export default function NewProductClientPage() {
     );
   };
 
-  // --- Image Handling ---
+  // --- Image Handling & Cropper State ---
+  const [cropTarget, setCropTarget] = useState<{ file: File; replaceId?: string } | null>(null);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) addFiles(Array.from(e.target.files));
+    if (e.target.files) {
+      addFiles(Array.from(e.target.files));
+      e.target.value = "";
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -158,14 +166,44 @@ export default function NewProductClientPage() {
     if (e.dataTransfer.files) addFiles(Array.from(e.dataTransfer.files));
   };
 
+  const appendImageFile = (f: File) => {
+    const newImg = {
+      id: Math.random().toString(36).substring(2, 9),
+      file: f,
+      preview: URL.createObjectURL(f),
+    };
+    setImages((prev) => [...prev, newImg]);
+  };
+
   const addFiles = (files: File[]) => {
     const valid = files.filter((f) => f.type.startsWith("image/"));
+    if (valid.length === 1) {
+      setCropTarget({ file: valid[0] });
+      return;
+    }
     const newImgs = valid.map((f) => ({
       id: Math.random().toString(36).substring(2, 9),
       file: f,
       preview: URL.createObjectURL(f),
     }));
     setImages((prev) => [...prev, ...newImgs]);
+  };
+
+  const handleApplyCrop = (finalFile: File) => {
+    if (!cropTarget) return;
+    if (cropTarget.replaceId) {
+      const nextPreview = URL.createObjectURL(finalFile);
+      setImages((prev) =>
+        prev.map((img) =>
+          img.id === cropTarget.replaceId
+            ? { ...img, file: finalFile, preview: nextPreview }
+            : img
+        )
+      );
+    } else {
+      appendImageFile(finalFile);
+    }
+    setCropTarget(null);
   };
 
   const removeImage = (id: string) => {
@@ -564,6 +602,15 @@ export default function NewProductClientPage() {
 
                       <button
                         type="button"
+                        onClick={() => setCropTarget({ file: img.file, replaceId: img.id })}
+                        className="p-1.5 rounded-lg bg-cyan-600/90 hover:bg-cyan-500 text-white transition-colors"
+                        title="Crop & Resize Image"
+                      >
+                        <Crop className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => removeImage(img.id)}
                         className="p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-white transition-colors"
                         title="Delete Image"
@@ -920,6 +967,49 @@ export default function NewProductClientPage() {
 
         {/* Right Sidebar Column (1 Col) */}
         <div className="space-y-6">
+          {/* Instant Live Storefront Product Card Preview */}
+          {(() => {
+            const catMatch = categories?.find((c: any) => Number(c.id) === Number(form.category_id));
+            const firstVar = variants[0];
+            const previewBase =
+              productType === "variant" && Number(firstVar?.price) > 0
+                ? Number(firstVar.price)
+                : Number(form.base_price) || 0;
+            const previewDiscount =
+              productType === "variant" && Number(firstVar?.discount_price) > 0
+                ? Number(firstVar.discount_price)
+                : Number(form.discount_price) || 0;
+            const previewModels = Array.from(
+              new Set(
+                (options[0]?.values?.length ? options[0].values : variants.map((v) => v.size)).filter(Boolean)
+              )
+            ) as string[];
+            const previewColors = Array.from(
+              new Set(
+                (options[1]?.values?.length ? options[1].values : variants.map((v) => v.color)).filter(Boolean)
+              )
+            ) as string[];
+            const previewColorImgs: Record<string, string> = {};
+            Object.entries(colorImageMap).forEach(([colorName, imgId]) => {
+              const found = images.find((im) => im.id === imgId);
+              if (found?.preview) previewColorImgs[colorName] = found.preview;
+            });
+
+            return (
+              <LiveProductCardPreview
+                name={form.name}
+                categoryName={catMatch?.name}
+                imageUrl={images[0]?.preview || null}
+                secondaryImageUrl={images[1]?.preview || null}
+                basePrice={previewBase}
+                discountPrice={previewDiscount}
+                models={previewModels}
+                colors={previewColors}
+                colorImageUrls={previewColorImgs}
+              />
+            );
+          })()}
+
           {/* Pricing & Stock (Simple Product Mode vs Variable Summary) */}
           {productType === "simple" ? (
             <div className="admin-card p-5 space-y-4">
@@ -1099,6 +1189,13 @@ export default function NewProductClientPage() {
           </div>
         </div>
       </form>
+
+      <ProductImageCropperModal
+        file={cropTarget?.file || null}
+        onCancel={() => setCropTarget(null)}
+        onApply={handleApplyCrop}
+        onUseOriginal={handleApplyCrop}
+      />
     </div>
   );
 }

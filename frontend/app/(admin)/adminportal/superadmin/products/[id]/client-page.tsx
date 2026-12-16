@@ -27,6 +27,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { adminClient } from "@/lib/api/adminClient";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
+import ProductImageCropperModal from "@/components/admin/ProductImageCropperModal";
+import LiveProductCardPreview from "@/components/admin/LiveProductCardPreview";
 
 export default function ProductDetailPage() {
   const { toast, confirm: confirmAction } = useAdminFeedback();
@@ -200,19 +202,28 @@ export default function ProductDetailPage() {
     }
   }, [product, isInitialized]);
 
-  // --- Image Upload Handler ---
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // --- Image Upload & Cropper Handler ---
+  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      try {
-        const compressedFile = await compressImageFile(e.target.files[0]);
-        await uploadImage.mutateAsync({
-          productId,
-          file: compressedFile,
-          isPrimary: (product?.images?.length || 0) === 0,
-        });
-      } catch (err: any) {
-        toast.error(err?.response?.data?.message || "Failed to upload image.");
-      }
+      setPendingCropFile(e.target.files[0]);
+      e.target.value = "";
+    }
+  };
+
+  const handleConfirmCroppedUpload = async (fileToUpload: File) => {
+    setPendingCropFile(null);
+    try {
+      const compressedFile = await compressImageFile(fileToUpload);
+      await uploadImage.mutateAsync({
+        productId,
+        file: compressedFile,
+        isPrimary: (product?.images?.length || 0) === 0,
+      });
+      toast.success("Product image uploaded.");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to upload image.");
     }
   };
 
@@ -972,6 +983,46 @@ export default function ProductDetailPage() {
 
         {/* Right Sidebar Column (1 Col) */}
         <div className="space-y-6">
+          {/* Instant Live Storefront Product Card Preview */}
+          {(() => {
+            const catMatch = categories?.find((c: any) => Number(c.id) === Number(form.category_id));
+            const firstVar = variants.find((v) => v.is_active !== false) || variants[0];
+            const previewBase =
+              productType === "variant" && Number(firstVar?.price) > 0
+                ? Number(firstVar.price)
+                : Number(form.base_price) || 0;
+            const previewDiscount =
+              productType === "variant" && Number(firstVar?.discount_price) > 0
+                ? Number(firstVar.discount_price)
+                : Number(form.discount_price) || 0;
+            const previewModels = Array.from(
+              new Set(variants.map((v) => v.size).filter(Boolean))
+            ) as string[];
+            const previewColors = Array.from(
+              new Set(variants.map((v) => v.color).filter(Boolean))
+            ) as string[];
+            const primaryImgObj = product?.images?.find((im) => im.is_primary) || product?.images?.[0];
+            const secondaryImgObj = product?.images?.find((im) => im.id !== primaryImgObj?.id);
+            const previewColorImgs: Record<string, string> = {};
+            Object.entries(colorImageMap).forEach(([colorName, rawUrl]) => {
+              if (rawUrl) previewColorImgs[colorName] = getImageUrl(rawUrl);
+            });
+
+            return (
+              <LiveProductCardPreview
+                name={form.name || product?.name || ""}
+                categoryName={catMatch?.name || product?.category?.name}
+                imageUrl={primaryImgObj ? getImageUrl(primaryImgObj.url) : null}
+                secondaryImageUrl={secondaryImgObj ? getImageUrl(secondaryImgObj.url) : null}
+                basePrice={previewBase}
+                discountPrice={previewDiscount}
+                models={previewModels}
+                colors={previewColors}
+                colorImageUrls={previewColorImgs}
+              />
+            );
+          })()}
+
           {/* Base Pricing & Inventory (Simple Product Mode vs Variable Summary) */}
           {productType === "simple" ? (
             <div className="admin-card p-5 space-y-4">
@@ -1201,6 +1252,13 @@ export default function ProductDetailPage() {
         </div>
 
       </form>
+
+      <ProductImageCropperModal
+        file={pendingCropFile}
+        onCancel={() => setPendingCropFile(null)}
+        onApply={handleConfirmCroppedUpload}
+        onUseOriginal={handleConfirmCroppedUpload}
+      />
     </div>
   );
 }

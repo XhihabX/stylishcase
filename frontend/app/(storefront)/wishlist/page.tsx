@@ -144,11 +144,11 @@ export default function WishlistPage() {
                   href={`/products/${product.slug || product.id}`}
                   className="group flex flex-col bg-white rounded-2xl p-3 border border-[#ECEAE4] shadow-[0_2px_12px_rgba(14,58,47,0.04)] hover:shadow-[0_10px_28px_rgba(14,58,47,0.09)] transition-all duration-300 hover:-translate-y-0.5"
                 >
-                  <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F4F3EF] shrink-0">
+                  <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F7F6F2] shrink-0">
                     <img
                       src={getImageUrl(product.images?.[0] || product.primary_image)}
                       alt={product.name}
-                      className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
+                      className="object-contain p-2 w-full h-full group-hover:scale-105 transition-transform duration-500"
                       onError={(e) => {
                         const target = e.currentTarget;
                         target.onerror = null;
