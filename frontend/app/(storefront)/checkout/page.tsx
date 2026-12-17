@@ -700,16 +700,16 @@ export default function CheckoutPage() {
                     1
                   </span>
                   <h2 className="text-base sm:text-lg font-serif font-bold text-[#12231E]">
-                    Customer &amp; Delivery Details
+                    Customer &amp; Delivery Details <span className="font-sans text-xs sm:text-sm font-semibold text-[#5A6B65]">(ক্রেতা ও ডেলিভারির তথ্য)</span>
                   </h2>
                 </div>
-                <span className="text-xs font-semibold text-[#C94A3D]">* Required</span>
+                <span className="text-xs font-semibold text-[#C94A3D] shrink-0">* Required (আবশ্যক)</span>
               </div>
 
               {/* FULL NAME */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[#12231E] uppercase tracking-wider block">
-                  Full Name *
+                  Full Name <span className="normal-case font-semibold text-[#5A6B65]">(নাম)</span> *
                 </label>
                 <input
                   {...register("name")}
@@ -725,7 +725,7 @@ export default function CheckoutPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-[#12231E] uppercase tracking-wider block">
-                    Phone Number *
+                    Phone Number <span className="normal-case font-semibold text-[#5A6B65]">(ফোন নং)</span> *
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-[#5A6B65] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -735,7 +735,7 @@ export default function CheckoutPage() {
                       placeholder="আপনার ১১ ডিজিটের মোবাইল নাম্বার দিন (01XXXXXXXXX)"
                     />
                   </div>
-                  <p className="text-[11px] text-[#5A6B65]">Our team will call to confirm</p>
+                  <p className="text-[11px] text-[#5A6B65]">Our team will call to confirm (কনফার্ম করতে কল করা হবে)</p>
                   {errors.phone && (
                     <p className="text-xs font-semibold text-[#D9534F] mt-1">
                       {errors.phone.message}
@@ -746,10 +746,10 @@ export default function CheckoutPage() {
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
                     <label className="text-xs font-bold text-[#12231E] uppercase tracking-wider block">
-                      Email Address
+                      Email Address <span className="normal-case font-semibold text-[#5A6B65]">(ইমেইল)</span>
                     </label>
                     <span className="text-[10px] text-[#5A6B65] font-semibold uppercase">
-                      Optional
+                      Optional <span className="normal-case">(ঐচ্ছিক)</span>
                     </span>
                   </div>
                   <div className="relative">
@@ -772,7 +772,7 @@ export default function CheckoutPage() {
               {/* FULL DELIVERY ADDRESS */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[#12231E] uppercase tracking-wider block">
-                  Full Delivery Address *
+                  Full Delivery Address <span className="normal-case font-semibold text-[#5A6B65]">(সম্পূর্ণ ডেলিভারি ঠিকানা)</span> *
                 </label>
                 <div className="relative">
                   <MapPin className="w-4 h-4 text-[#5A6B65] absolute left-3.5 top-3.5" />
@@ -793,10 +793,10 @@ export default function CheckoutPage() {
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-bold text-[#12231E] uppercase tracking-wider block">
-                    Order Notes / Instructions
+                    Order Notes / Instructions <span className="normal-case font-semibold text-[#5A6B65]">(অতিরিক্ত নির্দেশনা)</span>
                   </label>
                   <span className="text-[10px] text-[#5A6B65] font-semibold uppercase">
-                    Optional
+                    Optional <span className="normal-case">(ঐচ্ছিক)</span>
                   </span>
                 </div>
                 <input
@@ -829,7 +829,7 @@ export default function CheckoutPage() {
                     2
                   </span>
                   <h2 className="text-base sm:text-lg font-serif font-bold text-[#12231E]">
-                    Select Delivery Region
+                    Select Delivery Region <span className="font-sans text-xs sm:text-sm font-semibold text-[#5A6B65]">(ডেলিভারি এলাকা)</span>
                   </h2>
                 </div>
                 <span className="text-xs font-medium text-[#5A6B65]">Standard Courier Rates</span>
@@ -854,7 +854,7 @@ export default function CheckoutPage() {
                         className="w-4 h-4 accent-[#0E3A2F] focus:ring-0 cursor-pointer"
                       />
                       <div>
-                        <h3 className="font-bold text-sm text-[#12231E]">Inside Dhaka</h3>
+                        <h3 className="font-bold text-sm text-[#12231E]">Inside Dhaka <span className="text-xs font-semibold text-[#5A6B65]">(ঢাকার ভেতরে)</span></h3>
                         <p className="text-[11px] text-[#5A6B65]">Dhaka Metropolitan Area</p>
                       </div>
                     </div>
@@ -885,7 +885,7 @@ export default function CheckoutPage() {
                         className="w-4 h-4 accent-[#0E3A2F] focus:ring-0 cursor-pointer"
                       />
                       <div>
-                        <h3 className="font-bold text-sm text-[#12231E]">Outside Dhaka</h3>
+                        <h3 className="font-bold text-sm text-[#12231E]">Outside Dhaka <span className="text-xs font-semibold text-[#5A6B65]">(ঢাকার বাইরে)</span></h3>
                         <p className="text-[11px] text-[#5A6B65]">All Bangladesh Districts</p>
                       </div>
                     </div>
@@ -908,7 +908,7 @@ export default function CheckoutPage() {
                     3
                   </span>
                   <h2 className="text-base sm:text-lg font-serif font-bold text-[#12231E]">
-                    Payment Method
+                    Payment Method <span className="font-sans text-xs sm:text-sm font-semibold text-[#5A6B65]">(পেমেন্ট মাধ্যম)</span>
                   </h2>
                 </div>
                 <span className="text-xs font-medium text-[#5A6B65]">Safe &amp; Reliable</span>
@@ -933,7 +933,7 @@ export default function CheckoutPage() {
                     <div className="flex items-center gap-2">
                       <Banknote className="w-4 h-4 text-[#0E3A2F]" />
                       <span className="font-bold text-sm text-[#12231E]">
-                        Cash on Delivery (COD)
+                        Cash on Delivery (COD) <span className="text-xs font-semibold text-[#5A6B65]">(পণ্য হাতে পেয়ে টাকা দিন)</span>
                       </span>
                     </div>
                   </div>
@@ -955,7 +955,7 @@ export default function CheckoutPage() {
               <div className="flex items-center justify-between border-b border-[#EAE8E2] pb-4">
                 <div className="flex items-center gap-2.5">
                   <ShoppingBag className="w-5 h-5 text-[#0E3A2F]" />
-                  <h2 className="text-lg font-serif font-bold text-[#12231E]">Order Summary</h2>
+                  <h2 className="text-lg font-serif font-bold text-[#12231E]">Order Summary <span className="font-sans text-xs font-semibold text-[#5A6B65]">(অর্ডারের সারাংশ)</span></h2>
                 </div>
                 <span className="bg-[#E6F1ED] text-[#0E3A2F] font-bold text-xs px-3 py-1 rounded-full">
                   {checkoutItems.reduce((a, b) => a + b.quantity, 0)} Item(s)
@@ -1083,7 +1083,7 @@ export default function CheckoutPage() {
                     {validateCoupon.isPending ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      "Apply"
+                      "Apply (প্রয়োগ)"
                     )}
                   </button>
                 </div>
@@ -1114,7 +1114,7 @@ export default function CheckoutPage() {
               {/* Price Calculations */}
               <div className="space-y-2.5 pt-3 border-t border-[#EAE8E2] text-xs font-medium text-[#5A6B65]">
                 <div className="flex justify-between">
-                  <span>Items Subtotal</span>
+                  <span>Items Subtotal (পণ্যের দাম)</span>
                   <span className="font-semibold text-[#12231E]">
                     {formatCurrency(checkoutSubtotal)}
                   </span>
@@ -1122,7 +1122,7 @@ export default function CheckoutPage() {
 
                 {appliedPromo && (
                   <div className="flex justify-between text-[#1D7A57]">
-                    <span>Coupon Discount</span>
+                    <span>Coupon Discount (কুপন ছাড়)</span>
                     <span className="font-semibold">
                       -{formatCurrency(appliedPromo.discount)}
                     </span>
@@ -1131,7 +1131,7 @@ export default function CheckoutPage() {
 
                 <div className="flex justify-between">
                   <span>
-                    Delivery ({selectedDestination === "inside_dhaka" ? "Inside Dhaka" : "Outside Dhaka"})
+                    Delivery (ডেলিভারি চার্জ — {selectedDestination === "inside_dhaka" ? "ঢাকার ভেতরে" : "ঢাকার বাইরে"})
                   </span>
                   <span className={`font-semibold ${isFreeShippingUnlocked ? "text-[#1D7A57]" : "text-[#12231E]"}`}>
                     {isFreeShippingUnlocked ? "FREE" : formatCurrency(shippingFee)}
@@ -1141,7 +1141,7 @@ export default function CheckoutPage() {
                 <div className="flex justify-between items-baseline pt-3 border-t border-[#EAE8E2]">
                   <div>
                     <span className="text-base font-serif font-bold text-[#12231E] block">
-                      Grand Total
+                      Grand Total <span className="font-sans text-xs font-semibold text-[#5A6B65]">(সর্বমোট)</span>
                     </span>
                     <span className="text-[10px] text-[#5A6B65] font-normal block">
                       {isFreeShippingUnlocked ? "Free nationwide delivery applied" : "Includes delivery charge"}
@@ -1198,7 +1198,7 @@ export default function CheckoutPage() {
                 ) : (
                   <>
                     <CheckCircle2 className="w-5 h-5" />
-                    <span>Place Order · {formatCurrency(grandTotal)}</span>
+                    <span>Place Order (অর্ডার কনফার্ম করুন) · {formatCurrency(grandTotal)}</span>
                   </>
                 )}
               </button>

@@ -283,14 +283,6 @@ export default function ProductCard({ product }: ProductCardProps) {
         >
           <Heart className={`w-3.5 h-3.5 ${isWishlisted ? "fill-current" : ""}`} />
         </button>
-
-        {/* Bottom-Left Frosted Model Compatibility Chip */}
-        {uniqueModels.length > 0 && (
-          <span className="absolute bottom-2 left-2 right-2 w-fit max-w-[calc(100%-1rem)] truncate px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-white/70 text-[10px] font-semibold text-[#12231E] shadow-sm z-10">
-            {uniqueModels[0]}
-            {uniqueModels.length > 1 ? ` +${uniqueModels.length - 1}` : ""}
-          </span>
-        )}
       </Link>
 
       {/* ── 2. Clean Scannable Product Details & Unified Action Bar ── */}

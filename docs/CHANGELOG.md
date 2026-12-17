@@ -1,3 +1,20 @@
+### [2026-12-17] — Clean Product Card Image, Bilingual Checkout Labels, Existing-Image Cropper & Sticky Live Preview
+
+**What:**
+- **Clean Product Card Image (`ProductCard.tsx`, `LiveProductCardPreview.tsx`):** Removed the bottom-left frosted model/count text chip (`iPhone 16 Pro +3`) from top of product card images so product photos remain completely unobstructed (confirmed zero numeric stock counts displayed on storefront).
+- **Bilingual `English (বাংলা)` Checkout Order Form (`checkout/page.tsx`):** Added concise Bangla translations in parentheses directly after every English heading, field label, delivery region, payment option, coupon button, order summary line, and submit button (e.g., `Full Name (নাম)`, `Phone Number (ফোন নং)`, `Full Delivery Address (সম্পূর্ণ ডেলিভারি ঠিকানা)`, `Inside Dhaka (ঢাকার ভেতরে)`, `Outside Dhaka (ঢাকার বাইরে)`, `Grand Total (সর্বমোট)`, `Place Order (অর্ডার কনফার্ম করুন)`).
+- **Upgraded Admin Product Crop/Zoom Editor & Always-Visible Live Preview (`ProductImageCropperModal.tsx`, `products/[id]/client-page.tsx`, `products/new/client-page.tsx`):**
+  - Added a live side-by-side miniature **Card Preview** inside `ProductImageCropperModal` so admins see the exact card framing while zooming/dragging before clicking Apply.
+  - Added a **Crop / Zoom (`✂️`)** button directly on **already-uploaded** product images in Edit Product (upload-before-delete replacement preserving `is_primary`).
+  - Replaced hover-only thumbnail buttons with an always-visible compact bottom action bar (Crop, Set Cover, Move Left/Right, Delete) for seamless mobile & desktop control.
+  - Made the right-sidebar `LiveProductCardPreview` sticky (`lg:sticky lg:top-6`) on desktop and added a 1-tap **"Live Preview"** toggle button right inside the Product Images section on mobile.
+
+**Why:** Keep product photos completely clean, make checkout effortlessly readable in both English and Bangla, and give admins instant visual crop/zoom and live card preview for both new and existing product images.
+**How:** Frontend-only UI refinements across 6 TSX files; upload-before-delete replacement ensures zero risk of image loss.
+**Impact:** Zero backend/DB changes; updated `stylishcase_frontend_cpanel.zip` packaged for cPanel `public_html/`.
+
+---
+
 ### [2026-12-16] — Unified `1:1 Square` Image Fitting + Admin Interactive Crop/Zoom Studio + Live Product Card Preview
 
 **What:**

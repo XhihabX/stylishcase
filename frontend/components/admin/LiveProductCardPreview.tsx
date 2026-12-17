@@ -105,13 +105,6 @@ export default function LiveProductCardPreview({
               <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center bg-white/85 text-[#465952] shadow-sm z-10">
                 <Heart className="w-3.5 h-3.5" />
               </span>
-
-              {models.length > 0 && (
-                <span className="absolute bottom-2 left-2 right-2 w-fit max-w-[calc(100%-1rem)] truncate px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md border border-white/70 text-[10px] font-semibold text-[#12231E] shadow-sm z-10">
-                  {models[0]}
-                  {models.length > 1 ? ` +${models.length - 1}` : ""}
-                </span>
-              )}
             </div>
 
             {/* Product Details */}

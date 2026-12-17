@@ -21,6 +21,8 @@ interface ProductImageCropperModalProps {
   onApply: (croppedFile: File) => void;
   onUseOriginal?: (originalFile: File) => void;
   title?: string;
+  previewName?: string;
+  previewPrice?: string;
 }
 
 const PREVIEW_SIZE = 320;
@@ -32,6 +34,8 @@ export default function ProductImageCropperModal({
   onApply,
   onUseOriginal,
   title = "Crop & Resize Product Image (1:1)",
+  previewName = "Product Title Preview",
+  previewPrice = "৳850",
 }: ProductImageCropperModalProps) {
   const [imgEl, setImgEl] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState<number>(1);
@@ -41,6 +45,7 @@ export default function ProductImageCropperModal({
   const [isExporting, setIsExporting] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const miniCanvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<{
     active: boolean;
     startX: number;
@@ -114,10 +119,15 @@ export default function ProductImageCropperModal({
     ctx.restore();
   };
 
-  // Re-render live preview whenever state changes
+  // Re-render live preview + live miniature card preview whenever state changes
   useEffect(() => {
-    if (!imgEl || !canvasRef.current) return;
-    renderToCanvas(canvasRef.current, PREVIEW_SIZE, imgEl, zoom, offset, rotation, bgColor);
+    if (!imgEl) return;
+    if (canvasRef.current) {
+      renderToCanvas(canvasRef.current, PREVIEW_SIZE, imgEl, zoom, offset, rotation, bgColor);
+    }
+    if (miniCanvasRef.current) {
+      renderToCanvas(miniCanvasRef.current, 180, imgEl, zoom, offset, rotation, bgColor);
+    }
   }, [imgEl, zoom, offset, rotation, bgColor]);
 
   if (!file) return null;
@@ -212,7 +222,7 @@ export default function ProductImageCropperModal({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden rounded-2xl bg-card border border-border text-foreground shadow-2xl"
+        className="w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden rounded-2xl bg-card border border-border text-foreground shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -232,36 +242,67 @@ export default function ProductImageCropperModal({
 
         {/* Scrollable Body */}
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
-          {/* Interactive 1:1 Stage */}
-          <div className="flex flex-col items-center gap-2">
-            <div className="relative rounded-2xl overflow-hidden border-2 border-cyan-500/50 shadow-lg bg-[#F7F6F2]">
-              <canvas
-                ref={canvasRef}
-                width={PREVIEW_SIZE}
-                height={PREVIEW_SIZE}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                className="w-[260px] h-[260px] sm:w-[320px] sm:h-[320px] block cursor-grab active:cursor-grabbing touch-none select-none"
-              />
-              {/* Subtle Rule-of-Thirds Overlay */}
-              <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-35">
-                <div className="border-r border-b border-black/25" />
-                <div className="border-r border-b border-black/25" />
-                <div className="border-b border-black/25" />
-                <div className="border-r border-b border-black/25" />
-                <div className="border-r border-b border-black/25" />
-                <div className="border-b border-black/25" />
-                <div className="border-r border-black/25" />
-                <div className="border-r border-black/25" />
-                <div />
+          {/* Interactive 1:1 Stage + Side-by-Side Live Card Preview */}
+          <div className="flex flex-col md:flex-row items-center md:items-start justify-center gap-4">
+            <div className="flex flex-col items-center gap-2">
+              <div className="relative rounded-2xl overflow-hidden border-2 border-cyan-500/50 shadow-lg bg-[#F7F6F2]">
+                <canvas
+                  ref={canvasRef}
+                  width={PREVIEW_SIZE}
+                  height={PREVIEW_SIZE}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  className="w-[260px] h-[260px] sm:w-[300px] sm:h-[300px] block cursor-grab active:cursor-grabbing touch-none select-none"
+                />
+                {/* Subtle Rule-of-Thirds Overlay */}
+                <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-35">
+                  <div className="border-r border-b border-black/25" />
+                  <div className="border-r border-b border-black/25" />
+                  <div className="border-b border-black/25" />
+                  <div className="border-r border-b border-black/25" />
+                  <div className="border-r border-b border-black/25" />
+                  <div className="border-b border-black/25" />
+                  <div className="border-r border-black/25" />
+                  <div className="border-r border-black/25" />
+                  <div />
+                </div>
               </div>
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 text-center">
+                <Move className="h-3 w-3 text-cyan-400 shrink-0" />
+                মাউস/আঙুল দিয়ে টেনে পজিশন ঠিক করুন এবং জুম ছোট-বড় করুন
+              </p>
             </div>
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-              <Move className="h-3 w-3 text-cyan-400" />
-              ছবিটা মাউস বা আঙুল দিয়ে টেনে পজিশন ঠিক করুন এবং নিচে জুম ছোট-বড় করুন
-            </p>
+
+            {/* Live Miniature Storefront Card Preview */}
+            <div className="w-[180px] shrink-0 hidden md:flex flex-col items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                Live Card Preview
+              </span>
+              <div className="w-full rounded-xl bg-white border border-[#E8E5DD] overflow-hidden shadow-md">
+                <div className="aspect-square w-full bg-[#F7F6F2] p-1.5">
+                  <canvas
+                    ref={miniCanvasRef}
+                    width={180}
+                    height={180}
+                    className="w-full h-full object-contain rounded-lg block"
+                  />
+                </div>
+                <div className="p-2.5 space-y-1.5">
+                  <p className="text-[11px] font-semibold text-[#12231E] line-clamp-2 leading-tight">
+                    {previewName || "Product Title Preview"}
+                  </p>
+                  <p className="text-xs font-extrabold text-[#12231E]">{previewPrice}</p>
+                  <div className="h-6 rounded-full bg-[#0E3A2F] text-white text-[9px] font-bold flex items-center justify-center">
+                    Order Now
+                  </div>
+                </div>
+              </div>
+              <p className="text-[10px] text-muted-foreground text-center">
+                ওয়েবসাইটে ঠিক এভাবে দেখাবে
+              </p>
+            </div>
           </div>
 
           {/* Zoom Slider */}

@@ -20,11 +20,12 @@ import {
   ArrowRight,
   CheckCircle2,
   Crop,
+  Eye,
 } from "lucide-react";
 import { useCreateProduct, useProductCategories } from "@/lib/hooks/useProducts";
 import type { Product } from "@/lib/api/products";
 import { useRouter } from "next/navigation";
-import { compressImageFile } from "@/lib/utils";
+import { compressImageFile, formatCurrency } from "@/lib/utils";
 import ProductImageCropperModal from "@/components/admin/ProductImageCropperModal";
 import LiveProductCardPreview from "@/components/admin/LiveProductCardPreview";
 
@@ -153,6 +154,7 @@ export default function NewProductClientPage() {
 
   // --- Image Handling & Cropper State ---
   const [cropTarget, setCropTarget] = useState<{ file: File; replaceId?: string } | null>(null);
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -455,7 +457,7 @@ export default function NewProductClientPage() {
         </div>
       )}
 
-      <form id="new-product-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <form id="new-product-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Main Left Column (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
           {/* STEP 1: Product Type Selector */}
@@ -538,7 +540,7 @@ export default function NewProductClientPage() {
 
           {/* STEP 3: Media Studio 1:1 Square Gallery */}
           <div className="admin-card p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
                   <ImageIcon className="h-4 w-4 text-cyan-400" /> 3. Product Images
@@ -547,10 +549,42 @@ export default function NewProductClientPage() {
                   Drag and drop 1:1 square photos. The first image will be set as the main cover photo.
                 </p>
               </div>
-              <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded-full border border-cyan-500/20">
-                {images.length} File(s)
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMobilePreview((v) => !v)}
+                  className="lg:hidden px-3 py-1 rounded-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold flex items-center gap-1 transition-colors"
+                >
+                  <Eye className="h-3 w-3" />
+                  {showMobilePreview ? "Hide Preview" : "Live Preview"}
+                </button>
+                <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded-full border border-cyan-500/20">
+                  {images.length} File(s)
+                </span>
+              </div>
             </div>
+
+            {showMobilePreview && (
+              <div className="lg:hidden">
+                {(() => {
+                  const catMatch = categories?.find((c: any) => Number(c.id) === Number(form.category_id));
+                  const firstVar = variants[0];
+                  const pBase = productType === "variant" && Number(firstVar?.price) > 0 ? Number(firstVar.price) : Number(form.base_price) || 0;
+                  const pDisc = productType === "variant" && Number(firstVar?.discount_price) > 0 ? Number(firstVar.discount_price) : Number(form.discount_price) || 0;
+                  const pColors = Array.from(new Set((options[1]?.values?.length ? options[1].values : variants.map((v) => v.color)).filter(Boolean))) as string[];
+                  return (
+                    <LiveProductCardPreview
+                      name={form.name}
+                      categoryName={catMatch?.name}
+                      imageUrl={images[0]?.preview || null}
+                      basePrice={pBase}
+                      discountPrice={pDisc}
+                      colors={pColors}
+                    />
+                  );
+                })()}
+              </div>
+            )}
 
             {/* Drop Zone */}
             <div
@@ -572,62 +606,61 @@ export default function NewProductClientPage() {
               />
             </div>
 
-            {/* 1:1 Square Grid Cards with Drag & Reorder */}
+            {/* 1:1 Square Grid Cards with Always-Visible Controls */}
             {images.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
                 {images.map((img, index) => (
                   <div
                     key={img.id}
-                    className="group relative aspect-square rounded-xl overflow-hidden border border-white/[0.1] bg-black/40 flex items-center justify-center"
+                    className="group flex flex-col rounded-xl overflow-hidden border border-white/[0.1] bg-[#F7F6F2]"
                   >
-                    <img src={img.preview} alt="Upload Preview" className="w-full h-full object-cover" />
+                    <div className="relative aspect-square w-full overflow-hidden">
+                      <img src={img.preview} alt="Upload Preview" className="w-full h-full object-contain p-1.5" />
+                      <span className="absolute top-1.5 left-1.5 bg-cyan-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow">
+                        {index === 0 ? "Cover" : `#${index + 1}`}
+                      </span>
+                    </div>
 
-                    {/* Sequence Badge */}
-                    <span className="absolute top-2 left-2 bg-black/80 backdrop-blur-md text-white text-[10px] font-mono px-2 py-0.5 rounded-full border border-white/20">
-                      {index === 0 ? "Cover" : `#${index + 1}`}
-                    </span>
+                    <div className="flex items-center justify-center gap-1 p-1.5 bg-slate-950/90 border-t border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setCropTarget({ file: img.file, replaceId: img.id })}
+                        className="p-1.5 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white transition-colors"
+                        title="Crop / Zoom Image"
+                      >
+                        <Crop className="h-3 w-3" />
+                      </button>
 
-                    {/* Controls Overlay */}
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-2">
                       {index > 0 && (
                         <button
                           type="button"
                           onClick={() => moveImage(index, "left")}
-                          className="p-1.5 rounded-lg bg-white/20 hover:bg-white/40 text-white transition-colors"
+                          className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white border border-white/10 transition-colors"
                           title="Move Left"
                         >
-                          <ArrowLeft className="h-3.5 w-3.5" />
+                          <ArrowLeft className="h-3 w-3" />
                         </button>
                       )}
-
-                      <button
-                        type="button"
-                        onClick={() => setCropTarget({ file: img.file, replaceId: img.id })}
-                        className="p-1.5 rounded-lg bg-cyan-600/90 hover:bg-cyan-500 text-white transition-colors"
-                        title="Crop & Resize Image"
-                      >
-                        <Crop className="h-3.5 w-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => removeImage(img.id)}
-                        className="p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-white transition-colors"
-                        title="Delete Image"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
 
                       {index < images.length - 1 && (
                         <button
                           type="button"
                           onClick={() => moveImage(index, "right")}
-                          className="p-1.5 rounded-lg bg-white/20 hover:bg-white/40 text-white transition-colors"
+                          className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white border border-white/10 transition-colors"
                           title="Move Right"
                         >
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <ArrowRight className="h-3 w-3" />
                         </button>
                       )}
+
+                      <button
+                        type="button"
+                        onClick={() => removeImage(img.id)}
+                        className="p-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white transition-colors"
+                        title="Delete Image"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -966,7 +999,7 @@ export default function NewProductClientPage() {
         </div>
 
         {/* Right Sidebar Column (1 Col) */}
-        <div className="space-y-6">
+        <div className="space-y-6 lg:sticky lg:top-6">
           {/* Instant Live Storefront Product Card Preview */}
           {(() => {
             const catMatch = categories?.find((c: any) => Number(c.id) === Number(form.category_id));
@@ -1192,6 +1225,8 @@ export default function NewProductClientPage() {
 
       <ProductImageCropperModal
         file={cropTarget?.file || null}
+        previewName={form.name || "Product Title"}
+        previewPrice={formatCurrency(Number(form.discount_price) > 0 ? Number(form.discount_price) : Number(form.base_price) || 0)}
         onCancel={() => setCropTarget(null)}
         onApply={handleApplyCrop}
         onUseOriginal={handleApplyCrop}

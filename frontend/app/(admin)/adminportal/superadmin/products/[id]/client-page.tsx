@@ -22,6 +22,8 @@ import {
   Star,
   ArrowLeft,
   ArrowRight,
+  Crop,
+  Eye,
 } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -204,24 +206,58 @@ export default function ProductDetailPage() {
 
   // --- Image Upload & Cropper Handler ---
   const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
+  const [replacingImageMeta, setReplacingImageMeta] = useState<{ id: number; isPrimary: boolean } | null>(null);
+  const [fetchingCropImageId, setFetchingCropImageId] = useState<number | null>(null);
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
+      setReplacingImageMeta(null);
       setPendingCropFile(e.target.files[0]);
       e.target.value = "";
     }
   };
 
+  const handleEditExistingImage = async (img: { id: number; url: string; is_primary?: boolean }) => {
+    setFetchingCropImageId(img.id);
+    try {
+      const fullUrl = getImageUrl(img.url);
+      const res = await fetch(fullUrl);
+      if (!res.ok) throw new Error("Failed to fetch image");
+      const blob = await res.blob();
+      const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+      const file = new File([blob], `product-image-${img.id}.${ext}`, { type: blob.type || "image/jpeg" });
+      setReplacingImageMeta({ id: img.id, isPrimary: Boolean(img.is_primary) });
+      setPendingCropFile(file);
+    } catch {
+      toast.error("Could not load this image for cropping. Please re-upload it using Add Image.");
+    } finally {
+      setFetchingCropImageId(null);
+    }
+  };
+
   const handleConfirmCroppedUpload = async (fileToUpload: File) => {
+    const replaceMeta = replacingImageMeta;
     setPendingCropFile(null);
+    setReplacingImageMeta(null);
     try {
       const compressedFile = await compressImageFile(fileToUpload);
+      // Upload cropped replacement FIRST so the old image is never lost if upload fails
       await uploadImage.mutateAsync({
         productId,
         file: compressedFile,
-        isPrimary: (product?.images?.length || 0) === 0,
+        isPrimary: replaceMeta ? replaceMeta.isPrimary : (product?.images?.length || 0) === 0,
       });
-      toast.success("Product image uploaded.");
+      if (replaceMeta) {
+        try {
+          await deleteImage.mutateAsync({ productId, imageId: replaceMeta.id });
+        } catch {
+          // Non-fatal: new image is already uploaded
+        }
+        toast.success("Product image cropped & updated!");
+      } else {
+        toast.success("Product image uploaded.");
+      }
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to upload image.");
     }
@@ -509,7 +545,7 @@ export default function ProductDetailPage() {
         </div>
       )}
 
-      <form id="edit-product-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <form id="edit-product-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Main Left Column (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
           {/* STEP 1: Product Classification */}
@@ -586,80 +622,128 @@ export default function ProductDetailPage() {
 
           {/* STEP 3: 1:1 Square Gallery Studio */}
           <div className="admin-card p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
                   <ImageIcon className="h-4 w-4 text-cyan-400" /> 3. Product Images
                 </h2>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Uploaded high-res 1:1 square catalog photos.</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Crop, zoom, or upload 1:1 square catalog photos.</p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadImage.isPending}
-                className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
-              >
-                {uploadImage.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
-                Add Image
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMobilePreview((v) => !v)}
+                  className="lg:hidden px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {showMobilePreview ? "Hide Preview" : "Live Preview"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadImage.isPending}
+                  className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                >
+                  {uploadImage.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
+                  Add Image
+                </button>
+              </div>
               <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
             </div>
 
+            {/* Mobile inline Live Preview when toggled */}
+            {showMobilePreview && (
+              <div className="lg:hidden pt-1">
+                {(() => {
+                  const catMatch = categories?.find((c: any) => Number(c.id) === Number(form.category_id));
+                  const firstVar = variants.find((v) => v.is_active !== false) || variants[0];
+                  const pBase = productType === "variant" && Number(firstVar?.price) > 0 ? Number(firstVar.price) : Number(form.base_price) || 0;
+                  const pDisc = productType === "variant" && Number(firstVar?.discount_price) > 0 ? Number(firstVar.discount_price) : Number(form.discount_price) || 0;
+                  const pColors = Array.from(new Set(variants.map((v) => v.color).filter(Boolean))) as string[];
+                  const primaryImgObj = product?.images?.find((im) => im.is_primary) || product?.images?.[0];
+                  return (
+                    <LiveProductCardPreview
+                      name={form.name || product?.name || ""}
+                      categoryName={catMatch?.name || product?.category?.name}
+                      imageUrl={primaryImgObj ? getImageUrl(primaryImgObj.url) : null}
+                      basePrice={pBase}
+                      discountPrice={pDisc}
+                      colors={pColors}
+                    />
+                  );
+                })()}
+              </div>
+            )}
+
             {product.images && product.images.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
                 {product.images.map((img, idx) => (
-                  <div key={img.id} className="group relative aspect-square rounded-xl overflow-hidden border border-white/[0.1] bg-black/40">
-                    <img src={getImageUrl(img.url)} alt="Product Image" className="w-full h-full object-cover" />
-                    {img.is_primary && (
-                      <span className="absolute top-2 left-2 bg-cyan-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-cyan-400">
-                        Primary Cover
-                      </span>
-                    )}
-                    <div className="absolute inset-0 bg-black/65 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
-                      <div className="flex items-center gap-1.5">
-                        {idx > 0 && (
-                          <button
-                            type="button"
-                            disabled={imageActionId !== null}
-                            onClick={() => handleMoveImage(idx, -1)}
-                            title="Move Left"
-                            className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-white border border-white/15 transition-colors disabled:opacity-50"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" />
-                          </button>
+                  <div key={img.id} className="group flex flex-col rounded-xl overflow-hidden border border-white/[0.1] bg-[#F7F6F2]">
+                    <div className="relative aspect-square w-full overflow-hidden">
+                      <img src={getImageUrl(img.url)} alt="Product Image" className="w-full h-full object-contain p-1.5" />
+                      {img.is_primary && (
+                        <span className="absolute top-1.5 left-1.5 bg-cyan-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow">
+                          Cover
+                        </span>
+                      )}
+                    </div>
+                    {/* Always-visible compact action bar (works cleanly on both mobile & desktop) */}
+                    <div className="flex items-center justify-center gap-1 p-1.5 bg-slate-950/90 border-t border-white/10">
+                      <button
+                        type="button"
+                        disabled={imageActionId !== null || fetchingCropImageId !== null}
+                        onClick={() => handleEditExistingImage(img)}
+                        title="Crop / Zoom Image"
+                        className="p-1.5 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white transition-colors disabled:opacity-50"
+                      >
+                        {fetchingCropImageId === img.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Crop className="h-3 w-3" />
                         )}
-                        {!img.is_primary && (
-                          <button
-                            type="button"
-                            disabled={imageActionId !== null}
-                            onClick={() => handleSetPrimaryImage(img.id)}
-                            title="Set as Primary Cover"
-                            className="p-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors disabled:opacity-50"
-                          >
-                            <Star className="h-3.5 w-3.5 fill-current" />
-                          </button>
-                        )}
-                        {idx < (product.images?.length || 0) - 1 && (
-                          <button
-                            type="button"
-                            disabled={imageActionId !== null}
-                            onClick={() => handleMoveImage(idx, 1)}
-                            title="Move Right"
-                            className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-white border border-white/15 transition-colors disabled:opacity-50"
-                          >
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
+                      </button>
+                      {!img.is_primary && (
+                        <button
+                          type="button"
+                          disabled={imageActionId !== null}
+                          onClick={() => handleSetPrimaryImage(img.id)}
+                          title="Set as Primary Cover"
+                          className="p-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors disabled:opacity-50"
+                        >
+                          <Star className="h-3 w-3 fill-current" />
+                        </button>
+                      )}
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          disabled={imageActionId !== null}
+                          onClick={() => handleMoveImage(idx, -1)}
+                          title="Move Left"
+                          className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white border border-white/10 transition-colors disabled:opacity-50"
+                        >
+                          <ArrowLeft className="h-3 w-3" />
+                        </button>
+                      )}
+                      {idx < (product.images?.length || 0) - 1 && (
+                        <button
+                          type="button"
+                          disabled={imageActionId !== null}
+                          onClick={() => handleMoveImage(idx, 1)}
+                          title="Move Right"
+                          className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white border border-white/10 transition-colors disabled:opacity-50"
+                        >
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={imageActionId !== null}
                         onClick={() => handleDeleteImage(img.id)}
                         title="Delete Image"
-                        className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white transition-colors disabled:opacity-50"
+                        className="p-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white transition-colors disabled:opacity-50"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3 w-3" />
                       </button>
                     </div>
                   </div>
@@ -982,7 +1066,7 @@ export default function ProductDetailPage() {
         </div>
 
         {/* Right Sidebar Column (1 Col) */}
-        <div className="space-y-6">
+        <div className="space-y-6 lg:sticky lg:top-6">
           {/* Instant Live Storefront Product Card Preview */}
           {(() => {
             const catMatch = categories?.find((c: any) => Number(c.id) === Number(form.category_id));
@@ -1255,9 +1339,15 @@ export default function ProductDetailPage() {
 
       <ProductImageCropperModal
         file={pendingCropFile}
-        onCancel={() => setPendingCropFile(null)}
+        title={replacingImageMeta ? "Crop & Zoom Existing Image (1:1)" : "Crop & Resize New Image (1:1)"}
+        previewName={form.name || product?.name || "Product Title"}
+        previewPrice={formatCurrency(Number(form.discount_price) > 0 ? Number(form.discount_price) : Number(form.base_price) || 0)}
+        onCancel={() => {
+          setPendingCropFile(null);
+          setReplacingImageMeta(null);
+        }}
         onApply={handleConfirmCroppedUpload}
-        onUseOriginal={handleConfirmCroppedUpload}
+        onUseOriginal={replacingImageMeta ? undefined : handleConfirmCroppedUpload}
       />
     </div>
   );
