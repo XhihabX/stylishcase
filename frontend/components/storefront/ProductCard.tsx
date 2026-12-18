@@ -226,7 +226,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article className="group editorial-card-hover flex flex-col bg-white rounded-2xl overflow-hidden border border-[#E8E5DD] shadow-[0_2px_10px_rgba(14,58,47,0.03)] hover:shadow-[0_14px_30px_rgba(14,58,47,0.10)] hover:border-[#0E3A2F]/25 transition-all duration-300 h-full">
-      {/* ── 1. Unified 1:1 Square Studio Image Stage (Zero Cropping for Any Aspect Ratio) ── */}
+      {/* ── 1. Edge-to-Edge 1:1 Square Product Image Stage ── */}
       <Link
         href={`/products/${productSlug}`}
         className="block relative aspect-square w-full overflow-hidden bg-[#F7F6F2]"
@@ -236,7 +236,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           alt={product?.name || "Phone Case"}
           loading="lazy"
           decoding="async"
-          className={`object-contain w-full h-full p-2 transition-all duration-500 ease-out ${
+          className={`object-cover w-full h-full transition-all duration-500 ease-out ${
             secondaryImgUrl
               ? "group-hover:opacity-0 group-hover:scale-105"
               : "group-hover:scale-[1.05]"
@@ -254,7 +254,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             alt={`${product?.name || "Phone Case"} — alternate view`}
             loading="lazy"
             decoding="async"
-            className="absolute inset-0 object-contain w-full h-full p-2 opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out"
+            className="absolute inset-0 object-cover w-full h-full opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out"
             onError={(e) => {
               const target = e.currentTarget as HTMLImageElement;
               target.style.display = "none";

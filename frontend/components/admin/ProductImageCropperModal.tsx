@@ -281,12 +281,12 @@ export default function ProductImageCropperModal({
                 Live Card Preview
               </span>
               <div className="w-full rounded-xl bg-white border border-[#E8E5DD] overflow-hidden shadow-md">
-                <div className="aspect-square w-full bg-[#F7F6F2] p-1.5">
+                <div className="aspect-square w-full bg-[#F7F6F2] overflow-hidden">
                   <canvas
                     ref={miniCanvasRef}
                     width={180}
                     height={180}
-                    className="w-full h-full object-contain rounded-lg block"
+                    className="w-full h-full object-cover block"
                   />
                 </div>
                 <div className="p-2.5 space-y-1.5">

@@ -72,12 +72,12 @@ export default function LiveProductCardPreview({
       <div className="rounded-2xl bg-[#F8F7F4] p-3.5 border border-border/60">
         <div className="max-w-[260px] mx-auto">
           <article className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-[#E8E5DD] shadow-[0_4px_16px_rgba(14,58,47,0.08)]">
-            {/* 1:1 Square Studio Image Stage */}
+            {/* Edge-to-Edge 1:1 Square Image Stage */}
             <div className="relative aspect-square w-full overflow-hidden bg-[#F7F6F2]">
               <img
                 src={displayPrimary}
                 alt={name || "Product Preview"}
-                className={`object-contain w-full h-full p-2 transition-all duration-500 ease-out ${
+                className={`object-cover w-full h-full transition-all duration-500 ease-out ${
                   displaySecondary
                     ? "group-hover:opacity-0 group-hover:scale-105"
                     : "group-hover:scale-[1.05]"
@@ -92,7 +92,7 @@ export default function LiveProductCardPreview({
                 <img
                   src={displaySecondary}
                   alt="Alternate view"
-                  className="absolute inset-0 object-contain w-full h-full p-2 opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out"
+                  className="absolute inset-0 object-cover w-full h-full opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out"
                 />
               )}
 

@@ -1,3 +1,15 @@
+### [2026-12-18] — Edge-to-Edge Product Card Images (Removed White Padding Border)
+
+**What:**
+- Removed outer image padding (`p-2` / `p-1.5`) and switched `object-contain` to `object-cover` inside the `1:1` (`aspect-square`) product image stage in `ProductCard.tsx`, `LiveProductCardPreview.tsx`, and the mini card preview inside `ProductImageCropperModal.tsx`.
+- Product card images now sit cleanly edge-to-edge with zero white/cream border strips around any side, matching the Admin `1:1` Crop/Zoom Studio preview 1:1.
+
+**Why:** Remove the visible white/off-white border margin around product photos on homepage/shop product cards.
+**How:** Updated CSS classes across 3 frontend TSX files.
+**Impact:** Frontend-only update (zero backend/DB changes); repackaged into `stylishcase_frontend_cpanel.zip`.
+
+---
+
 ### [2026-12-17] — Clean Product Card Image, Bilingual Checkout Labels, Existing-Image Cropper & Sticky Live Preview
 
 **What:**
