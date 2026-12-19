@@ -843,6 +843,19 @@ export default function HomepageSectionsManager({
           </div>
         </div>
 
+        {/* Recommended Showcase Image Ratio & Size Guide */}
+        <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3.5 py-2.5 text-[11px] text-foreground space-y-1">
+          <p className="font-bold text-cyan-400">
+            Recommended Showcase Image Ratio (শোকেস ইমেজের আদর্শ সাইজ ও রেশিও):
+          </p>
+          <p className="text-muted-foreground leading-relaxed">
+            • <strong className="text-foreground">Best:</strong> <span className="font-mono text-foreground">3:4</span> or <span className="font-mono text-foreground">4:5</span> Portrait (<span className="font-mono">800×1000 px</span> / <span className="font-mono">900×1200 px</span>), <strong className="text-foreground">Transparent PNG / WebP</strong> — ব্যাকগ্রাউন্ড ছাড়া পোর্ট্রেট ছবি দিলে 3D ভাসমান ইফেক্ট সবচেয়ে বড় ও সুন্দর দেখায়।
+          </p>
+          <p className="text-muted-foreground leading-relaxed">
+            • <strong className="text-foreground">Alternative:</strong> <span className="font-mono text-foreground">1:1 Square</span> (<span className="font-mono">1000×1000 px</span>, PNG/JPG/WebP) দিলেও সুন্দরভাবে বড় হয়ে দেখাবে।
+          </p>
+        </div>
+
         {/* Selected Highlighted Products (Ordered) */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -869,7 +882,8 @@ export default function HomepageSectionsManager({
             <div className="space-y-1.5">
               {selectedSpotlightIds.map((pid, idx) => {
                 const prod = allCatalogProducts.find((p: any) => Number(p.id) === Number(pid));
-                const rawImg = prod?.images?.[0]?.url || prod?.images?.[0]?.image_url;
+                const customShowcaseImg = homepage.cover_spotlight_images?.[String(pid)];
+                const rawImg = customShowcaseImg || prod?.images?.[0]?.url || prod?.images?.[0]?.image_url;
                 const imgSrc = rawImg ? getImageUrl(rawImg) : PLACEHOLDER_PRODUCT_SVG;
                 return (
                   <div
@@ -883,7 +897,7 @@ export default function HomepageSectionsManager({
                       <img
                         src={imgSrc}
                         alt={prod?.name || `Product #${pid}`}
-                        className="h-9 w-9 rounded-lg object-cover border border-border shrink-0 bg-muted"
+                        className="h-10 w-10 rounded-lg object-contain p-0.5 border border-border shrink-0 bg-muted"
                       />
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-foreground truncate">
@@ -891,13 +905,14 @@ export default function HomepageSectionsManager({
                         </p>
                         <p className="text-[10px] text-muted-foreground truncate">
                           {prod?.category?.name || "Catalog"} · {prod ? formatCurrency(Number(prod.discount_price || prod.base_price || 0)) : ""}
+                          {customShowcaseImg && <span className="ml-1.5 text-cyan-400 font-semibold">• Custom Image</span>}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <label
                         className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-border hover:bg-accent text-[10px] font-bold text-foreground cursor-pointer"
-                        title="Upload transparent phone-back PNG for this highlighted product"
+                        title="Upload custom showcase image (3:4 or 4:5 Portrait PNG/WebP recommended, 800×1000 px)"
                       >
                         {uploadingKey === `spotlight-${pid}` ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -905,11 +920,11 @@ export default function HomepageSectionsManager({
                           <UploadCloud className="h-3 w-3 text-primary" />
                         )}
                         <span className="hidden sm:inline">
-                          {homepage.cover_spotlight_images?.[String(pid)] ? "Change PNG" : "Phone PNG"}
+                          {customShowcaseImg ? "Change Image" : "Custom Image"}
                         </span>
                         <input
                           type="file"
-                          accept="image/png,image/webp"
+                          accept="image/png,image/webp,image/jpeg"
                           className="hidden"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
@@ -927,6 +942,20 @@ export default function HomepageSectionsManager({
                           }}
                         />
                       </label>
+                      {customShowcaseImg && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextImgs = { ...(homepage.cover_spotlight_images || {}) };
+                            delete nextImgs[String(pid)];
+                            setHomepage({ ...homepage, cover_spotlight_images: nextImgs });
+                          }}
+                          className="p-1.5 rounded-lg border border-border hover:bg-rose-500/15 hover:text-rose-400 text-muted-foreground cursor-pointer"
+                          title="Remove custom image (use default product photo)"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => moveSpotlightProduct(idx, -1)}

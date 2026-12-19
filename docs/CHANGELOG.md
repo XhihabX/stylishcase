@@ -1,3 +1,15 @@
+### [2026-12-19] — Larger Spotlight Showcase Images & Admin Image Ratio Guide
+
+**What:**
+- **Larger Spotlight Showcase (`frontend/app/(storefront)/page.tsx`):** Increased the 3D coverflow stage height (`250px / 345px / 390px`), card width (`158px / 230px / 268px`, ~35% wider), image height (`210px / 300px / 340px` with `w-full object-contain rounded-2xl`), and side-card scale (`0.72` / `0.54`) with rebalanced horizontal spacing (`±110%` / `±205%`) so custom showcase images display noticeably larger across mobile, tablet, and desktop.
+- **Admin Showcase Ratio & Size Guide (`frontend/components/admin/HomepageSectionsManager.tsx`):** Added a bilingual English + Bangla **Recommended Showcase Image Ratio** banner (`3:4` or `4:5` Portrait `800×1000 px` / `900×1200 px` Transparent PNG/WebP best; `1:1` Square `1000×1000 px` PNG/JPG/WebP alternative) right above the upload list, enabled JPEG alongside PNG/WebP, rendered uploaded custom showcase photos directly in the row thumbnail, and added a 1-click reset button to revert to the default product photo.
+
+**Why:** Custom showcase photos previously looked too small inside the narrow `118px`/`202px` coverflow cards, and admins had no visible ratio/size guide at the upload spot.
+**How:** Frontend-only sizing & Admin helper UI updates.
+**Impact:** Zero backend/DB changes; repackaged into `stylishcase_frontend_cpanel.zip`.
+
+---
+
 ### [2026-12-19] — Pre-Deployment Hardening (Fixed All 15 Verified Backend & Frontend Audit Gaps)
 
 **What:**

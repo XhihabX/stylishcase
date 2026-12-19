@@ -1148,7 +1148,7 @@ export default function StorefrontHomePage() {
                   </>
                 )}
 
-                <div className="relative h-[208px] sm:h-[296px] lg:h-[338px] w-full">
+                <div className="relative h-[250px] sm:h-[345px] lg:h-[390px] w-full">
                   {showcaseReelItems.map((item, idx) => {
                     let offset = idx - activeIdx;
                     if (offset > total / 2) offset -= total;
@@ -1162,21 +1162,21 @@ export default function StorefrontHomePage() {
                       offset === 0
                         ? 0
                         : offset === -1
-                        ? -118
+                        ? -110
                         : offset === 1
-                        ? 118
+                        ? 110
                         : offset === -2
-                        ? -220
+                        ? -205
                         : offset === 2
-                        ? 220
+                        ? 205
                         : offset < 0
-                        ? -270
-                        : 270;
+                        ? -255
+                        : 255;
 
-                    const scale = isCenter ? 1.18 : absOffset === 1 ? 0.66 : 0.48;
+                    const scale = isCenter ? 1.15 : absOffset === 1 ? 0.72 : 0.54;
                     const liftY = isCenter ? -52 : -48;
                     const tiltDeg = offset === 0 ? 0 : offset < 0 ? -6 : 6;
-                    const opacity = !isVisible ? 0 : isCenter ? 1 : absOffset === 1 ? 0.44 : 0.22;
+                    const opacity = !isVisible ? 0 : isCenter ? 1 : absOffset === 1 ? 0.48 : 0.24;
                     const zIndex = isCenter ? 30 : absOffset === 1 ? 20 : absOffset === 2 ? 10 : 0;
 
                     return (
@@ -1188,7 +1188,7 @@ export default function StorefrontHomePage() {
                           zIndex,
                           pointerEvents: isVisible ? "auto" : "none",
                         }}
-                        className={`coverflow-card absolute left-1/2 top-1/2 w-[118px] sm:w-[178px] lg:w-[202px] ${
+                        className={`coverflow-card absolute left-1/2 top-1/2 w-[158px] sm:w-[230px] lg:w-[268px] ${
                           absOffset === 2 ? "hidden md:block" : ""
                         }`}
                       >
@@ -1228,7 +1228,7 @@ export default function StorefrontHomePage() {
                               alt={item.title}
                               loading={absOffset <= 1 ? "eager" : "lazy"}
                               decoding="async"
-                              className={`h-[172px] sm:h-[258px] lg:h-[292px] w-auto max-w-full object-contain select-none transition-transform duration-300 ${
+                              className={`h-[210px] sm:h-[300px] lg:h-[340px] w-full object-contain rounded-2xl select-none transition-transform duration-300 ${
                                 isCenter
                                   ? "brightness-[1.03] contrast-[1.04] drop-shadow-[0_24px_28px_rgba(14,58,47,0.34)] group-hover:scale-[1.03]"
                                   : "saturate-75 brightness-95 drop-shadow-[0_10px_12px_rgba(14,58,47,0.12)] group-hover:scale-[1.05]"
