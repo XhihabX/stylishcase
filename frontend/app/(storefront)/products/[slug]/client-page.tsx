@@ -450,7 +450,7 @@ export default function ProductDetailPage() {
                   key={activeImg}
                   src={images[activeImg]}
                   alt={product.name}
-                  className="w-full h-full object-contain p-2 sm:p-3"
+                  className="w-full h-full object-cover"
                 />
                 {hasDiscount && discountPct > 0 && (
                   <span className="absolute top-3.5 left-3.5 bg-[#D9534F] text-white px-3 py-1 rounded-full text-xs font-bold shadow-sm z-10">
@@ -499,7 +499,7 @@ export default function ProductDetailPage() {
                           : "border-transparent opacity-75 hover:opacity-100 hover:border-[#E7E5DF]"
                         }`}
                     >
-                      <img src={src} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-contain p-1" />
+                      <img src={src} alt={`Thumbnail ${i + 1}`} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

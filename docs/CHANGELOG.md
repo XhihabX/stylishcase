@@ -1,3 +1,14 @@
+### [2026-12-19] — Edge-to-Edge `1:1` Images on Product Detail Page Gallery & Thumbnails
+
+**What:**
+- Updated `frontend/app/(storefront)/products/[slug]/client-page.tsx` so both the main product gallery photo (`object-contain p-2 sm:p-3` → `object-cover`) and the 4-column thumbnail list below it (`object-contain p-1` → `object-cover`) fill their `1:1` square frames completely edge-to-edge with zero white/cream side bars or padding.
+
+**Why:** Remove white/off-white gaps on the sides of product photos and thumbnails on the Product Detail Page so it matches the edge-to-edge Product Cards.
+**How:** Updated 2 `<img>` classNames in `products/[slug]/client-page.tsx`.
+**Impact:** Frontend-only change (zero backend/DB changes); repackaged into `stylishcase_frontend_cpanel.zip`.
+
+---
+
 ### [2026-12-18] — Edge-to-Edge Product Card Images (Removed White Padding Border)
 
 **What:**
