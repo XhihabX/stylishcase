@@ -11,12 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Isolate ALTER DATABASE so lack of DB-level privilege on shared cPanel does not skip ALTER TABLE
         try {
             $dbName = DB::getDatabaseName();
             if ($dbName) {
                 DB::statement("ALTER DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;");
             }
+        } catch (\Throwable $e) {
+            logger()->warning('Database-level utf8mb4 alter skipped: ' . $e->getMessage());
+        }
 
+        try {
             $tables = [
                 'products',
                 'product_categories',
@@ -46,7 +51,7 @@ return new class extends Migration
             }
         } catch (\Throwable $e) {
             // Fail gracefully if driver does not support alter or in sqlite test environments
-            logger()->warning('Database utf8mb4 conversion migration error: ' . $e->getMessage());
+            logger()->warning('Table utf8mb4 conversion migration error: ' . $e->getMessage());
         }
     }
 

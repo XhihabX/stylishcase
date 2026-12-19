@@ -32,9 +32,20 @@
     RewriteRule ^ index.php [L]
 </IfModule>
 
+# Block Sensitive Dotfiles (.env, .git, .htaccess, etc.)
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
 # Security headers
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options nosniff
-    Header always set X-Frame-Options SAMEORIGIN
+    Header always set X-Frame-Options DENY
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

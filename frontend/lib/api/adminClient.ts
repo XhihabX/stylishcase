@@ -44,12 +44,11 @@ adminClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const is401 = error.response?.status === 401;
+    const isLoginAttempt = error.config?.url?.includes('/admin/login');
 
-    // Only force redirect to login if the auth check endpoint explicitly fails with 401
-    const isAuthEndpoint = error.config?.url?.includes('/auth/me') || error.config?.url?.includes('/admin/login');
-
-    if (is401 && isAuthEndpoint && typeof window !== "undefined") {
-      if (window.location.pathname.includes("/adminportal") && !window.location.pathname.includes("/login")) {
+    if (is401 && !isLoginAttempt && typeof window !== "undefined") {
+      const hadToken = Boolean(localStorage.getItem(ADMIN_TOKEN_KEY));
+      if (hadToken && window.location.pathname.includes("/adminportal") && !window.location.pathname.includes("/login")) {
         localStorage.removeItem(ADMIN_TOKEN_KEY);
         localStorage.removeItem("uics_admin_user");
         window.location.href = "/adminportal/superadmin/login/";

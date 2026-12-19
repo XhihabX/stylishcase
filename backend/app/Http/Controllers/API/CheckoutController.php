@@ -132,11 +132,17 @@ class CheckoutController extends Controller
                     : 'Order placed successfully.',
                 'data'    => $order
             ], 201);
-        } catch (\Exception $e) {
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage()
             ], 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Checkout processing error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => config('app.debug') ? $e->getMessage() : 'Unable to process your order right now. Please try again.',
+            ], 500);
         }
     }
 }

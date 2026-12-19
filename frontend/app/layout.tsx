@@ -80,7 +80,7 @@ const ORGANIZATION_JSON_LD = {
       "@id": `${SITE_URL}/#organization`,
       name: "Stylish Case BD",
       url: SITE_URL,
-      logo: `${SITE_URL}/hero-samsung.jpg`,
+      logo: `${SITE_URL}/icon-512.png`,
       areaServed: {
         "@type": "Country",
         name: "Bangladesh",

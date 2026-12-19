@@ -725,6 +725,9 @@ class ProductController extends Controller
         }
 
         $fullPath = $targetDir . '/' . $filename;
+        if (!file_exists($fullPath) || filesize($fullPath) === 0) {
+            throw new \RuntimeException("Failed to persist uploaded product image file to storage.");
+        }
 
         // 2. Mirror file to public_html/storage and public/storage if directories exist
         $mirrorDirs = [
@@ -738,12 +741,12 @@ class ProductController extends Controller
                     if (!file_exists($mDir)) {
                         @mkdir($mDir, 0755, true);
                     }
-                    if (file_exists($fullPath)) {
-                        @copy($fullPath, $mDir . '/' . $filename);
+                    if (!@copy($fullPath, $mDir . '/' . $filename)) {
+                        \Illuminate\Support\Facades\Log::warning("Failed to mirror uploaded product image {$relativePath} to {$mDir}");
                     }
                 }
             } catch (\Throwable $e) {
-                // Ignore secondary mirror exceptions
+                \Illuminate\Support\Facades\Log::warning("Mirror exception for {$relativePath}: " . $e->getMessage());
             }
         }
 

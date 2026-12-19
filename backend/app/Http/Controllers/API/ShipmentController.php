@@ -65,9 +65,12 @@ class ShipmentController extends Controller
             $this->shipmentService->handleWebhook($provider, $request->all());
             
             return response()->json(['success' => true]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Courier webhook processing error: " . $e->getMessage());
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 400);
+            return response()->json([
+                'success' => false,
+                'message' => config('app.debug') ? $e->getMessage() : 'Webhook processing failed.',
+            ], 400);
         }
     }
 }

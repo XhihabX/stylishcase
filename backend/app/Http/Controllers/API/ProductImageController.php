@@ -126,7 +126,7 @@ class ProductImageController extends Controller
     private function storeFileSafely($file, string $folder = 'products', string $disk = 'public'): string
     {
         $guessedExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: 'jpg'));
-        $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic'];
         $extension = in_array($guessedExt, $allowedExts, true) ? $guessedExt : 'jpg';
         $filename = \Illuminate\Support\Str::random(40) . '.' . $extension;
         $relativePath = $folder . '/' . $filename;
@@ -148,6 +148,9 @@ class ProductImageController extends Controller
         }
 
         $fullPath = $targetDir . '/' . $filename;
+        if (!file_exists($fullPath) || filesize($fullPath) === 0) {
+            throw new \RuntimeException("Failed to persist uploaded image file to storage.");
+        }
 
         // 2. Mirror file to public_html/storage and public/storage if directories exist
         $mirrorDirs = [
@@ -161,12 +164,12 @@ class ProductImageController extends Controller
                     if (!file_exists($mDir)) {
                         @mkdir($mDir, 0755, true);
                     }
-                    if (file_exists($fullPath)) {
-                        @copy($fullPath, $mDir . '/' . $filename);
+                    if (!@copy($fullPath, $mDir . '/' . $filename)) {
+                        \Illuminate\Support\Facades\Log::warning("Failed to mirror uploaded image {$relativePath} to {$mDir}");
                     }
                 }
             } catch (\Throwable $e) {
-                // Ignore secondary mirror exceptions
+                \Illuminate\Support\Facades\Log::warning("Mirror exception for {$relativePath}: " . $e->getMessage());
             }
         }
 

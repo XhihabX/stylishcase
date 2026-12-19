@@ -267,9 +267,10 @@ class AdminOrderController extends Controller
                 'message' => 'Order moved to recycle bin successfully.'
             ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Order delete failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to delete order: ' . $e->getMessage()
+                'message' => config('app.debug') ? ('Failed to delete order: ' . $e->getMessage()) : 'Failed to delete order. Please try again.',
             ], 500);
         }
     }

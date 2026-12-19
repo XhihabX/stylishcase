@@ -75,10 +75,9 @@ Route::get('/health', function () {
     }
 
     $checks['timestamp'] = now()->toISOString();
-    $checks['environment'] = app()->environment();
 
     return response()->json($checks, $status);
-});
+})->middleware('throttle:30,1');
 
 // Web migration runner for cPanel environments (POST-only; guarded by active admin token or X-Migration-Key header)
 Route::post('/system/migrate', function (\Illuminate\Http\Request $request) {
@@ -122,12 +121,18 @@ Route::post('/system/migrate', function (\Illuminate\Http\Request $request) {
             $logs[] = "Added last_login_at to users table";
         }
 
-        // 2. Auto-patch products table & orders status column
+        // 2. Auto-patch products table & orders columns
         if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'size_guide')) {
             \Illuminate\Support\Facades\Schema::table('products', function ($table) {
-                $table->json('size_guide')->nullable();
+                $table->text('size_guide')->nullable();
             });
-            $logs[] = "Added size_guide to products table";
+            $logs[] = "Added size_guide (text) to products table";
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('orders', 'admin_notes')) {
+            \Illuminate\Support\Facades\Schema::table('orders', function ($table) {
+                $table->text('admin_notes')->nullable();
+            });
+            $logs[] = "Added admin_notes (text) to orders table";
         }
         try {
             \Illuminate\Support\Facades\DB::statement("ALTER TABLE orders MODIFY COLUMN status VARCHAR(50) NOT NULL DEFAULT 'pending'");
@@ -152,8 +157,13 @@ Route::post('/system/migrate', function (\Illuminate\Http\Request $request) {
                 $artisanOutput .= "\nSeeding: " . \Illuminate\Support\Facades\Artisan::output();
             }
         } catch (\Throwable $mErr) {
-            $artisanOutput = "Migration notice: " . $mErr->getMessage();
-            $logs[] = "Ignored duplicate/existing column notice during migrate: " . $mErr->getMessage();
+            \Illuminate\Support\Facades\Log::error('System migration failed: ' . $mErr->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Migration failed. Check server logs for details.',
+                'patches' => $logs,
+                'error'   => config('app.debug') ? $mErr->getMessage() : 'Migration execution error.',
+            ], 500);
         }
 
         // 4. Clear config, route, and application cache

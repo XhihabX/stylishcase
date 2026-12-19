@@ -39,27 +39,33 @@ export default function ProductDetailPage() {
   const [resolvedId, setResolvedId] = useState<number>(() => {
     const queryId = searchParams?.get("id");
     if (queryId && !Number.isNaN(Number(queryId))) return Number(queryId);
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/\/products\/(\d+)/);
+      if (match && match[1]) return Number(match[1]);
+    }
     const paramId = params?.id ? Number(params.id) : NaN;
     return !Number.isNaN(paramId) ? paramId : 1;
   });
 
   useEffect(() => {
+    let nextId: number | null = null;
     const queryId = searchParams?.get("id");
     if (queryId && !Number.isNaN(Number(queryId))) {
-      setResolvedId(Number(queryId));
-      return;
-    }
-    if (typeof window !== "undefined") {
+      nextId = Number(queryId);
+    } else if (typeof window !== "undefined") {
       const match = window.location.pathname.match(/\/products\/(\d+)/);
       if (match && match[1]) {
-        setResolvedId(Number(match[1]));
-        return;
+        nextId = Number(match[1]);
       }
     }
-    if (params?.id && !Number.isNaN(Number(params.id))) {
-      setResolvedId(Number(params.id));
+    if (nextId === null && params?.id && !Number.isNaN(Number(params.id))) {
+      nextId = Number(params.id);
     }
-  }, [params?.id, searchParams]);
+    if (nextId !== null && nextId !== resolvedId) {
+      setResolvedId(nextId);
+      setIsInitialized(false);
+    }
+  }, [params?.id, searchParams, resolvedId]);
 
   const productId = resolvedId;
   const router = useRouter();
@@ -142,9 +148,9 @@ export default function ProductDetailPage() {
     );
   };
 
-  // Populate state on product load
+  // Populate state on product load (strictly match product.id === productId to prevent cross-product overwrite)
   useEffect(() => {
-    if (product && !isInitialized) {
+    if (product && Number(product.id) === Number(productId) && !isInitialized) {
       setProductType(product.product_type || (product.variants && product.variants.length > 1 ? "variant" : "simple"));
       setForm({
         name: product.name || "",

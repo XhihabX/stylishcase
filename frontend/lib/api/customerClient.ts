@@ -43,6 +43,22 @@ customerClient.interceptors.request.use((config) => {
 customerClient.interceptors.response.use(
   (response) => response,
   async (error) => {
+    const is401 = error.response?.status === 401;
+    const isLoginOrRegister =
+      error.config?.url?.includes("/storefront/login") ||
+      error.config?.url?.includes("/storefront/register");
+
+    if (is401 && !isLoginOrRegister && typeof window !== "undefined") {
+      if (localStorage.getItem(CUSTOMER_TOKEN_KEY)) {
+        localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+        localStorage.removeItem("customer_user");
+        window.dispatchEvent(new Event("customer-auth-change"));
+        if (window.location.pathname.startsWith("/account")) {
+          window.location.href = "/login/";
+        }
+      }
+    }
+
     return Promise.reject(error);
   }
 );

@@ -7,7 +7,13 @@ import { apiClient } from "@/lib/api/client";
 import { ChevronRight, Loader2, FileText } from "lucide-react";
 
 export default function CmsPageClient({ slug }: { slug: string }) {
-  const [resolvedSlug, setResolvedSlug] = useState<string>(slug);
+  const [resolvedSlug, setResolvedSlug] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/^\/pages\/([^/]+)/);
+      if (match && match[1]) return decodeURIComponent(match[1]);
+    }
+    return slug;
+  });
   const [sanitizedHtml, setSanitizedHtml] = useState<string>("");
 
   useEffect(() => {

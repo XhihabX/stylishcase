@@ -1,3 +1,24 @@
+### [2026-12-19] — Pre-Deployment Hardening (Fixed All 15 Verified Backend & Frontend Audit Gaps)
+
+**What:**
+- **Backend Hardening (`backend/`):**
+  - Guarded `2026_08_27_200000_add_performance_indexes_to_all_tables.php` with `Schema::hasColumn(...)` and isolated `ALTER DATABASE` in `2026_10_01_000002_convert_database_charset_to_utf8mb4.php` so fresh cPanel MySQL migrations never crash or skip table utf8mb4 conversions.
+  - Updated `/api/v1/system/migrate` in `routes/api.php` to use `text` for `products.size_guide`, ensure `orders.admin_notes` exists, and return HTTP `500` on real migration failure; added `throttle:30,1` on `/api/v1/health` and removed `environment` disclosure.
+  - Added `<FilesMatch "^\.">` dotfile block to `backend/public/.htaccess` and aligned `X-Frame-Options: DENY` with `SecurityHeadersMiddleware.php`.
+  - Added `app.frontend_url` in `config/app.php`, included apex & `www` origins in `config/cors.php`, and updated fallback sender in `config/mail.php` to `noreply@stylishcasebd.com`.
+  - Hardened `storeFileSafely()` in `ProductImageController.php`, `SettingsController.php`, and `ProductController.php` (`avif`/`heic` support, `file_exists` persistence check, mirror failure logging) and gated raw `500` exception messages behind `config('app.debug')` across `CheckoutController`, `ShipmentController`, `SettingsController`, and `AdminOrderController`.
+- **Frontend Hardening (`frontend/`):**
+  - Fixed Edit Product (`products/[id]/client-page.tsx`) to initialize `resolvedId` synchronously from `window.location.pathname`, reset `isInitialized` on ID change, and verify `product.id === productId` before hydrating form state.
+  - Upgraded `frontend/public/.htaccess`: anchored Rule 4 (`^/products/[^/]+/?$`), added `www` → apex 301 redirect, added `<Files "sw.js">` `no-cache` override, and removed blanket Rule 6 `/index.html` fallback so unknown URLs return genuine HTTP `404` (`404.html`).
+  - Added mid-session `401` token cleanup & login redirect in `adminClient.ts` and `customerClient.ts`.
+  - Added trailing slashes to `sitemap.ts`, initialized `CmsPageClient.tsx` slug synchronously from `window.location.pathname`, and fixed Organization JSON-LD `logo` in `app/layout.tsx` to `/icon-512.png`.
+
+**Why:** Close every verified Critical, Medium, and Minor pre-deployment gap across backend, frontend, routing, caching, and security before production rollout.
+**How:** Targeted fixes across 11 backend files and 7 frontend files, verified by full PHPUnit suite and Next.js static export build.
+**Impact:** Zero live DB migrations required; both `stylishcase_frontend_cpanel.zip` and live-safe `stylishcase_backend_cpanel.zip` rebuilt and pushed to GitHub `main`.
+
+---
+
 ### [2026-12-19] — Edge-to-Edge `1:1` Images on Product Detail Page Gallery & Thumbnails
 
 **What:**

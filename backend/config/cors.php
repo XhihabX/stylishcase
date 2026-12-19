@@ -22,6 +22,8 @@ return [
             env('FRONTEND_URL'),
             env('ADMIN_URL'),
             env('APP_URL'),
+            'https://stylishcasebd.com',
+            'https://www.stylishcasebd.com',
         ],
         env('APP_ENV', 'production') !== 'production'
             ? ['http://localhost:3000', 'http://127.0.0.1:3000']

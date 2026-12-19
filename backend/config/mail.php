@@ -104,7 +104,7 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'noreply@stylishcase.com'),
+        'address' => env('MAIL_FROM_ADDRESS', 'noreply@stylishcasebd.com'),
         'name'    => env('MAIL_FROM_NAME', 'Stylish Case BD'),
     ],
 

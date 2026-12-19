@@ -167,9 +167,10 @@ class SettingsController extends Controller
                 'message'  => 'Site logo uploaded successfully.'
             ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Logo upload error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Logo upload error: ' . $e->getMessage(),
+                'message' => config('app.debug') ? ('Logo upload error: ' . $e->getMessage()) : 'Failed to upload site logo. Please try again.',
             ], 500);
         }
     }
@@ -193,9 +194,10 @@ class SettingsController extends Controller
                 'message'   => 'Image uploaded successfully.'
             ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Settings image upload error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Image upload error: ' . $e->getMessage(),
+                'message' => config('app.debug') ? ('Image upload error: ' . $e->getMessage()) : 'Failed to upload image. Please try again.',
             ], 500);
         }
     }
@@ -211,9 +213,10 @@ class SettingsController extends Controller
 
             return response()->json($result, $result['success'] ? 200 : 400);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Meta CAPI test error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Meta CAPI Test Error: ' . $e->getMessage(),
+                'message' => config('app.debug') ? ('Meta CAPI Test Error: ' . $e->getMessage()) : 'Meta CAPI test request failed. Check credentials and server logs.',
             ], 500);
         }
     }
@@ -221,8 +224,8 @@ class SettingsController extends Controller
     private function storeFileSafely($file, string $folder = 'settings', string $disk = 'public'): string
     {
         $folder = in_array($folder, self::ALLOWED_UPLOAD_FOLDERS, true) ? $folder : 'settings';
-        $allowedExt = ['jpeg', 'jpg', 'png', 'gif', 'webp', 'svg'];
-        $rawExt = strtolower((string) ($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg'));
+        $allowedExt = ['jpeg', 'jpg', 'png', 'gif', 'webp', 'avif'];
+        $rawExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: 'jpg'));
         $extension = in_array($rawExt, $allowedExt, true) ? $rawExt : 'jpg';
         $filename = \Illuminate\Support\Str::random(40) . '.' . $extension;
         $relativePath = $folder . '/' . $filename;
@@ -234,24 +237,19 @@ class SettingsController extends Controller
 
         $fullPath = $targetDir . '/' . $filename;
 
-        // Sanitize SVG uploads against embedded scripts / event handlers
-        if ($extension === 'svg') {
-            $svgRaw = file_get_contents($file->getRealPath());
-            $svgClean = preg_replace('/<script\b[^>]*>(.*?)<\/script>/is', '', (string) $svgRaw);
-            $svgClean = preg_replace('/\bon[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', (string) $svgClean);
-            $svgClean = preg_replace('/javascript\s*:/i', '', (string) $svgClean);
-            file_put_contents($fullPath, $svgClean);
-        } else {
-            // 1. Primary: Use Laravel's native UploadedFile move method
-            try {
-                $file->move($targetDir, $filename);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("File move fallback triggered for {$relativePath}: " . $e->getMessage());
-                $srcPath = $file->getRealPath();
-                if ($srcPath && file_exists($srcPath)) {
-                    @file_put_contents($fullPath, file_get_contents($srcPath));
-                }
+        // 1. Primary: Use Laravel's native UploadedFile move method
+        try {
+            $file->move($targetDir, $filename);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("File move fallback triggered for {$relativePath}: " . $e->getMessage());
+            $srcPath = $file->getRealPath();
+            if ($srcPath && file_exists($srcPath)) {
+                @file_put_contents($fullPath, file_get_contents($srcPath));
             }
+        }
+
+        if (!file_exists($fullPath) || filesize($fullPath) === 0) {
+            throw new \RuntimeException("Failed to persist uploaded image file to storage.");
         }
 
         // 2. Mirror file to public_html/storage and public/storage if directories exist
@@ -266,12 +264,12 @@ class SettingsController extends Controller
                     if (!file_exists($mDir)) {
                         @mkdir($mDir, 0755, true);
                     }
-                    if (file_exists($fullPath)) {
-                        @copy($fullPath, $mDir . '/' . $filename);
+                    if (!@copy($fullPath, $mDir . '/' . $filename)) {
+                        \Illuminate\Support\Facades\Log::warning("Failed to mirror uploaded file {$relativePath} to {$mDir}");
                     }
                 }
             } catch (\Throwable $e) {
-                // Ignore secondary mirror exceptions
+                \Illuminate\Support\Facades\Log::warning("Mirror exception for {$relativePath}: " . $e->getMessage());
             }
         }
 

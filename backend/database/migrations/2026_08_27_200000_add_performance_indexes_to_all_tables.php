@@ -37,7 +37,7 @@ return new class extends Migration
                 if (!in_array('idx_products_category_id', $existingIndexes)) {
                     $table->index('category_id', 'idx_products_category_id');
                 }
-                if (!in_array('idx_products_is_featured', $existingIndexes)) {
+                if (Schema::hasColumn('products', 'is_featured') && !in_array('idx_products_is_featured', $existingIndexes)) {
                     $table->index('is_featured', 'idx_products_is_featured');
                 }
                 if (!in_array('idx_products_created_at', $existingIndexes)) {
@@ -77,8 +77,10 @@ return new class extends Migration
                 if (!in_array('idx_order_items_order_id', $existingIndexes)) {
                     $table->index('order_id', 'idx_order_items_order_id');
                 }
-                if (!in_array('idx_order_items_product_id', $existingIndexes)) {
+                if (Schema::hasColumn('order_items', 'product_id') && !in_array('idx_order_items_product_id', $existingIndexes)) {
                     $table->index('product_id', 'idx_order_items_product_id');
+                } elseif (Schema::hasColumn('order_items', 'product_variant_id') && !in_array('idx_order_items_variant_id', $existingIndexes)) {
+                    $table->index('product_variant_id', 'idx_order_items_variant_id');
                 }
             });
         }
