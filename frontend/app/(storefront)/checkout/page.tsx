@@ -4,6 +4,7 @@ import { useCart, CartItem, getVariantAvailableStock } from "@/lib/context/CartC
 import { useCustomerAuth } from "@/lib/hooks/useCustomerAuth";
 import { useCheckout, useValidateCoupon, useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { formatVariantLabel, getVariantImage } from "@/lib/utils/variantUtils";
 import {
   CheckCircle2,
   Loader2,
@@ -965,19 +966,9 @@ export default function CheckoutPage() {
               {/* Cart Items List */}
               <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
                 {checkoutItems.map((item, i) => {
-                  const firstImg = item.product?.images?.[0] as any;
-                  const imgUrl = getImageUrl(
-                    item.variant?.image_url ||
-                      firstImg?.url ||
-                      firstImg?.image_url ||
-                      firstImg ||
-                      (item.product as any)?.image_url ||
-                      (item.product as any)?.primary_image
-                  );
+                  const imgUrl = getVariantImage(item.variant, item.product);
                   const unitPrice = getItemEffectivePrice(item);
-                  const variantMeta = [item.variant?.size, item.variant?.color]
-                    .filter(Boolean)
-                    .join(" · ") || "Standard";
+                  const variantMeta = formatVariantLabel(item.variant);
                   const selectableVariants: any[] = Array.isArray(item.product?.variants)
                     ? item.product.variants.filter((v: any) => v.is_active !== false)
                     : [];
@@ -990,7 +981,7 @@ export default function CheckoutPage() {
                       <img
                         src={imgUrl}
                         alt={item.product?.name}
-                        className="w-16 h-16 object-contain p-1 rounded-xl shrink-0 bg-[#F7F6F2] border border-[#EAE8E2]"
+                        className="w-16 h-16 object-cover rounded-xl shrink-0 bg-[#F7F6F2] border border-[#EAE8E2]"
                         onError={handleImageError}
                       />
                       <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
@@ -1008,16 +999,22 @@ export default function CheckoutPage() {
                           </button>
                         </div>
 
+                        {/* Clear Selected Variant Confirmation Badge */}
+                        <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E6F1ED] text-[#0E3A2F] text-[10.5px] font-bold w-fit max-w-full truncate">
+                          <span>Selected:</span>
+                          <span className="truncate">{variantMeta}</span>
+                        </div>
+
                         {selectableVariants.length > 1 ? (
                           <select
-                            aria-label={`Select model or color for ${item.product?.name}`}
+                            aria-label={`Select variant for ${item.product?.name}`}
                             value={item.variant?.id || ""}
                             onChange={(e) => handleVariantChange(item, Number(e.target.value))}
                             className="w-full text-[11px] font-medium bg-white border border-[#DCD8CE] rounded-lg px-2 py-1 text-[#12231E] focus:outline-none focus:border-[#0E3A2F]"
                           >
                             {selectableVariants.map((v: any) => (
                               <option key={v.id} value={v.id}>
-                                {[v.size, v.color].filter(Boolean).join(" · ") || v.sku || "Standard"}
+                                {formatVariantLabel(v)}
                               </option>
                             ))}
                           </select>

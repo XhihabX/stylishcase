@@ -17,7 +17,7 @@ class AdminOrderController extends Controller
         $baseQuery = Order::with([
                 'customer',
                 'payments',
-                'items.variant:id,product_id,size,color,image_url',
+                'items.variant:id,product_id,size,color,attributes,image_url',
                 'items.variant.product:id,name',
                 'items.variant.product.images:id,product_id,url,is_primary',
                 'shipment',

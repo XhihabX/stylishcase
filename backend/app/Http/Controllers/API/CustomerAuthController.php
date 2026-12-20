@@ -127,7 +127,7 @@ class CustomerAuthController extends Controller
         }
 
         $orders = \App\Models\Order::with([
-                'items.variant:id,product_id,sku,size,color,image_url,price,discount_price',
+                'items.variant:id,product_id,sku,size,color,attributes,image_url,price,discount_price',
                 'items.variant.product:id,name,slug',
                 'items.variant.product.images:id,product_id,url,is_primary',
                 'statusHistory',

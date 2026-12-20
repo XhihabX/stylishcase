@@ -3,6 +3,7 @@
 import { useOrder, useUpdateOrderStatus, useUpdateAdminNotes, useMarkPaid, useCreateShipment } from "@/lib/hooks/useOrders";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { getVariantAttributes, getVariantImage } from "@/lib/utils/variantUtils";
 import { EditOrderModal } from "../edit-order-modal";
 import { BdCourierModal } from "../bd-courier-modal";
 import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
@@ -191,11 +192,8 @@ export default function OrderDetailsPage() {
             </div>
             <div className="divide-y divide-border/40">
               {order.items?.map(item => {
-                const rawImg =
-                  (item as any).variant?.image_url ||
-                  (item as any).variant?.product?.images?.[0]?.url ||
-                  (item as any).variant?.product?.images?.[0]?.image_url;
-                const thumbSrc = rawImg ? getImageUrl(rawImg) : PLACEHOLDER_PRODUCT_SVG;
+                const thumbSrc = getVariantImage((item as any).variant, (item as any).variant?.product);
+                const attrPairs = getVariantAttributes((item as any).variant);
                 return (
                 <div key={item.id} className="p-5 flex gap-4">
                   <div className="h-14 w-14 shrink-0 rounded-xl bg-accent/20 border border-border flex items-center justify-center relative">
@@ -215,16 +213,18 @@ export default function OrderDetailsPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-foreground">{item.name_snapshot}</p>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                      {(item as any).variant?.size && (
-                        <span className="px-2 py-0.5 rounded-md bg-accent/60 border border-border text-[11px] font-semibold text-foreground">
-                          {(item as any).variant.size}
+                      {attrPairs.map(([k, val]) => (
+                        <span
+                          key={k}
+                          className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${
+                            /colou?r/i.test(k)
+                              ? "bg-primary/15 border-primary/30 text-primary"
+                              : "bg-accent/60 border-border text-foreground"
+                          }`}
+                        >
+                          {k}: {val}
                         </span>
-                      )}
-                      {(item as any).variant?.color && (
-                        <span className="px-2 py-0.5 rounded-md bg-primary/15 border border-primary/30 text-[11px] font-bold text-primary">
-                          Color: {(item as any).variant.color}
-                        </span>
-                      )}
+                      ))}
                       <span className="text-[11px] text-muted-foreground font-mono">SKU: {item.sku_snapshot}</span>
                     </div>
                   </div>

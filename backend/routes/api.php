@@ -134,6 +134,12 @@ Route::post('/system/migrate', function (\Illuminate\Http\Request $request) {
             });
             $logs[] = "Added admin_notes (text) to orders table";
         }
+        if (\Illuminate\Support\Facades\Schema::hasTable('product_variants') && !\Illuminate\Support\Facades\Schema::hasColumn('product_variants', 'attributes')) {
+            \Illuminate\Support\Facades\Schema::table('product_variants', function ($table) {
+                $table->json('attributes')->nullable()->after('color');
+            });
+            $logs[] = "Added attributes (json) to product_variants table";
+        }
         try {
             \Illuminate\Support\Facades\DB::statement("ALTER TABLE orders MODIFY COLUMN status VARCHAR(50) NOT NULL DEFAULT 'pending'");
             $logs[] = "Altered orders table status column to VARCHAR(50)";

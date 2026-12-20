@@ -3,6 +3,7 @@
 import { useCart, getEffectiveItemPrice, getVariantAvailableStock } from "@/lib/context/CartContext";
 import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { formatVariantLabel, getVariantImage } from "@/lib/utils/variantUtils";
 import { X, Minus, Plus, ShoppingBag, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -101,7 +102,7 @@ export default function CartDrawer() {
           ) : (
             <div className="space-y-3.5">
               {items.map((item) => {
-                const imgSrc = getImageUrl(item.variant?.image_url || item.product.images?.[0]);
+                const imgSrc = getVariantImage(item.variant, item.product);
                 const unitPrice = getEffectiveItemPrice(item.product, item.variant);
                 const maxStock = getVariantAvailableStock(item.variant);
                 const atMaxStock = maxStock !== null && maxStock > 0 && item.quantity >= maxStock;
@@ -136,7 +137,7 @@ export default function CartDrawer() {
                           {item.product.name}
                         </h3>
                         <p className="text-xs text-[#5A6B65] mt-0.5 font-medium">
-                          {[item.variant?.size, item.variant?.color].filter(Boolean).join(" · ") || "Standard"}
+                          {formatVariantLabel(item.variant)}
                         </p>
                       </div>
                       <div className="flex items-center justify-between mt-2.5">

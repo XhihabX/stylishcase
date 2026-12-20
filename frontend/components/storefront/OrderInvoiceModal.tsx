@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { X, Printer, CheckCircle2, Phone, Mail, MapPin, ShieldCheck } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { formatVariantLabel } from "@/lib/utils/variantUtils";
 import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 
 export interface InvoiceOrderInput {
@@ -345,9 +346,7 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
                     item.product_name ||
                     item.name ||
                     "Stylish Case Accessory";
-                  const variantMeta = [item.variant?.size, item.variant?.color]
-                    .filter(Boolean)
-                    .join(" · ");
+                  const variantMeta = item.variant ? formatVariantLabel(item.variant, "") : "";
                   const sub =
                     variantMeta || item.variant_details || item.sku_snapshot || "";
 

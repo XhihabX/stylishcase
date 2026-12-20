@@ -1,3 +1,26 @@
+### [2026-12-20] — Dynamic Custom Variant Attributes + End-to-End Variant/Image Sync + Clean Steadfast Address
+
+**What:**
+- **Dynamic Custom Variant Attributes (Backend + Admin):**
+  - Added migration `2026_12_20_000001_add_attributes_to_product_variants_table.php` (plus safe `Schema::hasColumn` auto-patch in `ProductController::ensureColumnsExist()` and `/api/v1/system/migrate`) adding nullable `attributes` JSON column to `product_variants`.
+  - Updated `ProductVariant.php` (`attributes` cast + `display_label` accessor), `ProductController.php`, `OrderService.php`, `AdminOrderController.php`, `CustomerAuthController.php`, and `StorefrontController.php` to store and return full custom attributes alongside legacy `size`/`color`.
+  - Upgraded Admin Add Product (`products/new/client-page.tsx`) and Edit Product (`products/[id]/client-page.tsx`) with renameable option names, **`+ Add Variant Option`** (up to 4 custom options like `Phone Model`, `Color`, `Shape: V-Shape / Round Shape`, `Material`), and per-variant photo selection alongside Color Photo Mapping.
+- **End-to-End Variant & Image Synchronization (Storefront → Checkout → Admin Orders):**
+  - Created `frontend/lib/utils/variantUtils.ts` (`extractProductOptionGroups`, `getVariantAttributes`, `formatVariantLabel`, `getVariantImage`).
+  - Upgraded Product Detail Page (`products/[slug]/client-page.tsx`) to render dynamic pill groups for every custom attribute, automatically switch the main gallery photo to the selected variant's assigned `image_url`, and show a `"সিলেক্ট করা ভ্যারিয়েন্ট"` confirmation strip.
+  - Upgraded Checkout (`checkout/page.tsx`) to show the exact selected variant photo (`getVariantImage`), a highlighted `"Selected:"` badge, and full custom-attribute variant selector.
+  - Upgraded Admin Orders List (`orders/page.tsx`), Admin Order Detail (`orders/[id]/client-page.tsx`), Cart Drawer (`CartDrawer.tsx`), Order Invoice (`OrderInvoiceModal.tsx`), Account Order History (`account/page.tsx`), and Track Order to consistently display the ordered variant's exact photo and custom attributes.
+- **Clean Steadfast Courier Address (`backend/app/Couriers/SteadfastCourier.php`):**
+  - Stripped internal shipping zone labels (`Inside Dhaka`, `Outside Dhaka`, `inside_dhaka`, `outside_dhaka`) from `recipient_address` so Steadfast API receives ONLY the customer's clean typed delivery address.
+- **Automated Regression Verification (`ProductionReadinessTest.php`):**
+  - Added `test_dynamic_custom_variant_attributes_sync_and_clean_steadfast_address` verifying custom `Shape: V-Shape` creation, checkout, Track Order, Admin Orders List, and clean Steadfast `recipient_address` (**32/32 PHPUnit tests passing**, **58/58 Next.js static pages exported**).
+
+**Why:** Support customizable variant options/names (such as phone case shapes/materials), guarantee 100% visual & variant-ID sync from storefront selection to admin fulfillment, and keep Steadfast courier addresses clean without internal zone tags.
+**How:** Nullable JSON `attributes` column + shared `variantUtils` + clean address formatting in `SteadfastCourier`.
+**Impact:** Backwards-compatible with all existing products; includes 1-line phpMyAdmin SQL (`ALTER TABLE product_variants ADD COLUMN attributes JSON NULL AFTER color;`) + auto-patch.
+
+---
+
 ### [2026-12-19] — Larger Spotlight Showcase Images & Admin Image Ratio Guide
 
 **What:**

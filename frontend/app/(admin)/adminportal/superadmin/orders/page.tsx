@@ -1,7 +1,8 @@
 "use client";
 
 import { useOrders, useUpdateOrderStatus, useUpdateAdminNotes, useDeleteOrder } from "@/lib/hooks/useOrders";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { formatVariantLabel, getVariantImage } from "@/lib/utils/variantUtils";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { EditOrderModal } from "./edit-order-modal";
@@ -986,13 +987,34 @@ export default function AdminOrdersPage() {
 
                       {/* Items */}
                       <td className="px-5 py-4">
-                        <span className="px-2.5 py-1 rounded-lg bg-accent/40 text-foreground text-xs font-semibold border border-border">
-                          {order.items?.length || 0} {order.items?.length === 1 ? 'item' : 'items'}
-                        </span>
-                        {order.items && order.items.length > 0 && (
-                          <p className="text-[11px] text-muted-foreground truncate max-w-[180px] mt-1">
-                            {order.items[0]?.name_snapshot} {order.items.length > 1 ? `+${order.items.length - 1} more` : ''}
-                          </p>
+                        {order.items && order.items.length > 0 ? (
+                          <div className="flex items-center gap-2.5 max-w-[240px]">
+                            <img
+                              src={getVariantImage((order.items[0] as any)?.variant, (order.items[0] as any)?.variant?.product)}
+                              alt={order.items[0]?.name_snapshot || "Ordered item"}
+                              loading="lazy"
+                              className="h-10 w-10 rounded-lg object-cover border border-border bg-accent/20 shrink-0"
+                              onError={(e) => {
+                                const t = e.currentTarget as HTMLImageElement;
+                                t.onerror = null;
+                                t.src = PLACEHOLDER_PRODUCT_SVG;
+                              }}
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-foreground truncate">
+                                {order.items[0]?.name_snapshot}
+                                {order.items.length > 1 ? ` +${order.items.length - 1}` : ""}
+                              </p>
+                              <p className="text-[11px] text-cyan-300 font-semibold truncate">
+                                {formatVariantLabel((order.items[0] as any)?.variant)}
+                                {" · "}×{order.items[0]?.quantity || 1}
+                              </p>
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-lg bg-accent/40 text-foreground text-xs font-semibold border border-border">
+                            0 items
+                          </span>
                         )}
                       </td>
 

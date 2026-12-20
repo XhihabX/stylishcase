@@ -14,10 +14,22 @@ class SteadfastCourier implements CourierInterface
     {
         $addressInfo = $order->shipping_address;
         if (is_array($addressInfo)) {
-            $parts = array_filter([$addressInfo['line'] ?? '', $addressInfo['city'] ?? '', $addressInfo['zone'] ?? '']);
-            $recipientAddress = implode(', ', $parts);
+            $line = trim((string) ($addressInfo['line'] ?? $addressInfo['address'] ?? ''));
+            $city = trim((string) ($addressInfo['city'] ?? ''));
+            $isInternalZoneLabel = in_array(
+                strtolower($city),
+                ['inside dhaka', 'outside dhaka', 'inside_dhaka', 'outside_dhaka', 'dhaka'],
+                true
+            );
+            if ($line !== '') {
+                $recipientAddress = (!$isInternalZoneLabel && $city !== '' && stripos($line, $city) === false)
+                    ? "{$line}, {$city}"
+                    : $line;
+            } else {
+                $recipientAddress = (!$isInternalZoneLabel && $city !== '') ? $city : 'Customer Address';
+            }
         } else {
-            $recipientAddress = (string) ($addressInfo ?? 'Customer Address');
+            $recipientAddress = trim((string) ($addressInfo ?? '')) ?: 'Customer Address';
         }
 
         $recipientName = $order->customer?->name ?? $order->guest_name ?? 'Guest';

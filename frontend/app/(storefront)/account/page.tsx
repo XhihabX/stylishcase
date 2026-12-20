@@ -3,6 +3,7 @@
 import { useCustomerAuth } from "@/lib/hooks/useCustomerAuth";
 import { ordersApi, type Order } from "@/lib/api/orders";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { formatVariantLabel, getVariantImage } from "@/lib/utils/variantUtils";
 import {
   ChevronLeft,
   User,
@@ -500,12 +501,8 @@ export default function AccountPage() {
                           {ord.items && ord.items.length > 0 && (
                             <div className="space-y-2 pt-1">
                               {ord.items.map((it: any) => {
-                                const rawImg =
-                                  it.variant?.image_url ||
-                                  it.variant?.product?.images?.[0]?.url ||
-                                  null;
-                                const thumb = rawImg ? getImageUrl(rawImg) : PLACEHOLDER_PRODUCT_SVG;
-                                const variantLabel = [it.variant?.size, it.variant?.color].filter(Boolean).join(" · ");
+                                const thumb = getVariantImage(it.variant, it.variant?.product);
+                                const variantLabel = it.variant ? formatVariantLabel(it.variant, "") : "";
                                 return (
                                   <div
                                     key={it.id}

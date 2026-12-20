@@ -228,50 +228,99 @@ export default function NewProductClientPage() {
     setImages(updated);
   };
 
-  // --- Variant Generation ---
+  // --- Dynamic Variant Generation (Custom Option Names & Values, up to 4 Options) ---
+  const buildAttrsKey = (attrs: Record<string, string>) =>
+    Object.entries(attrs)
+      .map(([k, v]) => `${k.trim().toLowerCase()}=${String(v).trim().toLowerCase()}`)
+      .sort()
+      .join("|");
+
   const generateVariantsFromOptions = (opts: typeof options) => {
-    const activeOpts = opts.filter((o) => o.values.length > 0);
+    const activeOpts = opts.filter((o) => o.name.trim() !== "" && o.values.length > 0);
     if (activeOpts.length === 0) {
       setVariants([]);
       return;
     }
 
-    const combinations = (acc: any[], depth: number): any[] => {
+    const combinations = (acc: Array<Record<string, string>>, depth: number): Array<Record<string, string>> => {
       if (depth === activeOpts.length) return acc;
       const opt = activeOpts[depth];
-      const res: any[] = [];
+      const key = opt.name.trim();
+      const res: Array<Record<string, string>> = [];
       for (const item of acc) {
         for (const val of opt.values) {
-          res.push({ ...item, [opt.name.toLowerCase()]: val });
+          if (res.length >= 120) break;
+          res.push({ ...item, [key]: val });
         }
+        if (res.length >= 120) break;
       }
       return combinations(res, depth + 1);
     };
 
-    const initial = activeOpts[0].values.map((v) => ({ [activeOpts[0].name.toLowerCase()]: v }));
+    const firstKey = activeOpts[0].name.trim();
+    const initial = activeOpts[0].values.map((v) => ({ [firstKey]: v }));
     const rawCombos = combinations(initial, 1);
 
-    const newVars = rawCombos.map((c) => {
-      const modelVal = c.size || c.model || c["phone model"] || "";
-      const existing = variants.find(
-        (v) => (v.size || "") === modelVal && (v.color || "") === (c.color || "")
-      );
-      return (
-        existing || {
-          size: modelVal,
-          color: c.color || "",
-          sku: "",
-          barcode: "",
-          price: form.base_price || 0,
-          cost_price: form.cost_price || 0,
-          stock: 0,
-          image_url: "",
-          is_active: true,
+    const newVars = rawCombos.map((attrs) => {
+      const colorEntry = Object.entries(attrs).find(([k]) => /colou?r/i.test(k));
+      const nonColorEntries = Object.entries(attrs).filter(([k]) => !/colou?r/i.test(k));
+      const colorVal = colorEntry ? colorEntry[1] : "";
+      const sizeVal = nonColorEntries.length > 0 ? nonColorEntries.map(([, v]) => v).join(" / ") : "";
+      const sig = buildAttrsKey(attrs);
+
+      const existing = variants.find((v) => {
+        if (v.attributes && Object.keys(v.attributes).length > 0) {
+          return buildAttrsKey(v.attributes) === sig;
         }
-      );
+        return (v.size || "") === sizeVal && (v.color || "") === colorVal;
+      });
+
+      return existing
+        ? { ...existing, size: sizeVal, color: colorVal, attributes: attrs }
+        : {
+            size: sizeVal,
+            color: colorVal,
+            attributes: attrs,
+            sku: "",
+            barcode: "",
+            price: form.base_price || 0,
+            cost_price: form.cost_price || 0,
+            stock: 0,
+            image_id: "",
+            image_url: "",
+            is_active: true,
+          };
     });
 
     setVariants(newVars);
+  };
+
+  const addCustomOption = () => {
+    if (options.length >= 4) return;
+    const defaults = ["Shape", "Material", "Style", "Finish"];
+    const nextName = defaults.find((d) => !options.some((o) => o.name.toLowerCase() === d.toLowerCase())) || `Option ${options.length + 1}`;
+    setOptions([...options, { name: nextName, values: [] }]);
+  };
+
+  const renameOption = (optIndex: number, newName: string) => {
+    const oldName = options[optIndex].name;
+    const updatedOpts = options.map((o, i) => (i === optIndex ? { ...o, name: newName } : o));
+    setOptions(updatedOpts);
+    if (optionInputs[oldName] !== undefined) {
+      const nextInputs = { ...optionInputs, [newName]: optionInputs[oldName] };
+      delete nextInputs[oldName];
+      setOptionInputs(nextInputs);
+    }
+    if (newName.trim() !== "") {
+      generateVariantsFromOptions(updatedOpts);
+    }
+  };
+
+  const removeOption = (optIndex: number) => {
+    if (options.length <= 1) return;
+    const updatedOpts = options.filter((_, i) => i !== optIndex);
+    setOptions(updatedOpts);
+    generateVariantsFromOptions(updatedOpts);
   };
 
   const addOptionValue = (optIndex: number) => {
@@ -363,14 +412,16 @@ export default function NewProductClientPage() {
     if (form.meta_title) formData.append("meta_title", form.meta_title);
     if (form.meta_description) formData.append("meta_description", form.meta_description);
 
-    // Variants payload with Color Image Mapping (resolved from stable image ID)
+    // Variants payload with per-variant photo override OR Color Image Mapping
     if (productType === "variant" && variants.length > 0) {
       const processedVariants = variants.map((v) => {
-        const mappedImgId = v.color ? colorImageMap[v.color] : undefined;
+        const directImgId = v.image_id || undefined;
+        const mappedImgId = directImgId || (v.color ? colorImageMap[v.color] : undefined);
         const resolvedIdx = mappedImgId ? images.findIndex((im) => im.id === mappedImgId) : -1;
         const mappedIndex = resolvedIdx >= 0 ? resolvedIdx : undefined;
         return {
           ...v,
+          attributes: v.attributes && Object.keys(v.attributes).length > 0 ? v.attributes : null,
           barcode: (v.barcode && typeof v.barcode === "string" && v.barcode.trim() !== "") ? v.barcode.trim() : null,
           price: (!v.price || Number(v.price) <= 0) ? effectiveBasePrice : Number(v.price),
           discount_price: (v.discount_price && Number(v.discount_price) > 0) ? Number(v.discount_price) : (form.discount_price || null),
@@ -680,14 +731,49 @@ export default function NewProductClientPage() {
                 </p>
               </div>
 
-              {/* Option Generators */}
+              {/* Dynamic Custom Option Generators (Renameable + Add up to 4 Options) */}
               <div className="space-y-4 bg-accent/10 p-4 rounded-xl border border-border/50">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/40">
+                  <span className="text-[11px] font-semibold text-muted-foreground">
+                    অপশনের নাম এডিট করুন বা নতুন অপশন (যেমন: Shape, Material) যোগ করুন
+                  </span>
+                  {options.length < 4 && (
+                    <button
+                      type="button"
+                      onClick={addCustomOption}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/35 text-cyan-300 text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      <Plus className="h-3 w-3" /> Add Variant Option
+                    </button>
+                  )}
+                </div>
+
                 {options.map((opt, optIdx) => (
-                  <div key={opt.name} className="space-y-2">
-                    <label className="text-xs font-bold text-foreground flex items-center justify-between">
-                      <span>{opt.name} Attribute</span>
-                      <span className="text-[10px] text-muted-foreground font-mono">{opt.values.length} Values</span>
-                    </label>
+                  <div key={optIdx} className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1 max-w-xs">
+                        <input
+                          type="text"
+                          value={opt.name}
+                          onChange={(e) => renameOption(optIdx, e.target.value)}
+                          placeholder="Option Name (e.g. Shape)"
+                          className="bg-black/40 border border-white/[0.12] rounded-lg px-2.5 py-1 text-xs font-bold text-foreground focus:outline-none focus:border-cyan-500 w-full"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground font-mono">{opt.values.length} Values</span>
+                        {options.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeOption(optIdx)}
+                            title="Remove this variant option"
+                            className="p-1 rounded-md text-muted-foreground hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
                       {opt.values.map((val) => (
@@ -709,7 +795,7 @@ export default function NewProductClientPage() {
                       <div className="flex items-center gap-1">
                         <input
                           type="text"
-                          placeholder={`Add ${opt.name}...`}
+                          placeholder={`Add ${opt.name || "value"}...`}
                           value={optionInputs[opt.name] || ""}
                           onChange={(e) => setOptionInputs({ ...optionInputs, [opt.name]: e.target.value })}
                           onKeyDown={(e) => {
@@ -718,7 +804,7 @@ export default function NewProductClientPage() {
                               addOptionValue(optIdx);
                             }
                           }}
-                          className="bg-black/50 border border-white/[0.1] rounded-lg px-3 py-1 text-xs text-foreground focus:outline-none focus:border-cyan-500 w-32"
+                          className="bg-black/50 border border-white/[0.1] rounded-lg px-3 py-1 text-xs text-foreground focus:outline-none focus:border-cyan-500 w-36"
                         />
                         <button
                           type="button"
@@ -905,7 +991,8 @@ export default function NewProductClientPage() {
                   <table className="w-full min-w-[680px] text-left text-xs">
                     <thead>
                       <tr className="bg-accent/40 text-muted-foreground uppercase tracking-wider font-semibold border-b border-white/[0.08]">
-                        <th className="p-3">Size / Color</th>
+                        <th className="p-3">Variant Options</th>
+                        <th className="p-3">Photo</th>
                         <th className="p-3">SKU Code</th>
                         <th className="p-3">Barcode / EAN</th>
                         <th className="p-3">Base Price (BDT)</th>
@@ -919,8 +1006,37 @@ export default function NewProductClientPage() {
                         <tr key={idx} className="hover:bg-white/[0.02]">
                           {/* Details */}
                           <td className="p-3 font-bold text-foreground">
-                            {v.size && <span className="px-2 py-0.5 rounded bg-white/10 mr-1">{v.size}</span>}
-                            {v.color && <span className="text-cyan-300">{v.color}</span>}
+                            {v.attributes && Object.keys(v.attributes).length > 0 ? (
+                              <div className="flex flex-wrap gap-1">
+                                {Object.entries(v.attributes).map(([k, val]) => (
+                                  <span key={k} className="px-2 py-0.5 rounded bg-white/10 text-[11px]">
+                                    <span className="text-muted-foreground font-normal">{k}:</span>{" "}
+                                    <span className={/colou?r/i.test(k) ? "text-cyan-300" : "text-foreground"}>{String(val)}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <>
+                                {v.size && <span className="px-2 py-0.5 rounded bg-white/10 mr-1">{v.size}</span>}
+                                {v.color && <span className="text-cyan-300">{v.color}</span>}
+                              </>
+                            )}
+                          </td>
+
+                          {/* Per-Variant Image Override */}
+                          <td className="p-3">
+                            <select
+                              value={v.image_id || ""}
+                              onChange={(e) => updateVariantRow(idx, "image_id", e.target.value)}
+                              className="bg-black/50 border border-white/[0.1] rounded-lg px-2 py-1 text-[11px] text-foreground outline-none focus:border-cyan-500 max-w-[100px]"
+                            >
+                              <option value="">Auto</option>
+                              {images.map((im, iIdx) => (
+                                <option key={im.id} value={im.id}>
+                                  Photo #{iIdx + 1}
+                                </option>
+                              ))}
+                            </select>
                           </td>
 
                           {/* SKU */}

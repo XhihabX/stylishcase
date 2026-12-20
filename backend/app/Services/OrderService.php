@@ -149,7 +149,7 @@ class OrderService
                     $availableStock = max(0.0, $physicalStock - $pendingReserved);
 
                     if ($availableStock < $qty) {
-                        $label = trim(($variant->size ?? '') . ' ' . ($variant->color ?? ''));
+                        $label = $variant->display_label;
                         $suffix = $label ? " ({$label})" : '';
                         throw new InvalidArgumentException("Insufficient stock for {$variant->product->name}{$suffix}. Only " . max(0, (int) $availableStock) . " available.");
                     }

@@ -16,6 +16,7 @@ export interface ProductVariant {
   barcode: string | null;
   size: string | null;
   color: string | null;
+  attributes?: Record<string, string> | null;
   image_url?: string | null;
   price: number | null;
   effective_price?: number | null;

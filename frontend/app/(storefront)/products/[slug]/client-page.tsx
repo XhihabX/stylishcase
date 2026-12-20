@@ -3,6 +3,7 @@
 import { useStorefrontProduct, useStorefrontProducts, useStorefrontConfig, useWishlist, useToggleWishlist, useSubmitReview } from "@/lib/hooks/useStorefront";
 import { useCart } from "@/lib/context/CartContext";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { extractProductOptionGroups, formatVariantLabel, getVariantAttributes } from "@/lib/utils/variantUtils";
 import { CUSTOMER_TOKEN_KEY } from "@/lib/auth-keys";
 import {
   Loader2, Check, Star, Truck, ShieldCheck,
@@ -74,8 +75,7 @@ export default function ProductDetailPage() {
     }
   }, [product]);
 
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const [selectedAttrs, setSelectedAttrs] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [activeImg, setActiveImg] = useState(0);
@@ -157,58 +157,83 @@ export default function ProductDetailPage() {
   const outsideDhakaFee = Number(config?.shipping?.outside_dhaka_fee ?? 130);
   const freeShippingThreshold = Number(config?.shipping?.free_shipping_threshold ?? 3000);
 
-  // Extract models (stored in variant.size) and colors
-  const models = useMemo(() =>
-    Array.from(new Set(product?.variants?.map((v: any) => v.size).filter(Boolean) as string[])),
-    [product]
-  );
-  const colors = useMemo(() =>
-    Array.from(new Set(product?.variants?.map((v: any) => v.color).filter(Boolean) as string[])),
-    [product]
+  const modelHeading = useMemo(() => {
+    const cat = product?.category?.name || "";
+    if (/samsung/i.test(cat)) return "Model For Samsung";
+    if (/iphone/i.test(cat)) return "Model For iPhone";
+    if (/oneplus/i.test(cat)) return "Model For OnePlus";
+    if (/xiaomi|redmi/i.test(cat)) return "Model For Xiaomi";
+    if (/pixel/i.test(cat)) return "Model For Pixel";
+    return "Select Phone Model";
+  }, [product]);
+
+  // Extract dynamic custom option groups (e.g. Phone Model, Color, Shape, Material) or legacy Model/Color
+  const optionGroups = useMemo(
+    () => extractProductOptionGroups(product?.variants, modelHeading),
+    [product?.variants, modelHeading]
   );
 
-  // Auto-select first valid variant's model & color when product loads
-  useEffect(() => {
-    if (!product?.variants?.length) return;
-    const firstValid = product.variants[0];
-    if (models.length > 0 && (!selectedSize || !models.includes(selectedSize))) {
-      setSelectedSize(firstValid?.size || models[0]);
-    }
-    if (colors.length > 0 && (!selectedColor || !colors.includes(selectedColor))) {
-      setSelectedColor(firstValid?.color || colors[0]);
-    }
-  }, [product?.id, models, colors]);
-
-  const handleSelectModel = (model: string) => {
-    setSelectedSize(model);
-    if (colors.length > 0 && product?.variants?.length) {
-      const exact = product.variants.find((v: any) => v.size === model && v.color === selectedColor);
-      if (!exact) {
-        const firstMatching = product.variants.find((v: any) => v.size === model);
-        if (firstMatching?.color) setSelectedColor(firstMatching.color);
+  // Helper to get a variant's normalized map matching optionGroups names
+  const getVariantOptionMap = (v: any): Record<string, string> => {
+    const map: Record<string, string> = {};
+    const hasCustom = v?.attributes && typeof v.attributes === "object" && Object.keys(v.attributes).length > 0;
+    if (hasCustom) {
+      for (const [k, val] of getVariantAttributes(v)) {
+        map[k] = val;
       }
+    } else {
+      if (v?.size) map[modelHeading] = String(v.size).trim();
+      if (v?.color) map["Color Option"] = String(v.color).trim();
     }
+    return map;
   };
 
-  const handleSelectColor = (color: string) => {
-    setSelectedColor(color);
-    if (models.length > 0 && product?.variants?.length) {
-      const exact = product.variants.find((v: any) => v.color === color && v.size === selectedSize);
-      if (!exact) {
-        const firstMatching = product.variants.find((v: any) => v.color === color);
-        if (firstMatching?.size) setSelectedSize(firstMatching.size);
+  // Auto-select first active variant's attributes when product loads
+  useEffect(() => {
+    if (!product?.variants?.length) return;
+    const activeList = product.variants.filter((v: any) => v.is_active !== false);
+    const firstValid = activeList[0] || product.variants[0];
+    if (!firstValid) return;
+    const initialMap = getVariantOptionMap(firstValid);
+    setSelectedAttrs((prev) => {
+      const hasValidSelection =
+        Object.keys(prev).length > 0 &&
+        optionGroups.every((g) => prev[g.name] && g.values.includes(prev[g.name]));
+      return hasValidSelection ? prev : initialMap;
+    });
+  }, [product?.id, optionGroups]);
+
+  const handleSelectOption = (optionName: string, value: string) => {
+    const candidate = { ...selectedAttrs, [optionName]: value };
+    const variantsList = (product?.variants || []).filter((v: any) => v.is_active !== false);
+    const exact = variantsList.find((v: any) => {
+      const vMap = getVariantOptionMap(v);
+      return optionGroups.every((g) => !candidate[g.name] || vMap[g.name] === candidate[g.name]);
+    });
+    if (exact) {
+      setSelectedAttrs(getVariantOptionMap(exact));
+    } else {
+      const closest = variantsList.find((v: any) => getVariantOptionMap(v)[optionName] === value);
+      if (closest) {
+        setSelectedAttrs(getVariantOptionMap(closest));
+      } else {
+        setSelectedAttrs(candidate);
       }
     }
   };
 
   const selectedVariant = useMemo(() => {
     if (!product?.variants?.length) return null;
-    return product.variants.find((v: any) => {
-      const modelMatch = models.length === 0 || v.size === selectedSize;
-      const colorMatch = colors.length === 0 || v.color === selectedColor;
-      return modelMatch && colorMatch;
-    }) || null;
-  }, [product, selectedSize, selectedColor, models, colors]);
+    const activeList = product.variants.filter((v: any) => v.is_active !== false);
+    const list = activeList.length > 0 ? activeList : product.variants;
+    if (optionGroups.length === 0) return list[0] || null;
+    return (
+      list.find((v: any) => {
+        const vMap = getVariantOptionMap(v);
+        return optionGroups.every((g) => !selectedAttrs[g.name] || vMap[g.name] === selectedAttrs[g.name]);
+      }) || list[0] || null
+    );
+  }, [product, selectedAttrs, optionGroups]);
 
   const totalStock = useMemo(() => {
     if (!selectedVariant) return 0;
@@ -226,16 +251,6 @@ export default function ProductDetailPage() {
       setQuantity(totalStock);
     }
   }, [totalStock, quantity]);
-
-  const modelHeading = useMemo(() => {
-    const cat = product?.category?.name || "";
-    if (/samsung/i.test(cat)) return "Model For Samsung";
-    if (/iphone/i.test(cat)) return "Model For iPhone";
-    if (/oneplus/i.test(cat)) return "Model For OnePlus";
-    if (/xiaomi|redmi/i.test(cat)) return "Model For Xiaomi";
-    if (/pixel/i.test(cat)) return "Model For Pixel";
-    return "Select Phone Model";
-  }, [product]);
 
   const isOutOfStock = !selectedVariant || totalStock <= 0;
   const canAddToCart = !isOutOfStock;
@@ -352,8 +367,9 @@ export default function ProductDetailPage() {
 
     const variantToAdd = selectedVariant || product.variants?.[0] || {
       id: product.id,
-      size: selectedSize || null,
-      color: selectedColor || null,
+      size: null,
+      color: null,
+      attributes: Object.keys(selectedAttrs).length > 0 ? selectedAttrs : null,
       price: product.base_price,
       discount_price: product.discount_price,
     };
@@ -368,8 +384,9 @@ export default function ProductDetailPage() {
     if (!product) return;
     const variantToAdd = selectedVariant || product.variants?.[0] || {
       id: product.id,
-      size: selectedSize || null,
-      color: selectedColor || null,
+      size: null,
+      color: null,
+      attributes: Object.keys(selectedAttrs).length > 0 ? selectedAttrs : null,
       price: product.base_price,
       discount_price: product.discount_price,
     };
@@ -556,57 +573,58 @@ export default function ProductDetailPage() {
                 </p>
               )}
 
-              {/* 4. Model Selection Pills (Deep Forest Pine Active State) */}
-              {models.length > 0 && (
-                <div className="space-y-2.5 pt-1">
+              {/* 4. Dynamic Custom Variant Selectors (Model, Color, Shape, Material, etc.) */}
+              {optionGroups.map((group) => (
+                <div key={group.name} className="space-y-2.5 pt-1">
                   <label className="block text-sm font-semibold text-[#12231E]">
                     <span className="text-[#D9534F] mr-1">*</span>
-                    {modelHeading}
+                    {group.name}
+                    {selectedAttrs[group.name] && (
+                      <span className="ml-2 text-xs font-bold text-[#0E3A2F]">
+                        — {selectedAttrs[group.name]}
+                      </span>
+                    )}
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    {models.map((model) => (
-                      <button
-                        key={model}
-                        type="button"
-                        onClick={() => handleSelectModel(model)}
-                        className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${selectedSize === model
-                            ? "bg-[#0E3A2F] text-white border-[#0E3A2F] shadow-[0_3px_12px_rgba(14,58,47,0.28)]"
-                            : "bg-[#F8F7F4] text-[#12231E] border-[#E0DDD5] hover:border-[#0E3A2F] hover:bg-[#E6F1ED]/60"
-                          }`}
-                      >
-                        {model}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 5. Color Option Selection Pills (Deep Forest Pine Active State) */}
-              {colors.length > 0 && (
-                <div className="space-y-2.5 pt-1">
-                  <label className="block text-sm font-semibold text-[#12231E]">
-                    <span className="text-[#D9534F] mr-1">*</span>Color Option
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {colors.map((color) => {
-                      const availableForModel = !selectedSize || product?.variants?.some((v: any) => v.size === selectedSize && v.color === color);
+                    {group.values.map((val) => {
+                      const isSelected = selectedAttrs[group.name] === val;
+                      const isCompatible = (product?.variants || []).some((v: any) => {
+                        if (v.is_active === false) return false;
+                        const vMap = getVariantOptionMap(v);
+                        if (vMap[group.name] !== val) return false;
+                        return optionGroups.every(
+                          (other) =>
+                            other.name === group.name ||
+                            !selectedAttrs[other.name] ||
+                            vMap[other.name] === selectedAttrs[other.name]
+                        );
+                      });
                       return (
                         <button
-                          key={color}
+                          key={val}
                           type="button"
-                          onClick={() => handleSelectColor(color)}
-                          className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${selectedColor === color
+                          onClick={() => handleSelectOption(group.name, val)}
+                          className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${
+                            isSelected
                               ? "bg-[#0E3A2F] text-white border-[#0E3A2F] shadow-[0_3px_12px_rgba(14,58,47,0.28)]"
-                              : availableForModel
+                              : isCompatible
                                 ? "bg-[#F8F7F4] text-[#12231E] border-[#E0DDD5] hover:border-[#0E3A2F] hover:bg-[#E6F1ED]/60"
                                 : "bg-[#F8F7F4] text-[#9CA3AF] border-dashed border-[#E0DDD5] hover:border-[#0E3A2F]"
-                            }`}
+                          }`}
                         >
-                          {color}
+                          {val}
                         </button>
                       );
                     })}
                   </div>
+                </div>
+              ))}
+
+              {/* Active Selected Variant Confirmation Strip */}
+              {selectedVariant && optionGroups.length > 0 && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#E6F1ED] border border-[#0E3A2F]/20 text-xs font-semibold text-[#0E3A2F]">
+                  <span>সিলেক্ট করা ভ্যারিয়েন্ট:</span>
+                  <span className="font-bold">{formatVariantLabel(selectedVariant)}</span>
                 </div>
               )}
 

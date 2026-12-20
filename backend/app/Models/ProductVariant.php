@@ -17,6 +17,7 @@ class ProductVariant extends Model
         'barcode',
         'size',
         'color',
+        'attributes',
         'image_url',
         'price',
         'discount_price',
@@ -29,6 +30,7 @@ class ProductVariant extends Model
     protected function casts(): array
     {
         return [
+            'attributes'     => 'array',
             'price'          => 'float',
             'discount_price' => 'float',
             'cost_price'     => 'float',
@@ -36,6 +38,19 @@ class ProductVariant extends Model
             'reorder_level'  => 'float',
             'is_active'      => 'boolean',
         ];
+    }
+
+    /**
+     * Format a human-readable label from custom attributes (falling back to size · color).
+     */
+    public function getDisplayLabelAttribute(): string
+    {
+        $rawAttrs = $this->getAttributeValue('attributes');
+        $attrs = is_array($rawAttrs) ? array_filter($rawAttrs, fn($v) => $v !== null && trim((string) $v) !== '') : [];
+        if (!empty($attrs)) {
+            return implode(' · ', array_values($attrs));
+        }
+        return implode(' · ', array_filter([$this->size, $this->color], fn($v) => $v !== null && trim((string) $v) !== ''));
     }
 
     public function setBarcodeAttribute($value): void

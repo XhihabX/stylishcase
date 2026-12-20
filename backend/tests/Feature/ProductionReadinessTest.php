@@ -1004,4 +1004,88 @@ class ProductionReadinessTest extends TestCase
         $this->assertEquals('Updated Customer Name', $custUser->fresh()->name);
         $this->assertEquals('01700000099', $custRecord->fresh()->phone);
     }
+
+    public function test_dynamic_custom_variant_attributes_sync_and_clean_steadfast_address(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $location = Location::firstOrCreate(['name' => 'Main Warehouse'], ['code' => 'WH-MAIN', 'type' => 'warehouse', 'is_active' => true]);
+        $category = ProductCategory::create(['name' => 'Custom Shape Cases', 'slug' => 'custom-shape-cases', 'is_active' => true]);
+
+        // 1. Create product with dynamic custom variant attributes (Model + Color + Shape)
+        $createRes = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/products', [
+                'name'           => 'Bespoke MagSafe Cover',
+                'product_type'   => 'variant',
+                'category_id'    => $category->id,
+                'base_price'     => 950,
+                'status'         => 'active',
+                'is_ecom_active' => true,
+                'variants'       => [
+                    [
+                        'size'       => 'iPhone 16 Pro / V-Shape',
+                        'color'      => 'Black',
+                        'attributes' => ['Phone Model' => 'iPhone 16 Pro', 'Color' => 'Black', 'Shape' => 'V-Shape'],
+                        'image_url'  => 'products/v-shape-black.jpg',
+                        'price'      => 950,
+                        'stock'      => 5,
+                    ],
+                ],
+            ])
+            ->assertStatus(201);
+
+        $variantId = $createRes->json('data.variants.0.id');
+        $this->assertEquals('V-Shape', $createRes->json('data.variants.0.attributes.Shape'));
+
+        // 2. Customer orders that exact variant with Outside Dhaka zone
+        $orderRes = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Custom Variant Buyer',
+            'guest_phone'      => '01755667788',
+            'shipping_address' => [
+                'line' => 'House 12, Road 4, Agrabad, Chattogram',
+                'city' => 'Outside Dhaka',
+                'zone' => 'outside_dhaka',
+            ],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variantId, 'quantity' => 1]],
+        ])->assertStatus(201);
+
+        $orderId = $orderRes->json('data.id');
+        $orderNumber = $orderRes->json('data.order_number');
+
+        // 3. Track Order returns custom attributes label & variant image
+        $this->postJson('/api/v1/storefront/track-order', [
+            'order_number' => $orderNumber,
+            'phone'        => '01755667788',
+        ])->assertStatus(200)
+          ->assertJsonPath('data.items.0.variant', 'iPhone 16 Pro · Black · V-Shape')
+          ->assertJsonPath('data.items.0.image_url', 'products/v-shape-black.jpg');
+
+        // 4. Admin Orders List includes attributes & variant image
+        $adminList = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/orders?search=' . $orderNumber)
+            ->assertStatus(200);
+        $this->assertEquals('V-Shape', $adminList->json('data.0.items.0.variant.attributes.Shape'));
+        $this->assertEquals('products/v-shape-black.jpg', $adminList->json('data.0.items.0.variant.image_url'));
+
+        // 5. SteadfastCourier strips "Outside Dhaka" / "outside_dhaka" and sends ONLY clean address
+        $capturedParams = null;
+        $mockClient = \Mockery::mock(\App\Services\SteadfastApiClient::class);
+        $mockClient->shouldReceive('createOrder')->once()->andReturnUsing(function ($params) use (&$capturedParams) {
+            $capturedParams = $params;
+            return ['consignment' => ['consignment_id' => 'SF12345', 'tracking_code' => 'TRK999', 'delivery_fee' => 130]];
+        });
+
+        $orderModel = \App\Models\Order::findOrFail($orderId);
+        $courier = new \App\Couriers\SteadfastCourier($mockClient);
+        $courier->createShipment($orderModel);
+
+        $this->assertEquals('House 12, Road 4, Agrabad, Chattogram', $capturedParams['recipient_address']);
+        $this->assertStringNotContainsStringIgnoringCase('outside dhaka', $capturedParams['recipient_address']);
+        $this->assertStringNotContainsStringIgnoringCase('outside_dhaka', $capturedParams['recipient_address']);
+    }
 }

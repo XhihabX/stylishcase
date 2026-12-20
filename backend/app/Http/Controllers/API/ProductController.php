@@ -162,7 +162,7 @@ class ProductController extends Controller
                             ? trim((string)$variantData['barcode']) 
                             : null;
 
-                        $variant = $product->variants()->create([
+                        $createPayload = [
                             'sku'            => $variantSku,
                             'barcode'        => $variantBarcode,
                             'size'           => $variantData['size'] ?? null,
@@ -173,7 +173,12 @@ class ProductController extends Controller
                             'cost_price'     => $variantCostPrice,
                             'weight_grams'   => $variantData['weight_grams'] ?? null,
                             'is_active'      => $variantData['is_active'] ?? true,
-                        ]);
+                        ];
+                        if (\Illuminate\Support\Facades\Schema::hasColumn('product_variants', 'attributes') && isset($variantData['attributes']) && is_array($variantData['attributes'])) {
+                            $createPayload['attributes'] = $variantData['attributes'];
+                        }
+
+                        $variant = $product->variants()->create($createPayload);
 
                         $stockQty = intval($variantData['stock'] ?? $variantData['quantity'] ?? $variantData['initial_stock'] ?? 0);
 
@@ -305,19 +310,25 @@ class ProductController extends Controller
                             ? trim((string)$variantData['barcode']) 
                             : null;
 
+                        $hasAttrCol = \Illuminate\Support\Facades\Schema::hasColumn('product_variants', 'attributes');
+                        $variantPayload = [
+                            'sku'            => $variantSku,
+                            'barcode'        => $variantBarcode,
+                            'size'           => $variantData['size'] ?? null,
+                            'color'          => $variantData['color'] ?? null,
+                            'image_url'      => $variantImageUrl,
+                            'price'          => $vPrice,
+                            'discount_price' => $vDiscountPrice,
+                            'cost_price'     => $vCostPrice,
+                            'is_active'      => $variantData['is_active'] ?? true,
+                        ];
+                        if ($hasAttrCol && array_key_exists('attributes', $variantData)) {
+                            $variantPayload['attributes'] = is_array($variantData['attributes']) ? $variantData['attributes'] : null;
+                        }
+
                         if (isset($variantData['id']) && in_array($variantData['id'], $existingVariantIds)) {
                             // Update existing
-                            $product->variants()->where('id', $variantData['id'])->update([
-                                'sku'            => $variantSku,
-                                'barcode'        => $variantBarcode,
-                                'size'           => $variantData['size'] ?? null,
-                                'color'          => $variantData['color'] ?? null,
-                                'image_url'      => $variantImageUrl,
-                                'price'          => $vPrice,
-                                'discount_price' => $vDiscountPrice,
-                                'cost_price'     => $vCostPrice,
-                                'is_active'      => $variantData['is_active'] ?? true,
-                            ]);
+                            $product->variants()->where('id', $variantData['id'])->update($variantPayload);
                             $updatedVariantIds[] = $variantData['id'];
 
                             if ($defaultLocation && isset($variantData['stock'])) {
@@ -331,17 +342,7 @@ class ProductController extends Controller
                             }
                         } else {
                             // Create new variant
-                            $newVariant = $product->variants()->create([
-                                'sku'            => $variantSku,
-                                'barcode'        => $variantBarcode,
-                                'size'           => $variantData['size'] ?? null,
-                                'color'          => $variantData['color'] ?? null,
-                                'image_url'      => $variantImageUrl,
-                                'price'          => $vPrice,
-                                'discount_price' => $vDiscountPrice,
-                                'cost_price'     => $vCostPrice,
-                                'is_active'      => $variantData['is_active'] ?? true,
-                            ]);
+                            $newVariant = $product->variants()->create($variantPayload);
                             $updatedVariantIds[] = $newVariant->id;
 
                             if ($defaultLocation) {
@@ -685,6 +686,11 @@ class ProductController extends Controller
             if (!\Illuminate\Support\Facades\Schema::hasColumn('product_variants', 'discount_price')) {
                 \Illuminate\Support\Facades\Schema::table('product_variants', function ($table) {
                     $table->decimal('discount_price', 12, 2)->nullable()->after('price');
+                });
+            }
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('product_variants', 'attributes')) {
+                \Illuminate\Support\Facades\Schema::table('product_variants', function ($table) {
+                    $table->json('attributes')->nullable()->after('color');
                 });
             }
             if (!\Illuminate\Support\Facades\Schema::hasColumn('products', 'size_guide')) {
