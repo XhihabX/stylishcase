@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return response()->json([
         'success'   => true,
-        'message'   => 'Stylish Case BD — UICS API Backend Engine is Live',
+        'message'   => 'Stylish Case BD — E-commerce API Backend Engine is Live',
         'status'    => 'online',
         'version'   => '1.0.0',
         'endpoints' => [

@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Schedule;
 
 // Schedule: queue worker (runs every minute via cPanel Cron)
 // cPanel Cron command: php /path/to/backend/artisan schedule:run
-Schedule::command('queue:work --stop-when-empty')->everyMinute()->withoutOverlapping();
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
 Schedule::command('stock:check-low-levels')->hourly()->withoutOverlapping();
 Schedule::command('courier:sync-status')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('backup:run-daily')->dailyAt('02:00')->withoutOverlapping();

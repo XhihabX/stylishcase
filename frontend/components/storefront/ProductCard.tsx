@@ -99,10 +99,30 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   const variants: any[] = Array.isArray(product?.variants) ? product.variants : [];
+  const getVarStock = (v: any): number | null => {
+    if (!v) return null;
+    if (Array.isArray(v?.stocks) && v.stocks.length > 0) {
+      return v.stocks.reduce((a: number, s: any) => a + Number(s.quantity || 0), 0);
+    }
+    if (v?.total_stock !== undefined && v?.total_stock !== null) return Number(v.total_stock);
+    if (v?.stock !== undefined && v?.stock !== null) return Number(v.stock);
+    return null;
+  };
+  const isVarInStock = (v: any) => {
+    if (!v || v.is_active === false) return false;
+    const s = getVarStock(v);
+    return s === null || s > 0;
+  };
   const activeColorVariant = selectedColor
-    ? variants.find((v) => v?.color === selectedColor && v?.is_active !== false) || variants.find((v) => v?.color === selectedColor)
+    ? variants.find((v) => v?.color === selectedColor && isVarInStock(v)) ||
+      variants.find((v) => v?.color === selectedColor && v?.is_active !== false) ||
+      variants.find((v) => v?.color === selectedColor)
     : null;
-  const firstVariant = activeColorVariant || variants.find((v) => v?.is_active !== false) || variants[0];
+  const firstVariant =
+    activeColorVariant ||
+    variants.find((v) => isVarInStock(v)) ||
+    variants.find((v) => v?.is_active !== false) ||
+    variants[0];
 
   // Stock availability check: only mark Out of Stock when stock data is explicitly reported as 0
   const isOutOfStock = useMemo(() => {
@@ -178,11 +198,38 @@ export default function ProductCard({ product }: ProductCardProps) {
     );
   };
 
+  // Check if product has multiple models or custom attributes that the buyer should choose on PDP
+  const requiresOptionSelection = useMemo(() => {
+    if (uniqueModels.length > 1) return true;
+    const customKeys = new Set<string>();
+    const customValuesByKey = new Map<string, Set<string>>();
+    for (const v of variants) {
+      if (v?.attributes && typeof v.attributes === "object" && !Array.isArray(v.attributes)) {
+        for (const [k, val] of Object.entries(v.attributes)) {
+          const nk = String(k).trim();
+          const nv = String(val ?? "").trim();
+          if (!nk || !nv || /colou?r/i.test(nk)) continue;
+          customKeys.add(nk);
+          if (!customValuesByKey.has(nk)) customValuesByKey.set(nk, new Set());
+          customValuesByKey.get(nk)!.add(nv);
+        }
+      }
+    }
+    for (const set of customValuesByKey.values()) {
+      if (set.size > 1) return true;
+    }
+    return false;
+  }, [uniqueModels.length, variants]);
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if (!product || isAdding) return;
+    if (!product || isAdding || isOutOfStock) return;
+    if (requiresOptionSelection) {
+      router.push(`/products/${productSlug}/`);
+      return;
+    }
     setIsAdding(true);
 
     const variantToAdd = getDefaultVariant();
@@ -198,7 +245,11 @@ export default function ProductCard({ product }: ProductCardProps) {
     e.preventDefault();
     e.stopPropagation();
 
-    if (!product || isOrdering) return;
+    if (!product || isOrdering || isOutOfStock) return;
+    if (requiresOptionSelection) {
+      router.push(`/products/${productSlug}/`);
+      return;
+    }
     setIsOrdering(true);
 
     const variantToAdd = getDefaultVariant();

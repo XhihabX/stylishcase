@@ -40,8 +40,10 @@ class ShipmentIssueNotification extends Notification implements ShouldQueue
             $message->line("Tracking Code: {$this->trackingCode}");
         }
 
+        $frontendUrl = rtrim((string) config('app.frontend_url', config('app.url')), '/');
+
         return $message
-            ->action('View Shipments Dashboard', url('/adminportal/superadmin/shipments'))
+            ->action('View Shipments Dashboard', "{$frontendUrl}/adminportal/superadmin/shipments")
             ->line('Please review the shipments dashboard or failed bookings queue to resolve this item.');
     }
 

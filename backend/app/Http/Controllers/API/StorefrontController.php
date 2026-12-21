@@ -164,6 +164,7 @@ class StorefrontController extends Controller
                             ->orWhereHas('variants', function ($vq) use ($like) {
                                 $vq->where('size', 'like', $like)
                                     ->orWhere('color', 'like', $like)
+                                    ->orWhere('attributes', 'like', $like)
                                     ->orWhere('sku', 'like', $like);
                             });
                     });
@@ -228,20 +229,14 @@ class StorefrontController extends Controller
 
     public function productDetails($slug): JsonResponse
     {
-        $relations = ['category', 'images', 'variants.stocks'];
-        if (\Illuminate\Support\Facades\Schema::hasTable('locations')) {
-            $relations[] = 'variants.stocks.location';
-        }
+        $relations = ['category', 'images', 'variants.stocks', 'variants.stocks.location'];
 
         $query = Product::with($relations)
+            ->with(['reviews' => function ($q) {
+                $q->where('status', 'approved')->with('customer:id,name');
+            }])
             ->where('is_ecom_active', true)
             ->active();
-
-        if (\Illuminate\Support\Facades\Schema::hasTable('reviews')) {
-            $query->with(['reviews' => function($q) {
-                $q->where('status', 'approved')->with('customer:id,name');
-            }]);
-        }
 
         // Try exact match by slug OR numeric id
         $product = (clone $query)->where(function($q) use ($slug) {

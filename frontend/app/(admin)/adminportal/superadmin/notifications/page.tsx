@@ -482,7 +482,7 @@ export default function NotificationsPage() {
             <div>
               <h2 className="text-base font-bold text-foreground">Alert Preferences & Sound</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Configure how you receive critical operational warnings inside Stylish Case UICS.
+                Configure how you receive critical operational warnings inside Stylish Case BD Admin.
               </p>
             </div>
 
@@ -513,24 +513,11 @@ export default function NotificationsPage() {
                 <div>
                   <p className="text-sm font-semibold text-foreground">Critical Catalog Stock Threshold</p>
                   <p className="text-xs text-muted-foreground">
-                    Alert automatically triggers when any product size drops below 5 units.
+                    Alert automatically triggers when any product variant drops below 5 units.
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-muted text-foreground border border-border">
                   &le; 5 units
-                </span>
-              </div>
-
-              {/* Raw material threshold */}
-              <div className="py-4 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Raw Material Reorder Level</p>
-                  <p className="text-xs text-muted-foreground">
-                    Triggers when factory fabric or trim stock drops below minimum safety balance.
-                  </p>
-                </div>
-                <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-muted text-foreground border border-border">
-                  Dynamic Per Material
                 </span>
               </div>
             </div>

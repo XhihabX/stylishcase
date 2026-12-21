@@ -74,12 +74,30 @@ class SteadfastApiClient
     }
 
     /**
+     * Sanitize Bangladeshi phone numbers into strict 11-digit 01XXXXXXXXX format for Steadfast.
+     */
+    public static function sanitizeBdPhone(?string $raw): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $raw);
+        if (str_starts_with($digits, '880') && strlen($digits) === 13) {
+            return '0' . substr($digits, 3);
+        }
+        if (str_starts_with($digits, '88') && strlen($digits) === 13) {
+            return substr($digits, 2);
+        }
+        if (strlen($digits) === 10 && str_starts_with($digits, '1')) {
+            return '0' . $digits;
+        }
+        return $digits;
+    }
+
+    /**
      * Create a single order with Steadfast.
      * Params: invoice, recipient_name, recipient_phone, recipient_address, cod_amount, note
      */
     public function createOrder(array $params): array
     {
-        $phone = preg_replace('/[^\d+]/', '', (string) ($params['recipient_phone'] ?? ''));
+        $phone = self::sanitizeBdPhone($params['recipient_phone'] ?? '');
 
         $response = $this->sendRequest('POST', '/create_order', [
             'invoice'           => (string) ($params['invoice'] ?? ''),
@@ -113,7 +131,7 @@ class SteadfastApiClient
             return [
                 'invoice'           => (string) ($ord['invoice'] ?? ''),
                 'recipient_name'    => (string) ($ord['recipient_name'] ?? 'Guest'),
-                'recipient_phone'   => (string) ($ord['recipient_phone'] ?? ''),
+                'recipient_phone'   => self::sanitizeBdPhone($ord['recipient_phone'] ?? ''),
                 'recipient_address' => (string) ($ord['recipient_address'] ?? ''),
                 'cod_amount'        => (float) ($ord['cod_amount'] ?? 0),
                 'note'              => (string) ($ord['note'] ?? ''),

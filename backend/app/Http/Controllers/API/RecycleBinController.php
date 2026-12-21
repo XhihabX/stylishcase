@@ -23,13 +23,8 @@ class RecycleBinController extends Controller
         'product' => Product::class,
         'product_category' => ProductCategory::class,
         'order' => Order::class,
-        'material' => Material::class,
-        'material_category' => MaterialCategory::class,
-        'work_order' => WorkOrder::class,
-        'worker' => Worker::class,
         'expense' => Expense::class,
         'supplier' => Supplier::class,
-        'material_purchase_order' => MaterialPurchaseOrder::class,
     ];
 
     public function index(Request $request): JsonResponse

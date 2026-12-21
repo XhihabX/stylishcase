@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { EditOrderModal } from "./edit-order-modal";
 import { BdCourierModal } from "./bd-courier-modal";
+import { AdminImageLightbox, type LightboxImageInfo } from "@/components/admin/AdminImageLightbox";
 import { SteadfastLabel } from "./SteadfastLabel";
 import {
   ChevronLeft,
@@ -168,13 +169,21 @@ export default function AdminOrdersPage() {
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
       return `"${s.replace(/"/g, '""')}"`;
     };
+    const formatAddr = (addr: any) => {
+      if (!addr) return "";
+      if (typeof addr === "string") return addr;
+      const line = String(addr.line || addr.address || addr.address_line1 || "").trim();
+      const city = String(addr.city || addr.district || "").trim();
+      const isZone = ["inside dhaka", "outside dhaka", "inside_dhaka", "outside_dhaka"].includes(city.toLowerCase());
+      return [line, !isZone ? city : ""].filter(Boolean).join(", ");
+    };
     const headers = ["Order Number", "Date", "Customer Name", "Phone", "Address", "Status", "Payment Status", "Grand Total", "Courier Consignment"];
     const rows = orders.map((o: Order) => [
       esc(o.order_number || `#${o.id}`),
       esc(o.created_at ? new Date(o.created_at).toLocaleString() : ""),
       esc(o.guest_name || o.customer?.name || "Guest"),
       esc(o.guest_phone || o.customer?.phone || ""),
-      esc(o.shipping_address || ""),
+      esc(formatAddr(o.shipping_address)),
       esc(o.status),
       esc(o.payment_status),
       esc(o.grand_total),
@@ -200,6 +209,9 @@ export default function AdminOrdersPage() {
   const [courierCheckPhone, setCourierCheckPhone] = useState<string | null>(null);
   // 3x3 Printable Shipping Label State
   const [printableLabelOrder, setPrintableLabelOrder] = useState<Order | null>(null);
+  const [printableBulkOrders, setPrintableBulkOrders] = useState<Order[]>([]);
+  const [lightboxImage, setLightboxImage] = useState<LightboxImageInfo | null>(null);
+  const highWaterOrderIdRef = useRef<number>(0);
   const [courierCheckOrderNum, setCourierCheckOrderNum] = useState<string | undefined>(undefined);
   const [isCourierModalOpen, setIsCourierModalOpen] = useState(false);
 
@@ -290,27 +302,27 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
-    if (orders.length > 0) {
-      const currentIds = new Set(orders.map((o: Order) => o.id));
-      
-      if (knownOrderIds.size > 0) {
-        const newlyArrived = orders.filter((o: Order) => !knownOrderIds.has(o.id));
-        if (newlyArrived.length > 0) {
-          const newest = newlyArrived[0];
-          if (!isMuted) {
-            playNewOrderChime();
-          }
-          setNewOrderToast({
-            id: newest.order_number || `#${newest.id}`,
-            total: formatCurrency(newest.grand_total),
-            name: newest.customer?.name || newest.guest_name || "Online Customer",
-          });
-          setTimeout(() => setNewOrderToast(null), 8000);
-        }
+    if (orders.length === 0) return;
+    const isTopFeed = page === 1 && !search.trim() && (statusFilter === "active" || statusFilter === "pending" || statusFilter === "all");
+    if (!isTopFeed) return;
+
+    const maxId = Math.max(...orders.map((o: Order) => Number(o.id) || 0));
+    if (highWaterOrderIdRef.current > 0 && maxId > highWaterOrderIdRef.current) {
+      const newest = orders.find((o: Order) => Number(o.id) === maxId) || orders[0];
+      if (!isMuted) {
+        playNewOrderChime();
       }
-      setKnownOrderIds(currentIds);
+      setNewOrderToast({
+        id: newest.order_number || `#${newest.id}`,
+        total: formatCurrency(newest.grand_total),
+        name: newest.customer?.name || newest.guest_name || "Online Customer",
+      });
+      setTimeout(() => setNewOrderToast(null), 8000);
     }
-  }, [orders]);
+    if (maxId > highWaterOrderIdRef.current) {
+      highWaterOrderIdRef.current = maxId;
+    }
+  }, [orders, page, statusFilter, search, isMuted]);
 
   const handleOpenNoteModal = (order: Order) => {
     setSelectedNoteOrder(order);
@@ -638,6 +650,18 @@ export default function AdminOrdersPage() {
               >
                 Apply
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = orders.filter((o: Order) => selectedOrderIds.includes(o.id));
+                  if (chosen.length === 0) return;
+                  setPrintableBulkOrders(chosen);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-500 transition-all cursor-pointer"
+                title="Print 3x3 Shipping Labels for all selected orders at once"
+              >
+                🖨️ Bulk Print Labels ({selectedOrderIds.length})
+              </button>
             </div>
             <button
               disabled={isBulkLoading}
@@ -777,6 +801,55 @@ export default function AdminOrdersPage() {
                       )}
                     </div>
                   </div>
+
+                  {/* Mobile Ordered Items Thumbnails (Tap to Zoom) */}
+                  {order.items && order.items.length > 0 && (
+                    <div className="flex items-center gap-2 bg-muted/30 rounded-lg px-2 py-1.5 border border-border/50">
+                      <div className="flex items-center -space-x-1.5 shrink-0">
+                        {order.items.slice(0, 3).map((it: any, iIdx: number) => {
+                          const imgSrc = getVariantImage(it?.variant, it?.variant?.product);
+                          return (
+                            <button
+                              key={it.id || iIdx}
+                              type="button"
+                              onClick={() =>
+                                setLightboxImage({
+                                  src: imgSrc,
+                                  title: it?.name_snapshot || it?.variant?.product?.name || "Ordered Product",
+                                  variantLabel: formatVariantLabel(it?.variant, ""),
+                                  quantity: it?.quantity || 1,
+                                  sku: it?.sku_snapshot,
+                                })
+                              }
+                              className="relative h-10 w-10 rounded-lg overflow-hidden border border-border bg-white shadow-sm cursor-zoom-in"
+                              title="Tap to preview full image"
+                            >
+                              <img
+                                src={imgSrc}
+                                alt={it?.name_snapshot || "Ordered item"}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                                onError={(e) => {
+                                  const t = e.currentTarget as HTMLImageElement;
+                                  t.onerror = null;
+                                  t.src = PLACEHOLDER_PRODUCT_SVG;
+                                }}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11.5px] font-bold text-foreground truncate">
+                          {order.items[0]?.name_snapshot}
+                          {order.items.length > 1 ? ` +${order.items.length - 1} more` : ""}
+                        </p>
+                        <p className="text-[10.5px] text-primary font-semibold truncate">
+                          {formatVariantLabel((order.items[0] as any)?.variant)} · ×{order.items[0]?.quantity || 1}
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Quick Status Selector */}
                   <div className="flex items-center gap-1.5">
@@ -988,24 +1061,50 @@ export default function AdminOrdersPage() {
                       {/* Items */}
                       <td className="px-5 py-4">
                         {order.items && order.items.length > 0 ? (
-                          <div className="flex items-center gap-2.5 max-w-[240px]">
-                            <img
-                              src={getVariantImage((order.items[0] as any)?.variant, (order.items[0] as any)?.variant?.product)}
-                              alt={order.items[0]?.name_snapshot || "Ordered item"}
-                              loading="lazy"
-                              className="h-10 w-10 rounded-lg object-cover border border-border bg-accent/20 shrink-0"
-                              onError={(e) => {
-                                const t = e.currentTarget as HTMLImageElement;
-                                t.onerror = null;
-                                t.src = PLACEHOLDER_PRODUCT_SVG;
-                              }}
-                            />
+                          <div className="flex items-center gap-2.5 max-w-[260px]">
+                            <div className="flex items-center -space-x-2 shrink-0">
+                              {order.items.slice(0, 3).map((it: any, iIdx: number) => {
+                                const imgSrc = getVariantImage(it?.variant, it?.variant?.product);
+                                return (
+                                  <button
+                                    key={it.id || iIdx}
+                                    type="button"
+                                    onClick={() =>
+                                      setLightboxImage({
+                                        src: imgSrc,
+                                        title: it?.name_snapshot || it?.variant?.product?.name || "Ordered Product",
+                                        variantLabel: formatVariantLabel(it?.variant, ""),
+                                        quantity: it?.quantity || 1,
+                                        sku: it?.sku_snapshot,
+                                      })
+                                    }
+                                    className="group relative h-11 w-11 rounded-lg overflow-hidden border-2 border-card bg-white shadow-sm hover:z-10 hover:scale-105 transition-transform cursor-zoom-in"
+                                    title="Click to preview full product image"
+                                  >
+                                    <img
+                                      src={imgSrc}
+                                      alt={it?.name_snapshot || "Ordered item"}
+                                      loading="lazy"
+                                      className="h-full w-full object-cover"
+                                      onError={(e) => {
+                                        const t = e.currentTarget as HTMLImageElement;
+                                        t.onerror = null;
+                                        t.src = PLACEHOLDER_PRODUCT_SVG;
+                                      }}
+                                    />
+                                    <span className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center text-[10px] text-white opacity-0 group-hover:opacity-100 font-bold">
+                                      🔍
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-foreground truncate">
                                 {order.items[0]?.name_snapshot}
                                 {order.items.length > 1 ? ` +${order.items.length - 1}` : ""}
                               </p>
-                              <p className="text-[11px] text-cyan-300 font-semibold truncate">
+                              <p className="text-[11px] text-cyan-500 dark:text-cyan-300 font-semibold truncate">
                                 {formatVariantLabel((order.items[0] as any)?.variant)}
                                 {" · "}×{order.items[0]?.quantity || 1}
                               </p>
@@ -1299,6 +1398,54 @@ export default function AdminOrdersPage() {
           </div>
         </div>
       )}
+
+      {/* ── 🖨️ BULK STEADFAST 3" x 3" LABELS PRINT MODAL ── */}
+      {printableBulkOrders.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md print:static print:bg-white print:p-0">
+          <div className="bg-card border border-border rounded-3xl p-6 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col gap-4 print:max-w-none print:max-h-none print:border-none print:shadow-none print:p-0">
+            <div className="flex items-center justify-between w-full border-b border-border pb-3 print:hidden">
+              <h3 className="text-sm font-black text-foreground flex items-center gap-2">
+                🖨️ Bulk Print {printableBulkOrders.length} Steadfast 3" x 3" Labels
+              </h3>
+              <button
+                onClick={() => setPrintableBulkOrders([])}
+                className="p-1 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4 py-2 print:block print:overflow-visible">
+              {printableBulkOrders.map((ord) => (
+                <div
+                  key={ord.id}
+                  className="flex items-center justify-center bg-white rounded-xl p-2 shadow-inner print:p-0 print:rounded-none print:shadow-none print:break-after-page"
+                >
+                  <SteadfastLabel printableLabelOrder={ord} />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-3 w-full justify-end pt-2 border-t border-border print:hidden">
+              <button
+                onClick={() => setPrintableBulkOrders([])}
+                className="px-4 py-2 rounded-xl bg-accent text-foreground font-bold text-xs hover:bg-accent/80"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/25"
+              >
+                🖨️ Print All {printableBulkOrders.length} Labels
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Size Product Image Preview Lightbox */}
+      <AdminImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   );
 }

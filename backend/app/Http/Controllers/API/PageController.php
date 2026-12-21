@@ -79,12 +79,18 @@ class PageController extends Controller
      */
     public function index(): JsonResponse
     {
-        $this->ensureTableExists();
-
-        $pages = Page::where('is_published', true)
-            ->orderBy('sort_order')
-            ->orderBy('title')
-            ->get();
+        try {
+            $pages = Page::where('is_published', true)
+                ->orderBy('sort_order')
+                ->orderBy('title')
+                ->get();
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->ensureTableExists();
+            $pages = Page::where('is_published', true)
+                ->orderBy('sort_order')
+                ->orderBy('title')
+                ->get();
+        }
 
         return response()->json([
             'success' => true,
@@ -98,11 +104,16 @@ class PageController extends Controller
      */
     public function show(string $slug): JsonResponse
     {
-        $this->ensureTableExists();
-
-        $page = Page::where('slug', $slug)
-            ->where('is_published', true)
-            ->first();
+        try {
+            $page = Page::where('slug', $slug)
+                ->where('is_published', true)
+                ->first();
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->ensureTableExists();
+            $page = Page::where('slug', $slug)
+                ->where('is_published', true)
+                ->first();
+        }
 
         if (!$page) {
             return response()->json([

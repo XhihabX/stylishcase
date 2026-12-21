@@ -104,7 +104,7 @@ export default function SuppliersPage() {
           </div>
         </div>
 
-        {hasPermission("materials.purchase_orders.manage") && (
+        {(hasPermission("products.manage") || hasPermission("finance.expenses.manage")) && (
           <button
             onClick={() => setIsAddingInline(!isAddingInline)}
             className="admin-btn-primary"
@@ -335,7 +335,7 @@ export default function SuppliersPage() {
                       <td className="px-4 py-3 text-muted-foreground font-mono">{s.payment_terms || "—"}</td>
                       <td className="px-4 py-3 text-muted-foreground max-w-[200px] truncate">{s.address || "—"}</td>
                       <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                        {hasPermission("materials.purchase_orders.manage") && (
+                        {(hasPermission("products.manage") || hasPermission("finance.expenses.manage")) && (
                           <button
                             onClick={() => handleStartEdit(s)}
                             className="px-2 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 text-xs font-bold inline-flex items-center gap-1"
@@ -343,7 +343,7 @@ export default function SuppliersPage() {
                             <Edit2 className="w-3 h-3" /> Edit Row
                           </button>
                         )}
-                        {hasPermission("materials.purchase_orders.manage") && (
+                        {(hasPermission("products.manage") || hasPermission("finance.expenses.manage")) && (
                           <button
                             onClick={() => handleDelete(s)}
                             className="p-1 rounded text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors inline-flex items-center"

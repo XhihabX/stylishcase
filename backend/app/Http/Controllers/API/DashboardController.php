@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Services\MaterialStockService;
-use App\Services\WorkOrderService;
-use App\Services\WorkerPayrollService;
+use App\Services\ProductStockService;
 use App\Models\Order;
 use App\Models\ProductVariant;
-use App\Models\MaterialPurchaseOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,9 +14,7 @@ use Illuminate\Support\Facades\DB;
 class DashboardController extends Controller
 {
     public function __construct(
-        private MaterialStockService  $stockService,
-        private WorkOrderService      $workOrderService,
-        private WorkerPayrollService  $payrollService,
+        private ProductStockService $productStockService,
     ) {}
     public function summary(Request $request): JsonResponse
     {
@@ -357,12 +352,13 @@ class DashboardController extends Controller
             $totalProducts = \App\Models\Product::count();
             $activeProducts = \App\Models\Product::where('status', 'active')->count();
             $totalFinishedStock = \App\Models\ProductStock::sum('quantity');
-            $lowStockProducts = $this->stockService->getLowStockMaterials(10)->map(fn($m) => [
-                'id' => $m->id,
-                'name' => $m->name,
-                'sku' => $m->sku,
-                'stock' => $m->total_stock,
-                'unit' => $m->unit_of_measure,
+            $lowStockProducts = $this->productStockService->getLowStockProducts(10)->map(fn($v) => [
+                'id' => $v->id,
+                'product_id' => $v->product_id,
+                'name' => trim(($v->product?->name ?? 'Product') . ($v->display_label ? ' — ' . $v->display_label : '')),
+                'sku' => $v->sku,
+                'stock' => (float) ($v->total_stock ?? 0),
+                'unit' => 'pcs',
             ]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Dashboard Summary Inventory Error: ' . $e->getMessage());
@@ -394,7 +390,7 @@ class DashboardController extends Controller
             \Illuminate\Support\Facades\Log::error('Dashboard Summary Shipments Error: ' . $e->getMessage());
         }
 
-        // 4. Operations (Procurement & Daily Production Intake)
+        // 4. Operations (Suppliers — legacy garment production tables bypassed for speed)
         $totalRawMaterialStock = 0;
         $pendingPOs = 0;
         $totalSuppliers = 0;
@@ -404,51 +400,16 @@ class DashboardController extends Controller
         $periodProductionUnits = 0;
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('material_stock')) {
-                $totalRawMaterialStock = \App\Models\MaterialStock::sum('quantity');
-            }
-            if (\Illuminate\Support\Facades\Schema::hasTable('material_purchase_orders')) {
-                $pendingPOs = MaterialPurchaseOrder::where('status', 'pending')->count();
-            }
-            if (\Illuminate\Support\Facades\Schema::hasTable('suppliers')) {
-                $totalSuppliers = \App\Models\Supplier::count();
-            }
-            $activeWorkOrders = $this->workOrderService->getActiveCount();
-            $unitsInProgress = $this->workOrderService->getUnitsInProgress();
-
-            if (\Illuminate\Support\Facades\Schema::hasTable('daily_production_entries') && \Illuminate\Support\Facades\Schema::hasTable('daily_production_entry_items')) {
-                $todayProductionUnits = DB::table('daily_production_entries')
-                    ->join('daily_production_entry_items', 'daily_production_entries.id', '=', 'daily_production_entry_items.entry_id')
-                    ->where('entry_date', '>=', $todayStart->toDateString())
-                    ->sum('daily_production_entry_items.quantity');
-
-                $periodProductionUnits = DB::table('daily_production_entries')
-                    ->join('daily_production_entry_items', 'daily_production_entries.id', '=', 'daily_production_entry_items.entry_id')
-                    ->whereBetween('entry_date', [$startDate->toDateString(), $endDate->toDateString()])
-                    ->sum('daily_production_entry_items.quantity');
-            }
+            $totalSuppliers = \App\Models\Supplier::count();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Dashboard Summary Operations Error: ' . $e->getMessage());
         }
 
-        // 5. Human Resources
+        // 5. Legacy HR keys kept zeroed for response schema backwards compatibility
         $totalWorkers = 0;
         $presentToday = 0;
         $absentToday = 0;
         $pendingPayroll = 0;
-
-        try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('workers')) {
-                $totalWorkers = \App\Models\Worker::count();
-            }
-            $presentToday = $this->payrollService->getPresentCount();
-            $absentToday = $this->payrollService->getAbsentCount();
-            if (\Illuminate\Support\Facades\Schema::hasTable('worker_salary_records')) {
-                $pendingPayroll = (float) \App\Models\WorkerSalaryRecord::where('status', 'pending')->sum('net_salary');
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Dashboard Summary HR Error: ' . $e->getMessage());
-        }
 
         // 6. CRM, Marketing & System
         $totalCustomers = 0;

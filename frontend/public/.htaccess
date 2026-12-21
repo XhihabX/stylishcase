@@ -38,6 +38,11 @@ Options -Indexes
     RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html -f
     RewriteRule ^ %{REQUEST_URI}.html [L]
 
+    # 3b) Social media scraper OpenGraph bridge for dynamic product URLs:
+    #     Serves real product title, price & photo to Facebook/WhatsApp/Telegram/Twitter bots.
+    RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Discordbot|Slackbot) [NC]
+    RewriteRule ^products/([^/]+)/?$ /api/v1/og/products/$1 [L,PT]
+
     # 4) Dynamic product fallback for products created after static export build:
     #    Serves /products/item/index.html so client JS hydrates any newly created product slug.
     RewriteCond %{REQUEST_URI} ^/products/[^/]+/?$

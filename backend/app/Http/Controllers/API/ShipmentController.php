@@ -48,8 +48,9 @@ class ShipmentController extends Controller
             abort(500, 'Server configuration error: Missing webhook secret.');
         }
 
-        $providedSecret = $request->header('X-Webhook-Secret') 
-            ?? $request->header('X-Steadfast-Secret') 
+        $providedSecret = $request->bearerToken()
+            ?? $request->header('X-Webhook-Secret')
+            ?? $request->header('X-Steadfast-Secret')
             ?? $request->input('token')
             ?? $request->input('secret');
 

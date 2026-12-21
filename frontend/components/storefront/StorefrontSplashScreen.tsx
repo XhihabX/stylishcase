@@ -1,17 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
-// Plays once per browser session on first arrival (hydration-safe: SSR & initial client render match as null).
+// Plays once per browser session on the homepage only so direct Facebook Ad landings
+// on /products/[slug] or /checkout open instantaneously with zero delay.
 let hasShownSplash = false;
 const SPLASH_SESSION_KEY = "stylishcase_splash_seen";
 
 export default function StorefrontSplashScreen() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState<boolean>(false);
   const [exiting, setExiting] = useState<boolean>(false);
 
   useEffect(() => {
     if (hasShownSplash) return;
+    if (pathname && pathname !== "/" && pathname !== "") {
+      hasShownSplash = true;
+      try {
+        sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
+      } catch {}
+      return;
+    }
 
     try {
       if (sessionStorage.getItem(SPLASH_SESSION_KEY) === "1") {

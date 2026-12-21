@@ -233,8 +233,16 @@ class OrderService
                         ->whereIn('status', ['pending', 'on_hold'])
                         ->where('payment_status', '!=', 'paid')
                         ->whereDoesntHave('shipment')
+                        ->where(function ($pq) use ($phoneSuffix, $data) {
+                            $pq->where('guest_phone', 'like', "%{$phoneSuffix}")
+                                ->orWhereHas('customer', fn($cq) => $cq->where('phone', 'like', "%{$phoneSuffix}"));
+                            if (!empty($data['customer_id'])) {
+                                $pq->orWhere('customer_id', $data['customer_id']);
+                            }
+                        })
                         ->with(['customer:id,phone', 'items'])
                         ->latest('id')
+                        ->limit(5)
                         ->lockForUpdate()
                         ->get();
 
@@ -246,8 +254,17 @@ class OrderService
 
                     if ($mergeTarget) {
                         $addedUnits = 0;
+                        $incrementalItems = [];
+                        $incrementalSubtotal = 0.0;
                         foreach ($items as $item) {
                             $addedUnits += (int) $item['quantity'];
+                            $incrementalSubtotal += (float) $item['line_total'];
+                            $incrementalItems[] = [
+                                'product_id' => $item['variant']->product_id,
+                                'variant_id' => $item['variant']->id,
+                                'quantity'   => (int) $item['quantity'],
+                                'unit_price' => (float) $item['unit_price'],
+                            ];
                             $existingItem = $mergeTarget->items
                                 ->firstWhere('product_variant_id', $item['variant']->id);
 
@@ -278,7 +295,8 @@ class OrderService
                         if ($shipCfg['free_shipping_threshold'] > 0 && $combinedSubtotal >= $shipCfg['free_shipping_threshold']) {
                             $combinedShipping = 0.0;
                         }
-                        $combinedDiscount = min($combinedSubtotal, (float) $mergeTarget->discount_total + $discountTotal);
+                        // Prevent coupon stacking across merged orders: apply the single best discount
+                        $combinedDiscount = min($combinedSubtotal, max((float) $mergeTarget->discount_total, $discountTotal));
                         $combinedGrandTotal = max(0, ($combinedSubtotal + $combinedShipping) - $combinedDiscount);
 
                         $incomingNote = trim((string) ($data['notes'] ?? $data['delivery_note'] ?? ($data['shipping_address']['notes'] ?? '')));
@@ -312,6 +330,9 @@ class OrderService
 
                         $loaded = $mergeTarget->fresh(['items.variant.product.images', 'payments', 'statusHistory']);
                         $loaded->was_merged_order = true;
+                        $loaded->meta_event_id = 'order_' . $mergeTarget->id . '_merge_' . time() . '_' . substr(md5(json_encode($incrementalItems)), 0, 6);
+                        $loaded->meta_event_value = round(max(0, $incrementalSubtotal), 2);
+                        $loaded->meta_incremental_items = $incrementalItems;
                         return $loaded;
                     }
                 }
@@ -394,13 +415,35 @@ class OrderService
             \Illuminate\Support\Facades\Log::warning("Order confirmation notification failed: " . $th->getMessage());
         }
 
-        // Trigger Meta CAPI Purchase Event
+        // Attach Meta deduplication fields for frontend Pixel Purchase event
+        if (empty($order->meta_event_id)) {
+            $order->meta_event_id = 'order_' . $order->id . '_purchase';
+            $order->meta_event_value = (float) $order->grand_total;
+        }
+
+        // Trigger Meta CAPI Purchase Event non-blockingly after HTTP response so checkout never stalls
         if ($this->capiService) {
-            try {
-                $this->capiService->sendOrderEvent($order, 'Purchase');
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("Meta CAPI trigger error: " . $e->getMessage());
-            }
+            $capiService = $this->capiService;
+            $metaCtx = is_array($data['meta_context'] ?? null) ? $data['meta_context'] : [];
+            $clientIp = $metaCtx['client_ip'] ?? request()->ip();
+            $userAgent = $metaCtx['user_agent'] ?? request()->userAgent();
+            $eventContext = [
+                'fbp'               => $metaCtx['fbp'] ?? null,
+                'fbc'               => $metaCtx['fbc'] ?? null,
+                'event_source_url'  => $metaCtx['event_source_url'] ?? null,
+                'event_id'          => $order->meta_event_id,
+                'incremental_value' => $order->meta_event_value ?? null,
+                'incremental_items' => $order->meta_incremental_items ?? null,
+            ];
+            $orderForCapi = $order;
+
+            dispatch(function () use ($capiService, $orderForCapi, $clientIp, $userAgent, $eventContext) {
+                try {
+                    $capiService->sendOrderEvent($orderForCapi, 'Purchase', $clientIp, $userAgent, $eventContext);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("Meta CAPI trigger error: " . $e->getMessage());
+                }
+            })->afterResponse();
         }
 
         return $order;

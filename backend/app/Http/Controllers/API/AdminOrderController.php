@@ -17,8 +17,8 @@ class AdminOrderController extends Controller
         $baseQuery = Order::with([
                 'customer',
                 'payments',
-                'items.variant:id,product_id,size,color,attributes,image_url',
-                'items.variant.product:id,name',
+                'items.variant' => fn($q) => $q->withTrashed()->select('id', 'product_id', 'size', 'color', 'attributes', 'image_url'),
+                'items.variant.product' => fn($q) => $q->withTrashed()->select('id', 'name'),
                 'items.variant.product.images:id,product_id,url,is_primary',
                 'shipment',
             ])
@@ -138,7 +138,16 @@ class AdminOrderController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data'    => $order->load(['customer', 'items.variant.product.images', 'statusHistory.changer', 'payments', 'location', 'shipment'])
+            'data'    => $order->load([
+                'customer',
+                'items.variant' => fn($q) => $q->withTrashed(),
+                'items.variant.product' => fn($q) => $q->withTrashed(),
+                'items.variant.product.images',
+                'statusHistory.changer',
+                'payments',
+                'location',
+                'shipment',
+            ])
         ]);
     }
 

@@ -18,10 +18,6 @@ class SettingsService
      */
     public function all(): array
     {
-        if (!Schema::hasTable('settings')) {
-            return [];
-        }
-
         try {
             return Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
                 $settings = DB::table('settings')->get();

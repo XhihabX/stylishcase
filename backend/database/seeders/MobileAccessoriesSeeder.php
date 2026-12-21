@@ -22,7 +22,7 @@ class MobileAccessoriesSeeder extends Seeder
             ['group' => 'general', 'key' => 'store_name', 'value' => 'Stylish Case'],
             ['group' => 'general', 'key' => 'announcement_bar_text', 'value' => 'Free Delivery All Over Bangladesh · Cash on Delivery · 24/7 Support'],
             ['group' => 'general', 'key' => 'support_phone', 'value' => '+880 1700-000000'],
-            ['group' => 'general', 'key' => 'support_email', 'value' => 'support@stylishcase.shop'],
+            ['group' => 'general', 'key' => 'support_email', 'value' => 'support@stylishcasebd.com'],
             ['group' => 'general', 'key' => 'shipping_return_policy', 'value' => "• Fast nationwide delivery available across Bangladesh via Steadfast Courier.\n• Inside Dhaka: ৳70 (24–48 hours) | Outside Dhaka: ৳130 (48–72 hours).\n• 7-day doorstep inspection & verification guarantee."],
         ];
 

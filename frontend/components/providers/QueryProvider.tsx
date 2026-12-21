@@ -15,7 +15,12 @@ export default function QueryProvider({
           queries: {
             staleTime: 60 * 1000,      // 60 seconds default freshness
             gcTime: 10 * 60 * 1000,    // 10 minutes memory retention
-            retry: 0,                  // fail immediately — don't hang the page
+            retry: (failureCount, error: any) => {
+              const status = error?.response?.status;
+              if (status && status >= 400 && status < 500) return false;
+              return failureCount < 1;
+            },
+            retryDelay: 1000,
             refetchOnWindowFocus: false,
           },
         },

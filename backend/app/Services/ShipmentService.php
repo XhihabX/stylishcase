@@ -225,6 +225,11 @@ class ShipmentService
             $newStatus = $details['status'] ?? null;
 
             DB::transaction(function () use ($shipment, $newStatus, $details) {
+                $shipment = Shipment::where('id', $shipment->id)->lockForUpdate()->first();
+                if (!$shipment) {
+                    return;
+                }
+
                 $shipment->last_synced_at = now();
 
                 if (!empty($details['consignment_id']) && !$shipment->consignment_id) {
@@ -244,10 +249,11 @@ class ShipmentService
                     }
 
                     $order = $shipment->order;
+                    $autoDeliver = $this->settings->get('couriers', 'auto_deliver_orders', 'true') !== 'false';
                     if ($order) {
                         if ($newStatus === 'delivered') {
                             app(\App\Services\CourierFinanceService::class)->postCodDeliveryLedgerEntry($order);
-                            if ($order->status !== 'delivered') {
+                            if ($order->status !== 'delivered' && $autoDeliver) {
                                 $this->orderService->updateStatus($order, 'delivered', null, "Courier status sync: Delivered ({$shipment->tracking_number})");
                             }
                             if ($order->payment_status !== 'paid') {

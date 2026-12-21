@@ -82,8 +82,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addItem = (product: Product, variant: ProductVariant, quantity: number) => {
     const itemPrice = getEffectiveItemPrice(product, variant);
     trackFbEvent("AddToCart", {
-      content_ids: [variant.id],
+      content_ids: [String(product.id)],
+      content_type: "product",
       content_name: product.name,
+      num_items: quantity,
       value: itemPrice * quantity,
       currency: "BDT",
     });
@@ -109,9 +111,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const p = getEffectiveItemPrice(product, variant);
       return sum + p * quantity;
     }, 0);
+    const totalUnits = entries.reduce((sum, e) => sum + e.quantity, 0);
     trackFbEvent("AddToCart", {
-      content_ids: entries.map((e) => e.variant.id),
+      content_ids: Array.from(new Set(entries.map((e) => String(e.product.id)))),
+      content_type: "product",
       content_name: entries.map((e) => e.product.name).join(" + "),
+      num_items: totalUnits,
       value: totalVal,
       currency: "BDT",
     });
@@ -120,11 +125,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const next = [...prev];
       for (const { product, variant, quantity } of entries) {
         const key = variant.id.toString();
+        const maxStock = getVariantAvailableStock(variant);
         const idx = next.findIndex((i) => i.id === key);
         if (idx >= 0) {
-          next[idx] = { ...next[idx], quantity: next[idx].quantity + quantity };
+          const desired = next[idx].quantity + quantity;
+          const clamped = maxStock !== null && maxStock > 0 ? Math.min(maxStock, desired) : desired;
+          next[idx] = { ...next[idx], quantity: clamped };
         } else {
-          next.push({ id: key, product, variant, quantity });
+          const clamped = maxStock !== null && maxStock > 0 ? Math.min(maxStock, quantity) : quantity;
+          next.push({ id: key, product, variant, quantity: clamped });
         }
       }
       return next;
@@ -147,11 +156,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const replaceVariant = (id: string, newVariant: ProductVariant) => {
-    setItems(prev =>
-      prev.map(i =>
-        i.id === id ? { ...i, id: newVariant.id.toString(), variant: newVariant } : i
-      )
-    );
+    const newId = newVariant.id.toString();
+    setItems((prev) => {
+      const source = prev.find((i) => i.id === id);
+      if (!source) return prev;
+      const existingTarget = prev.find((i) => i.id === newId && i.id !== id);
+      const maxStock = getVariantAvailableStock(newVariant);
+
+      if (existingTarget) {
+        const combined = existingTarget.quantity + source.quantity;
+        const clamped = maxStock !== null && maxStock > 0 ? Math.min(maxStock, combined) : combined;
+        return prev
+          .filter((i) => i.id !== id)
+          .map((i) => (i.id === newId ? { ...i, variant: newVariant, quantity: clamped } : i));
+      }
+
+      const clamped = maxStock !== null && maxStock > 0 ? Math.min(maxStock, source.quantity) : source.quantity;
+      return prev.map((i) =>
+        i.id === id ? { ...i, id: newId, variant: newVariant, quantity: clamped } : i
+      );
+    });
   };
 
   const clearCart = () => setItems([]);

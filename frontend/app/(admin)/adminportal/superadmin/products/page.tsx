@@ -176,8 +176,9 @@ export default function ProductsPage() {
                 link.click();
                 link.remove();
                 URL.revokeObjectURL(blobUrl);
-              } catch (e) {
+              } catch (e: any) {
                 console.error("CSV export failed:", e);
+                toast.error(e?.response?.data?.message || "Failed to export products CSV.");
               }
             }}
             className="admin-btn-secondary cursor-pointer"
@@ -240,7 +241,7 @@ export default function ProductsPage() {
           </div>
           <div className="mt-2">
             <div className="text-lg sm:text-2xl font-black text-foreground font-mono tracking-tight truncate">{totalProducts}</div>
-            <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium block mt-1 truncate">Total apparel items</span>
+            <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium block mt-1 truncate">Mobile accessories &amp; cases</span>
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import { useUpdateOrder } from "@/lib/hooks/useOrders";
 import { useStorefrontConfig } from "@/lib/hooks/useStorefront";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { formatVariantLabel, getVariantImage } from "@/lib/utils/variantUtils";
 import { X, Save, Trash2, Plus, AlertCircle, Loader2, MapPin, Package, User, Search } from "lucide-react";
 
 interface EditOrderModalProps {
@@ -74,8 +75,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
         const varMatch = (p.variants || []).some(
           (v: any) =>
             String(v.sku || "").toLowerCase().includes(q) ||
-            String(v.size || "").toLowerCase().includes(q) ||
-            String(v.color || "").toLowerCase().includes(q)
+            formatVariantLabel(v, "").toLowerCase().includes(q)
         );
         return nameMatch || skuMatch || varMatch;
       })
@@ -108,9 +108,8 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           product_variant_id: i.product_variant_id,
           name_snapshot: i.name_snapshot,
           sku_snapshot: i.sku_snapshot,
-          size: i.variant?.size || "",
-          color: i.variant?.color || "",
-          image_url: i.variant?.image_url || i.variant?.product?.images?.[0]?.url || "",
+          variant_label: formatVariantLabel(i.variant, i.sku_snapshot || "Standard"),
+          image_url: getVariantImage(i.variant, i.variant?.product),
           quantity: Number(i.quantity),
           unit_price: Number(i.unit_price),
         }))
@@ -136,7 +135,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
     const vDisc = Number(variant.discount_price || selectedCatalogProduct.discount_price || 0);
     const effectivePrice = vDisc > 0 && vDisc < vBase ? vDisc : vBase;
     const qtyToAdd = Math.max(1, Number(addQty) || 1);
-    const imgUrl = variant.image_url || selectedCatalogProduct.images?.[0]?.url || "";
+    const imgUrl = getVariantImage(variant, selectedCatalogProduct);
 
     setItems((prev) => {
       const existingIdx = prev.findIndex((it) => Number(it.product_variant_id) === Number(variant.id));
@@ -155,8 +154,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           product_variant_id: variant.id,
           name_snapshot: selectedCatalogProduct.name,
           sku_snapshot: variant.sku || "",
-          size: variant.size || "",
-          color: variant.color || "",
+          variant_label: formatVariantLabel(variant, variant.sku || "Standard"),
           image_url: imgUrl,
           quantity: qtyToAdd,
           unit_price: effectivePrice,
@@ -276,7 +274,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                   required
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Full Name"
                 />
               </div>
@@ -287,7 +285,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                   required
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary"
                   placeholder="01XXXXXXXXX"
                 />
               </div>
@@ -297,7 +295,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                   type="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary"
                   placeholder="customer@email.com"
                 />
               </div>
@@ -305,7 +303,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           </div>
 
           {/* Section 2: Shipping Address & Zone */}
-          <div className="space-y-3 pt-3 border-t border-white/10">
+          <div className="space-y-3 pt-3 border-t border-border">
             <h3 className="text-xs font-extrabold uppercase tracking-widest text-primary flex items-center gap-2">
               <MapPin className="h-3.5 w-3.5" /> Shipping Address & Location Zone
             </h3>
@@ -319,7 +317,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                     className={`py-3 px-4 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${
                       zone === "inside_dhaka"
                         ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/30"
-                        : "border-white/10 bg-white/5 text-muted-foreground hover:bg-white/10"
+                        : "border-border bg-muted/40 text-muted-foreground hover:bg-accent"
                     }`}
                   >
                     <span>🏢 Inside Dhaka</span>
@@ -331,7 +329,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                     className={`py-3 px-4 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${
                       zone === "outside_dhaka"
                         ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/30"
-                        : "border-white/10 bg-white/5 text-muted-foreground hover:bg-white/10"
+                        : "border-border bg-muted/40 text-muted-foreground hover:bg-accent"
                     }`}
                   >
                     <span>🚚 Outside Dhaka</span>
@@ -347,7 +345,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                   required
                   value={addressLine}
                   onChange={(e) => setAddressLine(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary"
                   placeholder="House, Road, Area..."
                 />
               </div>
@@ -359,7 +357,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Dhaka, Chittagong, Sylhet..."
                 />
               </div>
@@ -367,7 +365,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           </div>
 
           {/* Section 3: Ordered Items Management */}
-          <div className="space-y-3 pt-3 border-t border-white/10">
+          <div className="space-y-3 pt-3 border-t border-border">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-extrabold uppercase tracking-widest text-primary flex items-center gap-2">
                 <Package className="h-3.5 w-3.5" /> Order Items ({items.length})
@@ -392,7 +390,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                     value={productSearch}
                     onChange={(e) => setProductSearch(e.target.value)}
                     placeholder="Search product by name, model, color, or SKU..."
-                    className="w-full rounded-xl border border-white/15 bg-black/50 pl-9 pr-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                    className="w-full rounded-xl border border-border bg-background pl-9 pr-3 py-2 text-xs text-foreground outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -416,18 +414,18 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                           }}
                           className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
                             isSel
-                              ? "border-emerald-400 bg-emerald-500/15"
-                              : "border-white/10 bg-black/30 hover:bg-white/5"
+                              ? "border-emerald-500 bg-emerald-500/15"
+                              : "border-border bg-background hover:bg-accent"
                           }`}
                         >
                           <img
                             src={thumb}
                             alt={prod.name}
-                            className="h-9 w-9 rounded-lg object-cover bg-black/40 border border-white/10 shrink-0"
+                            className="h-9 w-9 rounded-lg object-cover bg-muted border border-border shrink-0"
                             onError={(e) => { (e.currentTarget as HTMLImageElement).src = PLACEHOLDER_PRODUCT_SVG; }}
                           />
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-bold text-white truncate">{prod.name}</p>
+                            <p className="text-xs font-bold text-foreground truncate">{prod.name}</p>
                             <p className="text-[10px] text-muted-foreground">
                               {(prod.variants || []).length} variant(s) · {formatCurrency(prod.discount_price || prod.base_price || 0)}
                             </p>
@@ -442,14 +440,14 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                 )}
 
                 {selectedCatalogProduct && (
-                  <div className="pt-2 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <div className="pt-2 border-t border-border flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <select
                       value={selectedVariantId ?? ""}
                       onChange={(e) => setSelectedVariantId(Number(e.target.value))}
-                      className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                      className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-emerald-500"
                     >
                       {(selectedCatalogProduct.variants || []).map((v: any) => {
-                        const label = [v.size, v.color].filter(Boolean).join(" · ") || v.sku || "Standard";
+                        const label = formatVariantLabel(v, v.sku || "Standard");
                         const vBase = Number(v.price || selectedCatalogProduct.base_price || 0);
                         const vDisc = Number(v.discount_price || selectedCatalogProduct.discount_price || 0);
                         const eff = vDisc > 0 && vDisc < vBase ? vDisc : vBase;
@@ -467,7 +465,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                         max={50}
                         value={addQty}
                         onChange={(e) => setAddQty(Math.max(1, Number(e.target.value) || 1))}
-                        className="w-16 text-center rounded-xl border border-white/15 bg-black/60 py-2 text-xs text-white font-bold outline-none"
+                        className="w-16 text-center rounded-xl border border-border bg-background py-2 text-xs text-foreground font-bold outline-none"
                       />
                       <button
                         type="button"
@@ -482,19 +480,19 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
               </div>
             )}
 
-            <div className="space-y-2 border border-white/10 rounded-2xl p-3 bg-white/[0.02]">
+            <div className="space-y-2 border border-border rounded-2xl p-3 bg-muted/20">
               {items.map((item, idx) => (
-                <div key={item.id || `new-${item.product_variant_id}-${idx}`} className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/5">
+                <div key={item.id || `new-${item.product_variant_id}-${idx}`} className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-2.5 rounded-xl bg-background border border-border">
                   <img
-                    src={item.image_url ? getImageUrl(item.image_url) : PLACEHOLDER_PRODUCT_SVG}
+                    src={item.image_url || PLACEHOLDER_PRODUCT_SVG}
                     alt={item.name_snapshot}
-                    className="h-10 w-10 rounded-lg object-cover bg-black/40 border border-white/10 shrink-0"
+                    className="h-10 w-10 rounded-lg object-cover bg-muted border border-border shrink-0"
                     onError={(e) => { (e.currentTarget as HTMLImageElement).src = PLACEHOLDER_PRODUCT_SVG; }}
                   />
                   <div className="flex-1 min-w-[160px]">
-                    <p className="text-xs font-bold text-white truncate">{item.name_snapshot}</p>
+                    <p className="text-xs font-bold text-foreground truncate">{item.name_snapshot}</p>
                     <p className="text-[10px] text-muted-foreground font-mono">
-                      {[item.size, item.color].filter(Boolean).join(" · ") || `SKU: ${item.sku_snapshot || "N/A"}`}
+                      {item.variant_label || `SKU: ${item.sku_snapshot || "N/A"}`}
                     </p>
                   </div>
 
@@ -503,7 +501,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                     <button
                       type="button"
                       onClick={() => handleItemQtyChange(idx, item.quantity - 1)}
-                      className="h-6 w-6 rounded bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center justify-center"
+                      className="h-6 w-6 rounded bg-muted hover:bg-accent text-foreground text-xs font-bold flex items-center justify-center"
                     >
                       -
                     </button>
@@ -512,12 +510,12 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                       min={1}
                       value={item.quantity}
                       onChange={(e) => handleItemQtyChange(idx, Number(e.target.value))}
-                      className="w-12 text-center rounded bg-black border border-white/10 py-0.5 text-xs text-white outline-none font-bold"
+                      className="w-12 text-center rounded bg-background border border-border py-0.5 text-xs text-foreground outline-none font-bold"
                     />
                     <button
                       type="button"
                       onClick={() => handleItemQtyChange(idx, item.quantity + 1)}
-                      className="h-6 w-6 rounded bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center justify-center"
+                      className="h-6 w-6 rounded bg-muted hover:bg-accent text-foreground text-xs font-bold flex items-center justify-center"
                     >
                       +
                     </button>
@@ -530,7 +528,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                       min={0}
                       value={item.unit_price}
                       onChange={(e) => handleItemPriceChange(idx, Number(e.target.value))}
-                      className="w-20 text-right rounded bg-black border border-white/10 py-0.5 px-2 text-xs text-white outline-none font-mono"
+                      className="w-20 text-right rounded bg-background border border-border py-0.5 px-2 text-xs text-foreground outline-none font-mono"
                     />
                   </div>
 
@@ -554,7 +552,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           </div>
 
           {/* Section 4: Fees & Totals Adjustment */}
-          <div className="space-y-3 pt-3 border-t border-white/10">
+          <div className="space-y-3 pt-3 border-t border-border">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-[11px] text-muted-foreground block mb-1 font-medium">Shipping Charge (৳)</label>
@@ -563,7 +561,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                   min={0}
                   value={shippingFee}
                   onChange={(e) => setShippingFee(Number(e.target.value))}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white outline-none focus:ring-2 focus:ring-primary font-mono"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary font-mono"
                 />
               </div>
 
@@ -574,7 +572,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                   min={0}
                   value={discountTotal}
                   onChange={(e) => setDiscountTotal(Number(e.target.value))}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white outline-none focus:ring-2 focus:ring-primary font-mono text-amber-400"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs outline-none focus:ring-2 focus:ring-primary font-mono text-amber-600 dark:text-amber-400"
                 />
               </div>
             </div>
@@ -583,53 +581,53 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
             <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 space-y-1.5 text-xs">
               <div className="flex justify-between text-muted-foreground">
                 <span>Items Subtotal</span>
-                <span className="font-mono text-white">{formatCurrency(subtotalPreview)}</span>
+                <span className="font-mono text-foreground font-semibold">{formatCurrency(subtotalPreview)}</span>
               </div>
               <div className="flex justify-between text-muted-foreground">
                 <span>Shipping Fee</span>
-                <span className="font-mono text-white">+{formatCurrency(shippingFee)}</span>
+                <span className="font-mono text-foreground font-semibold">+{formatCurrency(shippingFee)}</span>
               </div>
               {discountTotal > 0 && (
-                <div className="flex justify-between text-amber-400">
+                <div className="flex justify-between text-amber-600 dark:text-amber-400">
                   <span>Discount</span>
                   <span className="font-mono">-{formatCurrency(discountTotal)}</span>
                 </div>
               )}
               <div className="flex justify-between items-center pt-2 border-t border-primary/20 font-bold text-sm">
-                <span className="text-white uppercase tracking-wider">Recalculated Grand Total</span>
+                <span className="text-foreground uppercase tracking-wider">Recalculated Grand Total</span>
                 <span className="text-primary font-mono font-extrabold text-base">{formatCurrency(grandTotalPreview)}</span>
               </div>
             </div>
           </div>
 
           {/* Section 5: Notes */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-border">
             <div>
               <label className="text-[11px] text-muted-foreground block mb-1 font-medium">Customer Note</label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs text-white outline-none focus:ring-2 focus:ring-primary h-20 resize-none"
+                className="w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary h-20 resize-none"
                 placeholder="Notes left by customer..."
               />
             </div>
             <div>
-              <label className="text-[11px] text-amber-400 block mb-1 font-medium">Admin Internal Note</label>
+              <label className="text-[11px] text-amber-600 dark:text-amber-400 block mb-1 font-medium">Admin Internal Note</label>
               <textarea
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}
-                className="w-full rounded-xl border border-amber-500/20 bg-amber-500/5 p-2.5 text-xs text-white outline-none focus:ring-2 focus:ring-amber-400 h-20 resize-none"
+                className="w-full rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-amber-400 h-20 resize-none"
                 placeholder="Internal notes for staff..."
               />
             </div>
           </div>
 
           {/* Footer CTA */}
-          <div className="pt-4 border-t border-white/10 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
+          <div className="pt-4 border-t border-border flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white transition-colors text-center"
+              className="px-5 py-2.5 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-bold text-foreground transition-colors text-center"
             >
               Cancel
             </button>

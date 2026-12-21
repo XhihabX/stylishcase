@@ -1417,10 +1417,10 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* STEP 5: Product Description & Size Guide (Bangla Supported) */}
+          {/* STEP 5: Product Description & Compatibility Specs (Bangla Supported) */}
           <div className="admin-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-              <Tag className="h-4 w-4 text-emerald-400" /> Description & Size Guide (Bangla Supported)
+              <Tag className="h-4 w-4 text-emerald-400" /> Description &amp; Compatibility Specs (Bangla Supported)
             </h2>
 
             <div>
@@ -1435,10 +1435,10 @@ export default function ProductDetailPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Size Guide & Measurement Chart (সাইজ গাইড)</label>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Device Compatibility &amp; Key Specifications (কম্প্যাটিবিলিটি ও ফিচার)</label>
               <textarea
                 rows={4}
-                placeholder="যেমন: Size 40: Chest 42, Length 40 | Size 42: Chest 44, Length 42..."
+                placeholder="যেমন: Compatible with iPhone 16 Pro Max · MagSafe Supported · Raised Camera Lip · Anti-Yellow TPU..."
                 value={form.size_guide || ""}
                 onChange={(e) => setForm({ ...form, size_guide: e.target.value })}
                 className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl p-3 text-sm text-foreground focus:outline-none focus:border-cyan-500 font-sans"

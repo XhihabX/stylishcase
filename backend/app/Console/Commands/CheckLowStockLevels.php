@@ -18,7 +18,6 @@ class CheckLowStockLevels extends Command
     protected $description = 'Check material and product stock levels against reorder thresholds and fire alerts.';
 
     public function handle(
-        MaterialStockService $materialStockService,
         ProductStockService $productStockService
     ): int {
         $this->info('Checking low stock levels...');
@@ -30,42 +29,7 @@ class CheckLowStockLevels extends Command
                 || $user->can('products.stock.adjust');
         });
 
-        // 1. Process Raw Materials
-        $lowMaterials = $materialStockService->getLowStockMaterials(500);
-        $lowMaterialIds = $lowMaterials->pluck('id')->toArray();
-
-        foreach ($lowMaterials as $material) {
-            $alert = LowStockAlert::where('stockable_type', Material::class)
-                ->where('stockable_id', $material->id)
-                ->whereNull('resolved_at')
-                ->first();
-
-            if (!$alert) {
-                LowStockAlert::create([
-                    'stockable_type' => Material::class,
-                    'stockable_id'   => $material->id,
-                    'triggered_at'   => now(),
-                ]);
-
-                if ($admins->isNotEmpty()) {
-                    Notification::send($admins, new LowStockNotification(
-                        itemName: $material->name,
-                        itemSku: $material->sku,
-                        currentStock: $material->total_stock,
-                        reorderLevel: $material->reorder_level,
-                        itemType: 'raw_material'
-                    ));
-                }
-            }
-        }
-
-        // Auto-resolve material alerts when stock rises above threshold
-        LowStockAlert::where('stockable_type', Material::class)
-            ->whereNull('resolved_at')
-            ->whereNotIn('stockable_id', $lowMaterialIds)
-            ->update(['resolved_at' => now()]);
-
-        // 2. Process Finished Goods Product Variants
+        // Process Finished Goods Product Variants
         $lowProducts = $productStockService->getLowStockProducts(500);
         $lowProductIds = $lowProducts->pluck('id')->toArray();
 

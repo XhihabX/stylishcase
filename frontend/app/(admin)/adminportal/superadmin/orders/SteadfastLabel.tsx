@@ -1,6 +1,7 @@
 import React from 'react';
 import QRCode from 'qrcode';
 import { formatCurrency } from "@/lib/utils";
+import { formatVariantLabel } from "@/lib/utils/variantUtils";
 
 // ISO/IEC 15417 Code 128B encoding table (values 0..106)
 const CODE128_PATTERNS: string[] = [
@@ -100,13 +101,24 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
 
   const trackingCode = (printableLabelOrder.shipment as any)?.tracking_code || (printableLabelOrder.shipment as any)?.tracking_number || printableLabelOrder.order_number;
   const sfId = (printableLabelOrder.shipment as any)?.consignment_id || trackingCode;
-  const address =
-    (printableLabelOrder.shipping_address as any)?.line ||
-    (printableLabelOrder.shipping_address as any)?.address_line1 ||
-    (printableLabelOrder.shipping_address as any)?.address ||
-    "Dhaka, Bangladesh";
+  const addrObj = (printableLabelOrder.shipping_address || {}) as any;
+  const addrLine = String(addrObj?.line || addrObj?.address_line1 || addrObj?.address || "").trim();
+  const addrCity = String(addrObj?.city || addrObj?.district || "").trim();
+  const isInternalZone = ["inside dhaka", "outside dhaka", "inside_dhaka", "outside_dhaka"].includes(addrCity.toLowerCase());
+  const address = addrLine
+    ? (!isInternalZone && addrCity && !addrLine.toLowerCase().includes(addrCity.toLowerCase()) ? `${addrLine}, ${addrCity}` : addrLine)
+    : (addrCity && !isInternalZone ? addrCity : "Dhaka, Bangladesh");
   const name = printableLabelOrder.customer?.name || printableLabelOrder.guest_name || "Valued Customer";
-  const phone = printableLabelOrder.customer?.phone || printableLabelOrder.guest_phone || (printableLabelOrder.shipping_address as any)?.phone || "N/A";
+  const phone = printableLabelOrder.customer?.phone || printableLabelOrder.guest_phone || addrObj?.phone || "N/A";
+  const itemsSummary = Array.isArray(printableLabelOrder.items) && printableLabelOrder.items.length > 0
+    ? printableLabelOrder.items
+        .map((it: any) => {
+          const vLabel = formatVariantLabel(it?.variant, "");
+          const title = it?.name_snapshot || it?.variant?.product?.name || "Item";
+          return `${title}${vLabel ? ` (${vLabel})` : ""} ×${it?.quantity || 1}`;
+        })
+        .join(" | ")
+    : "";
   
   // Format the date properly like: 29/09/26 05:29pm
   const date = new Date();
@@ -370,7 +382,12 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
                 <span className="ck">Address</span>
                 <span className="cv">{address}</span>
             </div>
-            
+            {itemsSummary && (
+            <div className="c-row">
+                <span className="ck">Items</span>
+                <span className="cv" style={{ fontWeight: 700 }}>{itemsSummary}</span>
+            </div>
+            )}
             <div className="c-row c-row--note">
                 <span className="ck">Note</span>
                 <span className="cv">📞 {printableLabelOrder.notes || "Call before arrival"}</span>

@@ -9,15 +9,6 @@ if (file_exists(__DIR__ . '/../bootstrap/php81_compat.php')) {
     require_once __DIR__ . '/../bootstrap/php81_compat.php';
 }
 
-// Auto-sanitize NULL bytes in .env file if saved with UTF-16 or null byte corruption
-$envPath = __DIR__ . '/../.env';
-if (file_exists($envPath)) {
-    $envContent = file_get_contents($envPath);
-    if (str_contains($envContent, "\0")) {
-        file_put_contents($envPath, str_replace("\0", "", $envContent));
-    }
-}
-
 // Auto-sanitize NULL bytes in global arrays to prevent preg_replace null byte exceptions
 foreach ([&$_SERVER, &$_ENV, &$_GET, &$_POST, &$_COOKIE] as &$globalArr) {
     foreach ($globalArr as $k => $v) {

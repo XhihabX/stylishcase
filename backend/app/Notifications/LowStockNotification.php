@@ -26,13 +26,15 @@ class LowStockNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        $frontendUrl = rtrim((string) config('app.frontend_url', config('app.url')), '/');
+
         return (new MailMessage)
             ->subject("Low Stock Alert: {$this->itemName} ({$this->itemSku})")
-            ->line("The item '{$this->itemName}' (SKU: {$this->itemSku}) has reached low stock level.")
+            ->line("The product '{$this->itemName}' (SKU: {$this->itemSku}) has reached low stock level.")
             ->line("Current Stock: {$this->currentStock}")
             ->line("Reorder Threshold: {$this->reorderLevel}")
-            ->action('View Inventory', url('/adminportal/superadmin/products/stock'))
-            ->line('Please initiate a purchase order or production work order to replenish stock.');
+            ->action('View Inventory', "{$frontendUrl}/adminportal/superadmin/products/stock")
+            ->line('Please restock this item soon to avoid running out of stock on the storefront.');
     }
 
     public function toArray(object $notifiable): array

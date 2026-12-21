@@ -20,6 +20,8 @@ class SyncCourierShipments extends Command
                 $q->whereNull('last_synced_at')
                   ->orWhere('last_synced_at', '<=', now()->subMinutes(15));
             })
+            ->orderBy('last_synced_at')
+            ->limit(60)
             ->get();
 
         $updatedCount = 0;

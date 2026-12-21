@@ -3,16 +3,13 @@
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\DashboardController;
 use App\Http\Controllers\API\LocationController;
-use App\Http\Controllers\API\MaterialCategoryController;
-use App\Http\Controllers\API\MaterialController;
-use App\Http\Controllers\API\MaterialPurchaseOrderController;
-use App\Http\Controllers\API\MaterialWastageController;
 use App\Http\Controllers\API\AdminOrderController;
 use App\Http\Controllers\API\CheckoutController;
 use App\Http\Controllers\API\CouponController;
 use App\Http\Controllers\API\CustomerAuthController;
 use App\Http\Controllers\API\CustomerController;
 use App\Http\Controllers\API\FinanceController;
+use App\Http\Controllers\API\OgPreviewController;
 use App\Http\Controllers\API\PermissionController;
 use App\Http\Controllers\API\ProductCategoryController;
 use App\Http\Controllers\API\ProductController;
@@ -26,11 +23,6 @@ use App\Http\Controllers\API\ShipmentController;
 use App\Http\Controllers\API\StorefrontController;
 use App\Http\Controllers\API\SupplierController;
 use App\Http\Controllers\API\UserController;
-use App\Http\Controllers\API\WorkerAttendanceController;
-use App\Http\Controllers\API\WorkerController;
-use App\Http\Controllers\API\WorkerDailyLogController;
-use App\Http\Controllers\API\WorkerSalaryController;
-use App\Http\Controllers\API\WorkOrderController;
 use App\Http\Controllers\API\ReviewController;
 use App\Http\Controllers\API\WishlistController;
 use App\Http\Controllers\API\ActivityLogController;
@@ -194,6 +186,9 @@ Route::post('/system/migrate', function (\Illuminate\Http\Request $request) {
 
 
 
+
+// Dynamic OpenGraph HTML preview for social media scrapers (Facebook, WhatsApp, Telegram, Twitter)
+Route::get('/og/products/{slug}', [OgPreviewController::class, 'product'])->middleware('throttle:120,1');
 
 // ═══════════════════════════════════════════════════════════════════════
 // PUBLIC STOREFRONT (no auth required)
@@ -448,9 +443,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/reports/sales',                 [ReportController::class, 'sales']);
         Route::get('/reports/expenses',              [ReportController::class, 'expenses']);
         Route::get('/reports/inventory-valuation',   [ReportController::class, 'inventoryValuation']);
-        Route::get('/reports/production-cost',       [ReportController::class, 'productionCost']);
-        Route::get('/reports/wastage',               [ReportController::class, 'wastage']);
-        Route::get('/reports/payroll',               [ReportController::class, 'payroll']);
         Route::get('/reports/profitability',         [ReportController::class, 'profitability']);
         Route::get('/reports/trial-balance',         [ReportController::class, 'trialBalance']);
         Route::get('/reports/income-statement',      [ReportController::class, 'incomeStatement']);

@@ -11,10 +11,42 @@ class MetaCapiService
     public function __construct(private SettingsService $settings) {}
 
     /**
-     * Send a Purchase or Conversion event to Meta Conversions API (CAPI).
+     * Normalize Bangladeshi phone numbers to E.164 digits (8801XXXXXXXXX) for higher Meta CAPI EMQ.
      */
-    public function sendOrderEvent(Order $order, string $eventName = 'Purchase', ?string $userIp = null, ?string $userAgent = null): bool
+    public function normalizePhoneForMeta(?string $phone): string
     {
+        $digits = preg_replace('/[^0-9]/', '', (string) $phone);
+        if ($digits === '') {
+            return '';
+        }
+        if (strlen($digits) === 11 && str_starts_with($digits, '01')) {
+            return '88' . $digits;
+        }
+        if (strlen($digits) === 10 && str_starts_with($digits, '1')) {
+            return '880' . $digits;
+        }
+        return $digits;
+    }
+
+    /**
+     * Send a Purchase or Conversion event to Meta Conversions API (CAPI).
+     *
+     * @param array{
+     *   fbp?: string|null,
+     *   fbc?: string|null,
+     *   event_source_url?: string|null,
+     *   event_id?: string|null,
+     *   incremental_value?: float|null,
+     *   incremental_items?: array<int, array{product_id?: int|string, variant_id?: int|string, quantity: int, unit_price: float}>|null
+     * } $context
+     */
+    public function sendOrderEvent(
+        Order $order,
+        string $eventName = 'Purchase',
+        ?string $userIp = null,
+        ?string $userAgent = null,
+        array $context = []
+    ): bool {
         $pixelId = $this->settings->get('marketing', 'facebook_pixel_id')
             ?? $this->settings->get('integrations', 'facebook_pixel_id')
             ?? config('services.facebook.pixel_id');
@@ -33,39 +65,81 @@ class MetaCapiService
         }
 
         try {
+            $order->loadMissing(['customer', 'items.variant']);
             $customer = $order->customer;
-            $phone = $order->guest_phone ?? $customer?->phone ?? '';
+            $shipping = is_array($order->shipping_address) ? $order->shipping_address : [];
+            $phone = $order->guest_phone ?? $customer?->phone ?? ($shipping['phone'] ?? '');
             $email = $order->guest_email ?? $customer?->email ?? '';
-            $name  = $order->guest_name ?? $customer?->name ?? '';
+            $name  = trim((string) ($order->guest_name ?? $customer?->name ?? ''));
+            $city  = trim((string) ($shipping['city'] ?? $shipping['division'] ?? ''));
+
+            $nameParts = $name !== '' ? preg_split('/\s+/', $name) : [];
+            $firstName = $nameParts[0] ?? '';
+            $lastName  = count($nameParts) > 1 ? end($nameParts) : '';
+            $normPhone = $this->normalizePhoneForMeta($phone);
 
             $userParamData = [
-                'ph' => $phone ? [hash('sha256', preg_replace('/[^0-9]/', '', $phone))] : [],
-                'em' => $email ? [hash('sha256', strtolower(trim($email)))] : [],
-                'fn' => $name ? [hash('sha256', strtolower(trim(explode(' ', $name)[0])))] : [],
-                'client_ip_address' => $userIp ?? request()->ip(),
-                'client_user_agent' => $userAgent ?? request()->userAgent(),
+                'ph'                => $normPhone !== '' ? [hash('sha256', $normPhone)] : [],
+                'em'                => $email !== '' ? [hash('sha256', strtolower(trim($email)))] : [],
+                'fn'                => $firstName !== '' ? [hash('sha256', strtolower(trim($firstName)))] : [],
+                'ln'                => $lastName !== '' ? [hash('sha256', strtolower(trim($lastName)))] : [],
+                'ct'                => $city !== '' ? [hash('sha256', strtolower(preg_replace('/[^a-z0-9]/i', '', $city)))] : [],
+                'country'           => [hash('sha256', 'bd')],
+                'fbp'               => !empty($context['fbp']) ? trim((string) $context['fbp']) : null,
+                'fbc'               => !empty($context['fbc']) ? trim((string) $context['fbc']) : null,
+                'client_ip_address' => $userIp ?: request()->ip(),
+                'client_user_agent' => $userAgent ?: request()->userAgent(),
             ];
+
+            if (!empty($context['incremental_items']) && is_array($context['incremental_items'])) {
+                $contents = collect($context['incremental_items'])->map(fn($it) => [
+                    'id'         => (string) ($it['product_id'] ?? $it['variant_id'] ?? ''),
+                    'quantity'   => (int) ($it['quantity'] ?? 1),
+                    'item_price' => (float) ($it['unit_price'] ?? 0),
+                ])->values()->toArray();
+                $contentIds = collect($contents)->pluck('id')->filter()->unique()->values()->toArray();
+                $numItems = (int) collect($contents)->sum('quantity');
+            } else {
+                $contents = $order->items->map(fn($item) => [
+                    'id'         => (string) ($item->variant?->product_id ?? $item->product_variant_id),
+                    'quantity'   => (int) $item->quantity,
+                    'item_price' => (float) $item->unit_price,
+                ])->values()->toArray();
+                $contentIds = collect($contents)->pluck('id')->filter()->unique()->values()->toArray();
+                $numItems = (int) $order->items->sum('quantity');
+            }
+
+            $eventValue = isset($context['incremental_value']) && $context['incremental_value'] !== null
+                ? (float) $context['incremental_value']
+                : (float) $order->grand_total;
+
+            $eventId = !empty($context['event_id'])
+                ? (string) $context['event_id']
+                : 'order_' . $order->id . '_' . strtolower($eventName);
+
+            $frontendBase = rtrim((string) config('app.frontend_url', config('app.url', 'https://stylishcasebd.com')), '/');
+            $eventSourceUrl = !empty($context['event_source_url'])
+                ? (string) $context['event_source_url']
+                : ($frontendBase . '/checkout/');
 
             $customData = [
                 'currency'     => 'BDT',
-                'value'        => (float) $order->grand_total,
+                'value'        => round($eventValue, 2),
                 'order_id'     => (string) $order->order_number,
                 'content_type' => 'product',
-                'contents'     => $order->items->map(fn($item) => [
-                    'id'       => (string) $item->product_variant_id,
-                    'quantity' => (int) $item->quantity,
-                    'item_price' => (float) $item->unit_price,
-                ])->toArray(),
+                'content_ids'  => $contentIds,
+                'num_items'    => max(1, $numItems),
+                'contents'     => $contents,
             ];
 
             $eventData = [
-                'event_name'    => $eventName,
-                'event_time'    => time(),
-                'event_id'      => 'order_' . $order->id . '_' . strtolower($eventName),
-                'event_source_url' => config('app.url') ?: request()->getSchemeAndHttpHost(),
-                'action_source' => 'website',
-                'user_data'     => array_filter($userParamData),
-                'custom_data'   => $customData,
+                'event_name'       => $eventName,
+                'event_time'       => time(),
+                'event_id'         => $eventId,
+                'event_source_url' => $eventSourceUrl,
+                'action_source'    => 'website',
+                'user_data'        => array_filter($userParamData, fn($v) => $v !== null && $v !== '' && $v !== []),
+                'custom_data'      => $customData,
             ];
 
             $payload = [
@@ -77,12 +151,12 @@ class MetaCapiService
                 $payload['test_event_code'] = $testEventCode;
             }
 
-            $endpoint = "https://graph.facebook.com/v19.0/{$pixelId}/events";
+            $endpoint = "https://graph.facebook.com/v22.0/{$pixelId}/events";
 
             $response = Http::timeout(4)->connectTimeout(2)->post($endpoint, $payload);
 
             if ($response->successful()) {
-                Log::info("Meta CAPI Event '{$eventName}' sent for Order #{$order->order_number}");
+                Log::info("Meta CAPI Event '{$eventName}' sent for Order #{$order->order_number} (event_id: {$eventId})");
                 return true;
             } else {
                 Log::warning("Meta CAPI Event Failed for Order #{$order->order_number}: " . $response->body());
@@ -131,8 +205,9 @@ class MetaCapiService
                         'event_source_url' => config('app.url') ?: request()->getSchemeAndHttpHost(),
                         'action_source'    => 'website',
                         'user_data'        => [
-                            'em' => [hash('sha256', 'test@stylishcase.com')],
-                            'ph' => [hash('sha256', '01700000000')],
+                            'em' => [hash('sha256', 'test@stylishcasebd.com')],
+                            'ph' => [hash('sha256', '8801700000000')],
+                            'country' => [hash('sha256', 'bd')],
                             'client_ip_address' => request()->ip(),
                             'client_user_agent' => request()->userAgent(),
                         ],
@@ -149,7 +224,7 @@ class MetaCapiService
             }
             $payload['access_token'] = $accessToken;
 
-            $endpoint = "https://graph.facebook.com/v19.0/{$pixelId}/events";
+            $endpoint = "https://graph.facebook.com/v22.0/{$pixelId}/events";
             $response = Http::timeout(6)->connectTimeout(3)->post($endpoint, $payload);
             $resData  = $response->json();
 

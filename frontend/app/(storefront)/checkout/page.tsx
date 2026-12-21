@@ -30,7 +30,7 @@ import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { trackFbEvent } from "@/components/storefront/FacebookPixel";
+import { trackFbEvent, getMetaBrowserIds } from "@/components/storefront/FacebookPixel";
 import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
 
 function normalizeBdPhone(raw: unknown): string {
@@ -149,7 +149,9 @@ export default function CheckoutPage() {
       }, 0);
 
       trackFbEvent("InitiateCheckout", {
-        content_ids: checkoutItems.map((i) => i.variant?.id || i.product?.id),
+        content_ids: Array.from(new Set(checkoutItems.map((i) => String(i.product?.id || i.variant?.id)))),
+        content_type: "product",
+        num_items: checkoutItems.reduce((sum, i) => sum + i.quantity, 0),
         value: total,
         currency: "BDT",
       });
@@ -322,6 +324,7 @@ export default function CheckoutPage() {
     }
 
     try {
+      const metaIds = getMetaBrowserIds();
       const payload = {
         idempotency_key: idempotencyKeyRef.current,
         guest_name: data.name,
@@ -338,6 +341,9 @@ export default function CheckoutPage() {
         shipping_fee: shippingFee,
         discount_total: appliedPromo?.discount || 0,
         coupon_code: appliedPromo?.code || null,
+        fbp: metaIds.fbp || null,
+        fbc: metaIds.fbc || null,
+        event_source_url: metaIds.event_source_url || null,
         items: checkoutItems.map((i) => ({ variant_id: i.variant.id, quantity: i.quantity })),
       };
 
@@ -346,14 +352,17 @@ export default function CheckoutPage() {
       setSuccessOrder(res);
 
       // Deduplicate Browser Pixel Purchase with Server Meta CAPI via matching eventID
-      const purchaseEventId = res?.id ? `order_${res.id}_purchase` : undefined;
+      const purchaseEventId = res?.meta_event_id || (res?.id ? `order_${res.id}_purchase` : undefined);
+      const purchaseValue = Number(res?.meta_event_value ?? res?.grand_total ?? grandTotal);
       trackFbEvent(
         "Purchase",
         {
-          content_ids: checkoutItems.map((i) => i.variant?.id || i.product?.id),
-          value: Number(res?.grand_total ?? grandTotal),
+          content_ids: Array.from(new Set(checkoutItems.map((i) => String(i.product?.id || i.variant?.id)))),
+          content_type: "product",
+          num_items: checkoutItems.reduce((sum, i) => sum + i.quantity, 0),
+          value: purchaseValue,
           currency: "BDT",
-          order_id: res?.id || res?.order_number,
+          order_id: res?.order_number || res?.id,
         },
         purchaseEventId ? { eventID: purchaseEventId } : undefined
       );

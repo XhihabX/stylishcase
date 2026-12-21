@@ -145,6 +145,7 @@ class ShipmentAdminController extends Controller
             // Book with Steadfast FIRST so a courier API failure never leaves the order stuck in 'shipped' with deducted stock
             try {
                 $this->shipmentService->createShipment($order, 'steadfast');
+                $order->refresh();
 
                 if ($order->status !== 'shipped') {
                     app(\App\Services\OrderService::class)->updateStatus(

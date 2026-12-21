@@ -7,6 +7,7 @@ import { getVariantAttributes, getVariantImage } from "@/lib/utils/variantUtils"
 import { EditOrderModal } from "../edit-order-modal";
 import { BdCourierModal } from "../bd-courier-modal";
 import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
+import { AdminImageLightbox, type LightboxImageInfo } from "@/components/admin/AdminImageLightbox";
 import { ChevronLeft, Loader2, Package, MapPin, CreditCard, Clock, Truck, StickyNote, Save, Edit3, RefreshCw, ShieldCheck, FileText } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -35,6 +36,7 @@ export default function OrderDetailsPage() {
     }
     return Number(params?.id || 0);
   });
+  const [lightboxImage, setLightboxImage] = useState<LightboxImageInfo | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -196,7 +198,20 @@ export default function OrderDetailsPage() {
                 const attrPairs = getVariantAttributes((item as any).variant);
                 return (
                 <div key={item.id} className="p-5 flex gap-4">
-                  <div className="h-14 w-14 shrink-0 rounded-xl bg-accent/20 border border-border flex items-center justify-center relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxImage({
+                        src: thumbSrc,
+                        title: item.name_snapshot || (item as any).variant?.product?.name || "Ordered Product",
+                        variantLabel: attrPairs.map(([k, v]) => `${k}: ${v}`).join(" · "),
+                        quantity: item.quantity,
+                        sku: item.sku_snapshot,
+                      })
+                    }
+                    className="group h-16 w-16 shrink-0 rounded-xl bg-white border border-border flex items-center justify-center relative cursor-zoom-in hover:ring-2 hover:ring-primary/50 transition-all"
+                    title="Click to preview full product image"
+                  >
                     <img
                       src={thumbSrc}
                       alt={item.name_snapshot || "Order item"}
@@ -208,8 +223,11 @@ export default function OrderDetailsPage() {
                         target.src = PLACEHOLDER_PRODUCT_SVG;
                       }}
                     />
+                    <span className="absolute inset-0 rounded-xl bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center text-xs text-white opacity-0 group-hover:opacity-100 font-bold">
+                      🔍
+                    </span>
                     <span className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shadow">{item.quantity}</span>
-                  </div>
+                  </button>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-foreground">{item.name_snapshot}</p>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -517,6 +535,8 @@ export default function OrderDetailsPage() {
         order={isInvoiceModalOpen ? order : null}
         onClose={() => setIsInvoiceModalOpen(false)}
       />
+
+      <AdminImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   );
 }

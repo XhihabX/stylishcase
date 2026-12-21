@@ -70,8 +70,8 @@ export default function AdminLoginPage() {
               <Sparkles className="h-5 w-5 text-white" />
             </div>
             <div>
-              <p className="text-lg font-bold text-white">Stylish Case</p>
-              <p className="text-xs text-indigo-300/70">UICS Admin Panel</p>
+              <p className="text-lg font-bold text-white">Stylish Case BD</p>
+              <p className="text-xs text-indigo-300/70">E-commerce Admin Portal</p>
             </div>
           </div>
 
@@ -114,7 +114,7 @@ export default function AdminLoginPage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg">
               <Sparkles className="h-4.5 w-4.5 text-white" />
             </div>
-            <p className="text-xl font-bold text-foreground">Stylish Case UICS</p>
+            <p className="text-xl font-bold text-foreground">Stylish Case BD Admin</p>
           </div>
 
           <div className="mb-8 text-center sm:text-left">

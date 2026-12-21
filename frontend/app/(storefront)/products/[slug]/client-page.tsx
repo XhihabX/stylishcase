@@ -67,7 +67,8 @@ export default function ProductDetailPage() {
     if (product) {
       const price = Number(product.discount_price || product.base_price || 0);
       trackFbEvent("ViewContent", {
-        content_ids: [product.id],
+        content_ids: [String(product.id)],
+        content_type: "product",
         content_name: product.name,
         value: price,
         currency: "BDT",

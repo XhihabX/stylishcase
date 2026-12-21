@@ -1,3 +1,30 @@
+### [2026-12-21] — Full Production & Facebook Ads Launch Hardening + Admin Orders Image Lightbox
+
+**What:**
+- **Phase 1 — Meta Pixel, CAPI & Dynamic OpenGraph Previews:**
+  - Upgraded `MetaCapiService.php` to Graph API `v22.0`, E.164 Bangladeshi phone hashing (`8801XXXXXXXXX`), `_fbp`/`_fbc` cookie forwarding, `ln`/`ct`/`country` (`bd`), real `event_source_url`, consistent `content_ids` (`product.id`), `content_type: 'product'`, `num_items`, and distinct incremental `event_id` on merged orders.
+  - Added `OgPreviewController.php` (`GET /api/v1/og/products/{slug}`) + social-bot User-Agent rewrite in `frontend/public/.htaccess` so Facebook, WhatsApp, Messenger, Telegram, and Twitter link shares render the real product photo, title, and BDT price.
+  - Upgraded `FacebookPixel.tsx` with an event queue for cold ad landings (zero dropped `ViewContent`), `getMetaBrowserIds()` cookie/fbclid reader, and Admin Panel exclusion (`/adminportal` traffic no longer pollutes Pixel/GA4).
+  - Restricted `StorefrontSplashScreen.tsx` to homepage `/` only so direct Facebook Ad landings on `/products/[slug]` and `/checkout` open with 0ms delay.
+- **Phase 2 — cPanel Scalability, Checkout Concurrency, Fraud Guards & DB Indexes:**
+  - Enabled `$middleware->trustProxies(at: '*')` in `bootstrap/app.php` (fixes proxy IP rate-limiting & CAPI IP), removed per-request `.env` disk read in `backend/public/index.php`, and removed hot-path `Schema::hasTable()` queries in `SettingsService`, `StorefrontController`, and `PageController` (lazy catch fallback).
+  - Narrowed same-phone merge `lockForUpdate()` in `OrderService.php` to indexed phone/customer SQL lookup (`limit(5)`), dispatched Meta CAPI non-blockingly via `dispatch(...)->afterResponse()`, wrapped checkout idempotency in `Cache::lock()`, added Bangladeshi phone regex + max qty `10` cap in `CheckoutController.php`, prevented coupon stacking on merge, and hid `guest_email`/`customer` on unauthenticated guest merges.
+  - Added idempotent migration `2026_12_21_000001_add_launch_performance_indexes.php` indexing `orders.guest_phone`, `customers.phone/email`, `products.is_ecom_active`, and `shipments` tracking/invoice columns; added `attributes` to storefront search; hardened SMTP timeout (`10s`), cron queue flags (`--max-time=50 --tries=3`), and notification `frontend_url` links.
+- **Phase 3 — Steadfast Courier & Bulk Labels:**
+  - Added 11-digit BD phone sanitization (`+880`/`880` → `01...`) in `SteadfastApiClient.php` (`createOrder` & `bulkCreateOrders`), partial-payment COD calculation in `SteadfastCourier.php`, `Authorization: Bearer` support in `ShipmentController::webhook()`, `lockForUpdate()` + `auto_deliver_orders` in `ShipmentService::syncShipmentStatus()`, `limit(60)` in `SyncCourierShipments`, and refreshed `$order` in `ShipmentAdminController::bulkBookSteadfast()`.
+  - Upgraded `SteadfastLabel.tsx` with City/District + compact Items/Variant packing strip, and added **Bulk Print Labels** modal to Admin Orders (`orders/page.tsx`).
+- **Phase 4 — Storefront Variants, Admin Order Images & Click-to-Zoom Lightbox:**
+  - Added `AdminImageLightbox.tsx`, `withTrashed()` product/variant eager-loading in `AdminOrderController.php`, Mobile Order Card product thumbnails + Desktop multi-item thumbnails in `orders/page.tsx`, and clickable zoom-preview images in `orders/[id]/client-page.tsx`.
+  - Fixed `EditOrderModal` Light Mode visibility + custom `attributes`, fixed Admin Orders CSV `shipping_address` (`[object Object]` bug) and false pagination chime, updated `ProductCard.tsx` (in-stock variant selection + multi-option PDP routing), `BundleUpsellBox.tsx` (`variantUtils`), `CartContext.tsx` (`addItems` stock clamp + `replaceVariant` deduplication), `QueryProvider.tsx` (`retry: 1` for BD 4G), and added `app/error.tsx` & `app/global-error.tsx`.
+- **Phase 5 — Legacy "Mir Fashion / UICS" Cleanup:**
+  - Switched `DashboardController.php` low-stock widget to `ProductStockService` and removed legacy factory table queries; unmounted legacy garment report routes (`/production-cost`, `/wastage`, `/payroll`); cleaned `CheckLowStockLevels.php`, `RecycleBinController.php`, `routes/web.php`, `MobileAccessoriesSeeder.php`, and visible Admin UICS/apparel/fabric/size-guide copy; aligned `suppliers/page.tsx` permissions; deleted unused duplicate Pixel files & orphan `views/` folder.
+
+**Why:** Close every verified critical, operational, Facebook Ads tracking, and legacy Mir Fashion/UICS gap identified in the A-to-Z pre-launch audit before scaling paid Facebook Ads.
+**How:** 5-phase targeted backend + frontend hardening verified by 33/33 PHPUnit tests and 58/58 Next.js static export pages.
+**Impact:** Backwards-compatible across live data; includes idempotent DB performance index migration (`2026_12_21_000001_add_launch_performance_indexes.php`).
+
+---
+
 ### [2026-12-20] — Dynamic Custom Variant Attributes + End-to-End Variant/Image Sync + Clean Steadfast Address
 
 **What:**

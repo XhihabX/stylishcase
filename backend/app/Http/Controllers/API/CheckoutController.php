@@ -37,16 +37,32 @@ class CheckoutController extends Controller
 
         $data = $request->validate([
             'guest_name'       => [$resolvedCustomerId ? 'nullable' : 'required', 'string', 'max:255'],
-            'guest_phone'      => [$resolvedCustomerId ? 'nullable' : 'required', 'string', 'max:50'],
+            'guest_phone'      => [
+                $resolvedCustomerId ? 'nullable' : 'required',
+                'string',
+                'max:50',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if ($value === null || trim((string) $value) === '') {
+                        return;
+                    }
+                    $cleaned = preg_replace('/[\s\-\(\)]+/', '', (string) $value);
+                    if (!preg_match('/^(?:\+?88)?01[3-9]\d{8}$/', $cleaned)) {
+                        $fail('Please enter a valid 11-digit Bangladeshi mobile number (e.g. 017XXXXXXXX).');
+                    }
+                },
+            ],
             'guest_email'      => ['nullable', 'email', 'max:255'],
             'shipping_address' => ['required', 'array'],
             'items'            => ['required', 'array', 'min:1'],
             'items.*.variant_id'=> ['required', 'exists:product_variants,id'],
-            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:50'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
             'payment_method'   => ['required', 'in:cod'], // Only COD supported for now
             'coupon_code'      => ['nullable', 'string'],
             'notes'            => ['nullable', 'string', 'max:1000'],
             'delivery_note'    => ['nullable', 'string', 'max:1000'],
+            'fbp'              => ['nullable', 'string', 'max:255'],
+            'fbc'              => ['nullable', 'string', 'max:255'],
+            'event_source_url' => ['nullable', 'string', 'max:1000'],
         ]);
 
         // Also check if guest phone belongs to a blocked customer record (normalized last-10-digit match so +88/dashes cannot bypass)
@@ -78,6 +94,13 @@ class CheckoutController extends Controller
         $data['customer_id'] = $resolvedCustomerId;
         $data['channel'] = 'online';
         $data['notes'] = $request->input('notes') ?? $request->input('delivery_note') ?? ($request->input('shipping_address.notes') ?? null);
+        $data['meta_context'] = [
+            'fbp'              => $data['fbp'] ?? $request->cookie('_fbp'),
+            'fbc'              => $data['fbc'] ?? $request->cookie('_fbc'),
+            'event_source_url' => $data['event_source_url'] ?? $request->header('Referer'),
+            'client_ip'        => $request->ip(),
+            'user_agent'       => $request->userAgent(),
+        ];
 
         // Server-side duplicate-order / idempotency guard:
         // 1. Explicit Idempotency-Key header or body key (5-minute window)
@@ -92,24 +115,26 @@ class CheckoutController extends Controller
         $fingerprintKey = 'checkout_fp:' . hash('sha256', $buyerIdentity . '|' . json_encode($sortedItems) . '|' . trim((string) ($data['coupon_code'] ?? '')));
         $idemCacheKey = $explicitKey !== '' ? ('checkout_idem:' . hash('sha256', $buyerIdentity . '|' . $explicitKey)) : null;
 
-        $existingOrderId = ($idemCacheKey ? \Illuminate\Support\Facades\Cache::get($idemCacheKey) : null)
-            ?? \Illuminate\Support\Facades\Cache::get($fingerprintKey);
+        $lockKey = 'lock:' . ($idemCacheKey ?: $fingerprintKey);
 
-        if ($existingOrderId) {
-            $existingOrder = \App\Models\Order::with(['items.variant.product.images', 'payments', 'shipment'])->find($existingOrderId);
-            if ($existingOrder) {
-                $existingOrder->makeHidden(['admin_notes']);
-                $existingOrder->items->each(fn($i) => $i->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']));
-                return response()->json([
-                    'success'      => true,
-                    'message'      => 'Order already received.',
-                    'deduplicated' => true,
-                    'data'         => $existingOrder,
-                ], 200);
+        $executeCheckout = function () use ($idemCacheKey, $fingerprintKey, $data, $resolvedCustomerId) {
+            $existingOrderId = ($idemCacheKey ? \Illuminate\Support\Facades\Cache::get($idemCacheKey) : null)
+                ?? \Illuminate\Support\Facades\Cache::get($fingerprintKey);
+
+            if ($existingOrderId) {
+                $existingOrder = \App\Models\Order::with(['items.variant.product.images', 'payments', 'shipment'])->find($existingOrderId);
+                if ($existingOrder) {
+                    $existingOrder->makeHidden(['admin_notes']);
+                    $existingOrder->items->each(fn($i) => $i->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']));
+                    return response()->json([
+                        'success'      => true,
+                        'message'      => 'Order already received.',
+                        'deduplicated' => true,
+                        'data'         => $existingOrder,
+                    ], 200);
+                }
             }
-        }
 
-        try {
             $order = $this->orderService->createOrder($data);
 
             if ($idemCacheKey) {
@@ -117,12 +142,19 @@ class CheckoutController extends Controller
             }
             \Illuminate\Support\Facades\Cache::put($fingerprintKey, $order->id, now()->addSeconds(15));
 
-            $order->makeHidden(['admin_notes']);
+            $wasMerged = (bool) ($order->was_merged_order ?? false);
+
+            // Prevent unauthenticated PII leakage when a guest checkout merges into an existing pending order
+            $hiddenFields = ['admin_notes'];
+            if ($wasMerged && !$resolvedCustomerId) {
+                $hiddenFields = array_merge($hiddenFields, ['guest_email', 'customer']);
+                $order->setRelation('customer', null);
+            }
+            $order->makeHidden($hiddenFields);
+
             if ($order->relationLoaded('items')) {
                 $order->items->each(fn($i) => $i->makeHidden(['cost_at_sale', 'cost_price_snapshot', 'cost_price']));
             }
-
-            $wasMerged = (bool) ($order->was_merged_order ?? false);
 
             return response()->json([
                 'success' => true,
@@ -132,6 +164,17 @@ class CheckoutController extends Controller
                     : 'Order placed successfully.',
                 'data'    => $order
             ], 201);
+        };
+
+        try {
+            $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 10);
+            try {
+                return $lock->block(5, $executeCheckout);
+            } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+                return $executeCheckout();
+            } finally {
+                optional($lock)->release();
+            }
         } catch (\InvalidArgumentException|\RuntimeException $e) {
             return response()->json([
                 'success' => false,

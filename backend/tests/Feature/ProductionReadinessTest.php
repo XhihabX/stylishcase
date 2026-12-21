@@ -1088,4 +1088,123 @@ class ProductionReadinessTest extends TestCase
         $this->assertStringNotContainsStringIgnoringCase('outside dhaka', $capturedParams['recipient_address']);
         $this->assertStringNotContainsStringIgnoringCase('outside_dhaka', $capturedParams['recipient_address']);
     }
+
+    public function test_launch_hardening_og_preview_bd_phone_capi_steadfast_and_trashed_order_images(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        $location = Location::firstOrCreate(['name' => 'Main Warehouse'], ['code' => 'WH-MAIN', 'type' => 'warehouse', 'is_active' => true]);
+        $category = ProductCategory::create(['name' => 'Launch Cases', 'slug' => 'launch-cases', 'is_active' => true]);
+
+        $product = Product::create([
+            'name'           => 'Titanium Armor MagSafe Case',
+            'slug'           => 'titanium-armor-magsafe',
+            'category_id'    => $category->id,
+            'base_price'     => 1500,
+            'discount_price' => 1150,
+            'cost_price'     => 500,
+            'status'         => 'active',
+            'is_ecom_active' => true,
+        ]);
+
+        \App\Models\ProductImage::create([
+            'product_id' => $product->id,
+            'url'        => 'products/titanium-armor.jpg',
+            'is_primary' => true,
+            'sort_order' => 1,
+        ]);
+
+        $variant = ProductVariant::create([
+            'product_id'     => $product->id,
+            'sku'            => 'TITAN-BLK',
+            'size'           => 'iPhone 16 Pro',
+            'color'          => 'Black',
+            'attributes'     => ['Phone Model' => 'iPhone 16 Pro', 'Color' => 'Black'],
+            'image_url'      => 'products/titanium-armor-blk.jpg',
+            'price'          => 1500,
+            'discount_price' => 1150,
+            'is_active'      => true,
+        ]);
+
+        ProductStock::create([
+            'product_variant_id' => $variant->id,
+            'location_id'        => $location->id,
+            'quantity'           => 25,
+        ]);
+
+        // 1. Dynamic OpenGraph preview returns real product title, image & BDT price
+        $ogRes = $this->get('/api/v1/og/products/titanium-armor-magsafe')->assertStatus(200);
+        $ogRes->assertSee('Titanium Armor MagSafe Case', false);
+        $ogRes->assertSee('titanium-armor.jpg', false);
+        $ogRes->assertSee('1150.00', false);
+        $ogRes->assertSee('BDT', false);
+
+        // 2. Backend BD phone regex & max qty cap reject junk/DoS payloads
+        $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Bot',
+            'guest_phone'      => '12345',
+            'shipping_address' => ['line' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(422);
+
+        $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'DoS Attacker',
+            'guest_phone'      => '01712345678',
+            'shipping_address' => ['line' => 'Dhaka', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 15]],
+        ])->assertStatus(422);
+
+        // 3. Valid BD phone (+88 format) succeeds, merges cleanly without leaking guest_email & emits distinct meta_event_id
+        $first = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'First Buyer',
+            'guest_phone'      => '+8801712345678',
+            'guest_email'      => 'private-victim@example.com',
+            'shipping_address' => ['line' => 'House 7, Banani', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(201);
+
+        $firstOrderId = $first->json('data.id');
+        $this->assertEquals("order_{$firstOrderId}_purchase", $first->json('data.meta_event_id'));
+
+        $second = $this->postJson('/api/v1/storefront/checkout', [
+            'guest_name'       => 'Second Check',
+            'guest_phone'      => '01712345678',
+            'shipping_address' => ['line' => 'House 7, Banani', 'zone' => 'inside_dhaka'],
+            'payment_method'   => 'cod',
+            'items'            => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])->assertStatus(201)
+          ->assertJsonPath('merged', true);
+
+        $this->assertArrayNotHasKey('guest_email', $second->json('data'));
+        $this->assertStringContainsString("order_{$firstOrderId}_merge_", (string) $second->json('data.meta_event_id'));
+        $this->assertEquals(1150.0, (float) $second->json('data.meta_event_value'));
+
+        // 4. MetaCapiService normalizes BD phone to E.164 (8801...)
+        $capi = app(\App\Services\MetaCapiService::class);
+        $this->assertEquals('8801712345678', $capi->normalizePhoneForMeta('01712345678'));
+        $this->assertEquals('8801712345678', $capi->normalizePhoneForMeta('+880 1712-345678'));
+
+        // 5. Steadfast phone sanitizer & Bearer token webhook authentication
+        $this->assertEquals('01712345678', \App\Services\SteadfastApiClient::sanitizeBdPhone('+8801712345678'));
+        $this->assertEquals('01712345678', \App\Services\SteadfastApiClient::sanitizeBdPhone('8801712345678'));
+
+        config(['services.steadfast.webhook_secret' => 'test-bearer-secret-123']);
+        $this->withHeader('Authorization', 'Bearer test-bearer-secret-123')
+            ->postJson('/api/v1/webhooks/courier/steadfast', ['consignment_id' => 'NONEXISTENT', 'status' => 'delivered'])
+            ->assertStatus(200);
+
+        // 6. Soft-deleted variant/product STILL shows its image in Admin Orders List (withTrashed)
+        $variant->delete();
+        $adminOrders = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/orders?search=' . $first->json('data.order_number'))
+            ->assertStatus(200);
+        $this->assertEquals('products/titanium-armor-blk.jpg', $adminOrders->json('data.0.items.0.variant.image_url'));
+    }
 }

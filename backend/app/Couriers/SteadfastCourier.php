@@ -32,13 +32,28 @@ class SteadfastCourier implements CourierInterface
             $recipientAddress = trim((string) ($addressInfo ?? '')) ?: 'Customer Address';
         }
 
-        $recipientName = $order->customer?->name ?? $order->guest_name ?? 'Guest';
-        $recipientPhone = $order->customer?->phone ?? $order->guest_phone ?? '';
+        $recipientName = trim((string) ($order->guest_name ?: ($order->customer?->name ?: 'Guest')));
+        $rawPhone = '';
+        foreach ([
+            is_array($addressInfo) ? ($addressInfo['phone'] ?? '') : '',
+            $order->guest_phone ?? '',
+            $order->customer?->phone ?? '',
+        ] as $candidatePhone) {
+            if (trim((string) $candidatePhone) !== '') {
+                $rawPhone = trim((string) $candidatePhone);
+                break;
+            }
+        }
+        $recipientPhone = SteadfastApiClient::sanitizeBdPhone($rawPhone);
 
-        // Amount to be collected by Steadfast
-        $codAmount = 0;
+        // Amount to be collected by Steadfast (subtracts any completed advance payments on partially_paid orders)
+        $codAmount = 0.0;
         if ($order->payment_status !== 'paid') {
-            $codAmount = (float) $order->grand_total;
+            $paidAdvance = 0.0;
+            if ($order->payment_status === 'partially_paid') {
+                $paidAdvance = (float) $order->payments()->where('status', 'completed')->sum('amount');
+            }
+            $codAmount = max(0.0, (float) $order->grand_total - $paidAdvance);
         }
 
         $params = [

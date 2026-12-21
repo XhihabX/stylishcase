@@ -7,6 +7,7 @@ import { Check, PackagePlus, ShoppingBag, ShieldCheck, Sparkles, Truck, Zap } fr
 import type { Product, ProductVariant } from "@/lib/api/products";
 import { useCart } from "@/lib/context/CartContext";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { formatVariantLabel, getVariantImage } from "@/lib/utils/variantUtils";
 
 interface BundleUpsellBoxProps {
   mainProduct: Product;
@@ -44,11 +45,6 @@ function pickDefaultInStockVariant(product: Product): ProductVariant | null {
   if (variants.length === 0) return null;
   const inStock = variants.find((v) => getVariantStock(v) > 0);
   return inStock || variants[0];
-}
-
-function formatVariantLabel(v: ProductVariant): string {
-  const parts = [v.size, v.color].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : v.sku || "Standard";
 }
 
 function toBanglaDigits(num: number): string {
@@ -159,9 +155,7 @@ export default function BundleUpsellBox({
     }
   };
 
-  const rawMainImg = mainProduct.images?.[0];
-  const mainImgPath = rawMainImg?.url || (rawMainImg as any)?.image_url;
-  const mainImg = mainImgPath ? getImageUrl(mainImgPath) : PLACEHOLDER_PRODUCT_SVG;
+  const mainImg = getVariantImage(mainVariant as any, mainProduct as any);
   const mainPricing = getEffectivePrice(mainProduct, mainVariant);
 
   return (
@@ -268,9 +262,7 @@ export default function BundleUpsellBox({
             const selectableVariants = inStockVariants.length > 0 ? inStockVariants : (up.variants || []);
             const activeVariant =
               selectableVariants.find((v) => v.id === chosenVariants[up.id]) || selectableVariants[0];
-            const rawUpImg = up.images?.[0];
-            const upImgPath = rawUpImg?.url || (rawUpImg as any)?.image_url;
-            const upImg = upImgPath ? getImageUrl(upImgPath) : PLACEHOLDER_PRODUCT_SVG;
+            const upImg = getVariantImage(activeVariant as any, up as any);
             const upPricing = getEffectivePrice(up, activeVariant);
 
             return (
