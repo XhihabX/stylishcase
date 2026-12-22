@@ -1207,4 +1207,72 @@ class ProductionReadinessTest extends TestCase
             ->assertStatus(200);
         $this->assertEquals('products/titanium-armor-blk.jpg', $adminOrders->json('data.0.items.0.variant.image_url'));
     }
+
+    public function test_subcategory_image_and_active_product_count_filtering(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+
+        $admin = User::factory()->create(['status' => 'active']);
+        $superRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $admin->assignRole($superRole);
+
+        // 1. Create Main Category + 3 Subcategories (iPhone 12 empty, iPhone 16 & iPhone 17 populated)
+        $parent = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/product-categories', ['name' => 'iPhone Case Test'])
+            ->assertStatus(201)
+            ->json('data');
+
+        $sub12 = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/product-categories', ['name' => 'iPhone 12', 'parent_id' => $parent['id']])
+            ->assertStatus(201)
+            ->json('data');
+
+        $sub16 = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/product-categories', ['name' => 'iPhone 16', 'parent_id' => $parent['id'], 'image_url' => '/storage/categories/ip16.webp'])
+            ->assertStatus(201)
+            ->json('data');
+
+        $sub17 = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/product-categories', ['name' => 'iPhone 17', 'parent_id' => $parent['id']])
+            ->assertStatus(201)
+            ->json('data');
+
+        // 2. Add active products only to iPhone 16 and iPhone 17 (leave iPhone 12 empty)
+        Product::create([
+            'name' => 'iPhone 16 MagSafe Case',
+            'slug' => 'iphone-16-magsafe-subcat-test',
+            'category_id' => $sub16['id'],
+            'base_price' => 1100,
+            'status' => 'active',
+            'is_ecom_active' => true,
+        ]);
+        Product::create([
+            'name' => 'iPhone 17 Titanium Case',
+            'slug' => 'iphone-17-titanium-subcat-test',
+            'category_id' => $sub17['id'],
+            'base_price' => 1300,
+            'status' => 'active',
+            'is_ecom_active' => true,
+        ]);
+        \Illuminate\Support\Facades\Cache::forget('nav_categories');
+
+        // 3. Storefront categories API returns accurate active_products_count & image_url
+        $catRes = $this->getJson('/api/v1/storefront/categories')->assertStatus(200);
+        $parentRow = collect($catRes->json('data'))->firstWhere('id', $parent['id']);
+        $this->assertNotNull($parentRow);
+        $children = collect($parentRow['children']);
+
+        $this->assertEquals(0, $children->firstWhere('id', $sub12['id'])['active_products_count']);
+        $this->assertEquals(1, $children->firstWhere('id', $sub16['id'])['active_products_count']);
+        $this->assertEquals('/storage/categories/ip16.webp', $children->firstWhere('id', $sub16['id'])['image_url']);
+        $this->assertEquals(1, $children->firstWhere('id', $sub17['id'])['active_products_count']);
+
+        // 4. Parent category filter returns both child products; child filter returns only that model's product
+        $allRes = $this->getJson('/api/v1/storefront/products?category_id=' . $parent['id'])->assertStatus(200);
+        $this->assertCount(2, $allRes->json('data'));
+
+        $only17 = $this->getJson('/api/v1/storefront/products?category_id=' . $sub17['id'])->assertStatus(200);
+        $this->assertCount(1, $only17->json('data'));
+        $this->assertEquals('iPhone 17 Titanium Case', $only17->json('data.0.name'));
+    }
 }

@@ -302,6 +302,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:products.manage')->group(function () {
         Route::post('/product-categories',                      [ProductCategoryController::class, 'store']);
         Route::put('/product-categories/{productCategory}',     [ProductCategoryController::class, 'update']);
+        Route::post('/product-categories/{productCategory}',    [ProductCategoryController::class, 'update']);
         Route::delete('/product-categories/{productCategory}',  [ProductCategoryController::class, 'destroy']);
     });
 

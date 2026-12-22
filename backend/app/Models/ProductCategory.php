@@ -11,7 +11,7 @@ class ProductCategory extends Model
 {
 
     use SoftDeletes;
-    protected $fillable = ['name', 'parent_id'];
+    protected $fillable = ['name', 'parent_id', 'image_url'];
 
     public function parent(): BelongsTo
     {

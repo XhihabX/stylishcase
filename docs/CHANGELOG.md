@@ -1,3 +1,25 @@
+### [2026-12-22] — Category Banner Subcategory Medallions (Latest Models First) + Model Icons & Admin Subcategory Manager
+
+**What:**
+- **Backend Category `image_url` & Active Product Counts:**
+  - Added idempotent migration `2026_12_22_000001_add_image_url_to_product_categories_table.php` (plus auto-guard in `ProductCategoryController::ensureImageColumn()`), updated `ProductCategory.php` `$fillable`, and added safe `multipart/form-data` category icon/photo upload with cPanel `public_html/storage/categories/` mirroring in `ProductCategoryController.php` + `POST /product-categories/{productCategory}` route in `routes/api.php`.
+  - Updated `StorefrontController::categories()` to return `active_products_count` and `image_url` on categories & children, and invalidated `nav_categories` cache on product create/update/delete in `ProductController.php`.
+- **Shared Phone-Model Medallion Icon Library (`frontend/components/storefront/CategoryMedallionIcon.tsx`):**
+  - Built bespoke, model-accurate SVG icons for `"All ..."` tiles, **iPhone 17** (horizontal visor bar), **iPhone 16** (vertical pill dual-lens), **iPhone 13/14/15** (diagonal dual-lens / Pro triple-lens), **iPhone 11/12** (vertical dual-lens), and **Samsung S22–S25** (floating Galaxy lenses + model badges), alongside `sortSubcategoriesLatestFirst()` sorting newest phone models first (`iPhone 17` → `16` → `15` → `14` → `13` → `12`, `S25` → `S24` → `S23` → `S22`).
+- **Storefront Category Banner Subcategory Medallions (`frontend/app/(storefront)/products/page.tsx` & `page.tsx`):**
+  - Rendered Homepage-style circular pastel subcategory medallions directly inside the Warm-Sand Collection Banner when viewing any Main Category (or its Subcategories): `"All {Category}"` first, followed by **only subcategories that have active products** sorted **latest model first**.
+  - Cleaned up the sticky top bar to show Main Categories while keeping the parent highlighted when browsing a child subcategory.
+- **Upgraded Admin Categories & Subcategories Page (`admin/products/categories/page.tsx`, `lib/api/products.ts`, `lib/hooks/useProducts.ts`):**
+  - Added 1-click **`+ Add Subcategory`** button on every Main Category row, custom icon/photo upload with live circular medallion preview & auto-icon fallback, live active product count visibility badges (`Visible` vs `Hidden until product added`), latest-model-first ordering, and theme-safe Light/Dark styling.
+- **Automated Regression Test (`ProductionReadinessTest.php`):**
+  - Added `test_subcategory_image_and_active_product_count_filtering` verifying `active_products_count`, `image_url`, and parent/child product filtering (**34/34 PHPUnit tests passing**).
+
+**Why:** Give customers an instant visual model selector (`All iPhone Cases`, `iPhone 17`…`12`) inside category banners matching the homepage aesthetic, show only models with real products in stock, and let admins create subcategories with custom icons effortlessly.
+**How:** Additive `product_categories.image_url` + `active_products_count` + shared `CategoryMedallionIcon` & `sortSubcategoriesLatestFirst` utility.
+**Impact:** Zero breaking changes; optional 1-line phpMyAdmin SQL (`ALTER TABLE product_categories ADD COLUMN image_url VARCHAR(500) NULL AFTER parent_id;`) also auto-applied on first Admin Categories load or `/api/v1/system/migrate`.
+
+---
+
 ### [2026-12-21] — Full Production & Facebook Ads Launch Hardening + Admin Orders Image Lightbox
 
 **What:**

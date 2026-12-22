@@ -3,9 +3,15 @@
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useStorefrontProducts, useStorefrontCategories } from "@/lib/hooks/useStorefront";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import { Search, Loader2, ChevronRight, SlidersHorizontal, Smartphone, X, ArrowUpDown } from "lucide-react";
 import ProductCard from "@/components/storefront/ProductCard";
+import { getImageUrl } from "@/lib/utils";
+import {
+  CategoryMedallionIcon,
+  PASTEL_MEDALLION_CLASSES,
+  sortSubcategoriesLatestFirst,
+} from "@/components/storefront/CategoryMedallionIcon";
 
 const SORT_OPTIONS = [
   { value: "", label: "Featured" },
@@ -188,6 +194,58 @@ function ProductsPageContent() {
   const totalCount = (data?.meta as any)?.total ?? products.length;
   const lastPage = data?.meta?.last_page || 1;
 
+  // Separate top-level Main Categories and derive the active Parent Category + its populated Subcategories (Latest Model First)
+  const topLevelCategories = useMemo(
+    () => (categories || []).filter((c: any) => !c.parent_id),
+    [categories]
+  );
+
+  const activeCategoryObj = useMemo(() => {
+    if (!categoryId || !categories?.length) return null;
+    const direct = categories.find((c: any) => Number(c.id) === Number(categoryId));
+    if (direct) return direct;
+    for (const parent of categories) {
+      const child = (parent.children || []).find((ch: any) => Number(ch.id) === Number(categoryId));
+      if (child) return child;
+    }
+    return null;
+  }, [categories, categoryId]);
+
+  const activeParentCategory = useMemo(() => {
+    if (!activeCategoryObj) return null;
+    if (!activeCategoryObj.parent_id) return activeCategoryObj;
+    return (
+      (categories || []).find((c: any) => Number(c.id) === Number(activeCategoryObj.parent_id)) ||
+      activeCategoryObj.parent ||
+      null
+    );
+  }, [activeCategoryObj, categories]);
+
+  // Show ONLY subcategories that actually have active products added, sorted Latest Model First
+  const populatedSubcategories = useMemo(() => {
+    if (!activeParentCategory) return [];
+    const rawChildren: any[] =
+      Array.isArray(activeParentCategory.children) && activeParentCategory.children.length > 0
+        ? activeParentCategory.children
+        : (categories || []).filter((c: any) => Number(c.parent_id) === Number(activeParentCategory.id));
+
+    const withProducts = rawChildren.filter((sub: any) => {
+      if (sub.active_products_count !== undefined && sub.active_products_count !== null) {
+        return Number(sub.active_products_count) > 0;
+      }
+      return true;
+    });
+
+    return sortSubcategoriesLatestFirst(withProducts);
+  }, [activeParentCategory, categories]);
+
+  const allParentLabel = useMemo(() => {
+    if (!activeParentCategory?.name) return "All Products";
+    const nm = String(activeParentCategory.name).trim();
+    if (/case$/i.test(nm)) return `All ${nm}s`;
+    return `All ${nm}`;
+  }, [activeParentCategory]);
+
   const updateUrlParams = (next: { category_id?: number; sort?: string; search?: string }) => {
     const qp = new URLSearchParams();
     if (next.category_id) qp.set("category_id", String(next.category_id));
@@ -211,13 +269,31 @@ function ProductsPageContent() {
 
   return (
     <div className="bg-[#F8F7F4] min-h-screen text-[#12231E] pb-24 md:pb-16">
-      {/* ── Warm Sand Editorial Collection Banner ── */}
-      <div className="w-full bg-gradient-to-r from-[#F1ECE1] via-[#E8E0D1] to-[#E4ECDC] border-b border-[#E4DDD0] py-8 sm:py-11">
+      {/* ── Warm Sand Editorial Collection Banner + Subcategory Medallions ── */}
+      <div className="w-full bg-gradient-to-r from-[#F1ECE1] via-[#E8E0D1] to-[#E4ECDC] border-b border-[#E4DDD0] py-7 sm:py-10">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#5A6B65] uppercase mb-2">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#5A6B65] uppercase mb-2 flex-wrap justify-center">
             <Link href="/" className="hover:text-[#0E3A2F] transition-colors">
               Home
             </Link>
+            {activeParentCategory && activeCategoryObj && activeCategoryObj.id !== activeParentCategory.id ? (
+              <>
+                <ChevronRight className="h-3 w-3 text-[#7B8B85]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryId(activeParentCategory.id);
+                    setCategoryName(activeParentCategory.name);
+                    setCategoryDesc(`Explore our ${activeParentCategory.name} collection at Stylish Case BD.`);
+                    setPage(1);
+                    updateUrlParams({ category_id: activeParentCategory.id, sort: effectiveSort || undefined, search: search || undefined });
+                  }}
+                  className="hover:text-[#0E3A2F] transition-colors cursor-pointer uppercase"
+                >
+                  {activeParentCategory.name}
+                </button>
+              </>
+            ) : null}
             <ChevronRight className="h-3 w-3 text-[#7B8B85]" />
             <span className="text-[#0E3A2F]">{categoryName}</span>
           </div>
@@ -227,6 +303,110 @@ function ProductsPageContent() {
           <p className="text-[#465952] max-w-xl text-xs sm:text-sm leading-relaxed">
             {categoryDesc}
           </p>
+
+          {/* ── Homepage-Style Subcategory Medallions (All {Parent} + Latest Models First) ── */}
+          {activeParentCategory && populatedSubcategories.length > 0 && (
+            <div className="w-full mt-6 pt-5 border-t border-[#D8D0C1]/70">
+              <div className="flex items-start justify-start sm:justify-center gap-3.5 sm:gap-5 overflow-x-auto sm:flex-wrap pb-2 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {/* 1. First Medallion: "All {Parent Category}" */}
+                {(() => {
+                  const isAllActive = Number(categoryId) === Number(activeParentCategory.id);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategoryId(activeParentCategory.id);
+                        setCategoryName(activeParentCategory.name);
+                        setCategoryDesc(`Explore our ${activeParentCategory.name} collection at Stylish Case BD.`);
+                        setPage(1);
+                        updateUrlParams({
+                          category_id: activeParentCategory.id,
+                          sort: effectiveSort || undefined,
+                          search: search || undefined,
+                        });
+                      }}
+                      className="group flex flex-col items-center text-center shrink-0 w-[82px] sm:w-[96px] cursor-pointer focus:outline-none"
+                    >
+                      <div
+                        className={`w-[66px] h-[66px] sm:w-[76px] sm:h-[76px] rounded-full flex items-center justify-center transition-all duration-300 shadow-[0_6px_18px_rgba(14,58,47,0.08)] group-hover:-translate-y-1 ${
+                          PASTEL_MEDALLION_CLASSES[0]
+                        } ${
+                          isAllActive
+                            ? "ring-[2.5px] ring-[#0E3A2F] ring-offset-2 ring-offset-[#ECE5D8] scale-[1.04]"
+                            : "ring-1 ring-white/80 hover:ring-[#0E3A2F]/40"
+                        }`}
+                      >
+                        <CategoryMedallionIcon name={activeParentCategory.name} isAll />
+                      </div>
+                      <span
+                        className={`mt-2 text-[11px] sm:text-xs leading-tight line-clamp-2 transition-colors ${
+                          isAllActive
+                            ? "font-extrabold text-[#0E3A2F]"
+                            : "font-semibold text-[#2E423B] group-hover:text-[#0E3A2F]"
+                        }`}
+                      >
+                        {allParentLabel}
+                      </span>
+                    </button>
+                  );
+                })()}
+
+                {/* 2. Populated Subcategory Medallions (Latest Model First) */}
+                {populatedSubcategories.map((sub: any, idx: number) => {
+                  const isSubActive = Number(categoryId) === Number(sub.id);
+                  const pastelCls = PASTEL_MEDALLION_CLASSES[(idx + 1) % PASTEL_MEDALLION_CLASSES.length];
+                  const customImg = sub.image_url ? getImageUrl(sub.image_url) : null;
+
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => {
+                        setCategoryId(sub.id);
+                        setCategoryName(sub.name);
+                        setCategoryDesc(`Explore our ${sub.name} cases & accessories at Stylish Case BD.`);
+                        setPage(1);
+                        updateUrlParams({
+                          category_id: sub.id,
+                          sort: effectiveSort || undefined,
+                          search: search || undefined,
+                        });
+                      }}
+                      className="group flex flex-col items-center text-center shrink-0 w-[82px] sm:w-[96px] cursor-pointer focus:outline-none"
+                    >
+                      <div
+                        className={`w-[66px] h-[66px] sm:w-[76px] sm:h-[76px] rounded-full overflow-hidden flex items-center justify-center transition-all duration-300 shadow-[0_6px_18px_rgba(14,58,47,0.08)] group-hover:-translate-y-1 ${pastelCls} ${
+                          isSubActive
+                            ? "ring-[2.5px] ring-[#0E3A2F] ring-offset-2 ring-offset-[#ECE5D8] scale-[1.04]"
+                            : "ring-1 ring-white/80 hover:ring-[#0E3A2F]/40"
+                        }`}
+                      >
+                        {customImg ? (
+                          <img
+                            src={customImg}
+                            alt={sub.name}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <CategoryMedallionIcon name={sub.name} />
+                        )}
+                      </div>
+                      <span
+                        className={`mt-2 text-[11px] sm:text-xs leading-tight line-clamp-2 transition-colors ${
+                          isSubActive
+                            ? "font-extrabold text-[#0E3A2F]"
+                            : "font-semibold text-[#2E423B] group-hover:text-[#0E3A2F]"
+                        }`}
+                      >
+                        {sub.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -293,27 +473,32 @@ function ProductsPageContent() {
               All
             </button>
 
-            {/* Category pills */}
-            {categories?.map((cat: any) => (
-              <button
-                type="button"
-                key={cat.id}
-                onClick={() => {
-                  setCategoryId(cat.id);
-                  setCategoryName(cat.name);
-                  setCategoryDesc(`Explore our ${cat.name} collection at Stylish Case BD.`);
-                  setPage(1);
-                  updateUrlParams({ category_id: cat.id, sort: effectiveSort || undefined, search: search || undefined });
-                }}
-                className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                  categoryId === cat.id
-                    ? "bg-[#0E3A2F] text-white shadow-sm"
-                    : "bg-[#F8F7F4] border border-[#E0DDD5] text-[#465952] hover:border-[#0E3A2F] hover:text-[#0E3A2F]"
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
+            {/* Main Category pills (subcategories appear as rich medallions inside the banner above) */}
+            {topLevelCategories.map((cat: any) => {
+              const isParentSelected =
+                Number(categoryId) === Number(cat.id) ||
+                Number(activeParentCategory?.id) === Number(cat.id);
+              return (
+                <button
+                  type="button"
+                  key={cat.id}
+                  onClick={() => {
+                    setCategoryId(cat.id);
+                    setCategoryName(cat.name);
+                    setCategoryDesc(`Explore our ${cat.name} collection at Stylish Case BD.`);
+                    setPage(1);
+                    updateUrlParams({ category_id: cat.id, sort: effectiveSort || undefined, search: search || undefined });
+                  }}
+                  className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                    isParentSelected
+                      ? "bg-[#0E3A2F] text-white shadow-sm"
+                      : "bg-[#F8F7F4] border border-[#E0DDD5] text-[#465952] hover:border-[#0E3A2F] hover:text-[#0E3A2F]"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
 
             {/* Right Sort Dropdown, Filter Toggle & Count */}
             <div className="ml-auto flex items-center gap-2 shrink-0 pl-2">

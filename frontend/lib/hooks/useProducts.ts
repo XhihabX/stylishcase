@@ -21,7 +21,7 @@ export function useProductCategories() {
 export function useCreateProductCategory() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name: string; parent_id?: number | null }) => productsApi.createCategory(payload),
+    mutationFn: (payload: { name: string; parent_id?: number | null } | FormData) => productsApi.createCategory(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: [CATEGORIES_KEY] }),
   });
 }
@@ -29,7 +29,7 @@ export function useCreateProductCategory() {
 export function useUpdateProductCategory(id: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name: string; parent_id?: number | null }) => productsApi.updateCategory(id, payload),
+    mutationFn: (payload: { name: string; parent_id?: number | null } | FormData) => productsApi.updateCategory(id, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: [CATEGORIES_KEY] }),
   });
 }

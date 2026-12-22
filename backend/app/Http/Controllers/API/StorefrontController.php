@@ -104,7 +104,17 @@ class StorefrontController extends Controller
     public function categories(): JsonResponse
     {
         $categories = \Illuminate\Support\Facades\Cache::remember('nav_categories', 3600, function () {
-            return ProductCategory::with(['parent', 'children'])->get();
+            $activeFilter = fn($q) => $q->where('status', 'active')->where('is_ecom_active', true);
+
+            return ProductCategory::with([
+                    'parent',
+                    'children' => fn($q) => $q
+                        ->withCount(['products as active_products_count' => $activeFilter])
+                        ->orderBy('name'),
+                ])
+                ->withCount(['products as active_products_count' => $activeFilter])
+                ->orderBy('name')
+                ->get();
         });
         return response()
             ->json(['success' => true, 'data' => $categories])

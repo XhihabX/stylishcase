@@ -215,6 +215,8 @@ class ProductController extends Controller
             return $product;
         });
 
+        \Illuminate\Support\Facades\Cache::forget('nav_categories');
+
         return response()->json([
             'success' => true,
             'message' => 'Product created.',
@@ -384,6 +386,8 @@ class ProductController extends Controller
             }
         });
 
+        \Illuminate\Support\Facades\Cache::forget('nav_categories');
+
         return response()->json([
             'success' => true,
             'message' => 'Product updated.',
@@ -398,6 +402,8 @@ class ProductController extends Controller
                 $product->variants()->delete();
                 $product->delete();
             });
+
+            \Illuminate\Support\Facades\Cache::forget('nav_categories');
 
             return response()->json([
                 'success' => true,

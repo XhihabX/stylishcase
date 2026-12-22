@@ -5,6 +5,8 @@ export interface ProductCategory {
   id: number;
   name: string;
   parent_id: number | null;
+  image_url?: string | null;
+  active_products_count?: number;
   parent?: ProductCategory | null;
   children?: ProductCategory[];
 }
@@ -91,12 +93,29 @@ export const productsApi = {
     return data.data;
   },
 
-  createCategory: async (payload: { name: string; parent_id?: number | null }): Promise<ProductCategory> => {
+  createCategory: async (
+    payload: { name: string; parent_id?: number | null; image?: File | null } | FormData
+  ): Promise<ProductCategory> => {
+    if (payload instanceof FormData) {
+      const { data } = await apiClient.post<ApiResponse<ProductCategory>>("/product-categories", payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return data.data;
+    }
     const { data } = await apiClient.post<ApiResponse<ProductCategory>>("/product-categories", payload);
     return data.data;
   },
 
-  updateCategory: async (id: number, payload: { name: string; parent_id?: number | null }): Promise<ProductCategory> => {
+  updateCategory: async (
+    id: number,
+    payload: { name: string; parent_id?: number | null; image?: File | null; remove_image?: boolean } | FormData
+  ): Promise<ProductCategory> => {
+    if (payload instanceof FormData) {
+      const { data } = await apiClient.post<ApiResponse<ProductCategory>>(`/product-categories/${id}`, payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return data.data;
+    }
     const { data } = await apiClient.put<ApiResponse<ProductCategory>>(`/product-categories/${id}`, payload);
     return data.data;
   },

@@ -10,6 +10,7 @@ import {
 } from "@/lib/hooks/useStorefront";
 import ProductCard from "@/components/storefront/ProductCard";
 import Reveal from "@/components/storefront/Reveal";
+import { CategoryMedallionIcon } from "@/components/storefront/CategoryMedallionIcon";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import {
   Truck,
@@ -161,129 +162,7 @@ function TrustIcon({ icon }: { icon: string }) {
 }
 
 function CategoryLineIcon({ name }: { name: string }) {
-  const n = (name || "").toLowerCase();
-  const cls = "w-10 h-10 sm:w-11 sm:h-11 drop-shadow-[0_2px_4px_rgba(14,58,47,0.12)]";
-
-  // 1. Camera Lens Protectors — Rose-Gold & Gunmetal 9H Sapphire 3-Ring Cluster with Optical Glare
-  if (n.includes("lens") || n.includes("camera")) {
-    return (
-      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6.5" y="6.5" width="31" height="31" rx="9" fill="#2A3138" stroke="#181D22" strokeWidth="1.4" />
-        <rect x="8.5" y="8.5" width="27" height="27" rx="7.2" fill="#3B454F" />
-        {/* Top-left sapphire lens */}
-        <circle cx="16.5" cy="16.5" r="5.1" fill="#D9A384" stroke="#B67B5B" strokeWidth="1" />
-        <circle cx="16.5" cy="16.5" r="3.4" fill="#1C2B3A" />
-        <circle cx="15.4" cy="15.3" r="1.2" fill="#7DD3FC" fillOpacity="0.9" />
-        {/* Bottom-left sapphire lens */}
-        <circle cx="16.5" cy="27.5" r="5.1" fill="#D9A384" stroke="#B67B5B" strokeWidth="1" />
-        <circle cx="16.5" cy="27.5" r="3.4" fill="#1C2B3A" />
-        <circle cx="15.4" cy="26.3" r="1.2" fill="#7DD3FC" fillOpacity="0.9" />
-        {/* Right-center sapphire lens */}
-        <circle cx="27.8" cy="22" r="5.1" fill="#D9A384" stroke="#B67B5B" strokeWidth="1" />
-        <circle cx="27.8" cy="22" r="3.4" fill="#1C2B3A" />
-        <circle cx="26.7" cy="20.8" r="1.2" fill="#7DD3FC" fillOpacity="0.9" />
-        {/* Golden Sparkle */}
-        <path d="M32.5 9.5l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1 1-2.4z" fill="#FBBF24" />
-      </svg>
-    );
-  }
-
-  // 2. Samsung Galaxy Cases — Deep Forest Pine & Titanium Galaxy Ultra with Vertical 4-Lens + MagSafe
-  if (n.includes("samsung") || n.includes("galaxy") || n.includes("android") || n.includes("oneplus") || n.includes("pixel")) {
-    return (
-      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="11.5" y="4.5" width="21" height="35" rx="5" fill="#0E3A2F" stroke="#08251E" strokeWidth="1.4" />
-        <rect x="13" y="6" width="18" height="32" rx="3.8" fill="#145041" />
-        {/* Metallic side buttons */}
-        <path d="M33.2 13.5v4.5M33.2 20v3" stroke="#94A3B8" strokeWidth="1.8" strokeLinecap="round" />
-        {/* Vertical 3 Galaxy Ultra Lenses */}
-        <circle cx="17" cy="10.2" r="2.1" fill="#1E293B" stroke="#CBD5E1" strokeWidth="1.1" />
-        <circle cx="16.5" cy="9.8" r="0.7" fill="#38BDF8" />
-        <circle cx="17" cy="15.4" r="2.1" fill="#1E293B" stroke="#CBD5E1" strokeWidth="1.1" />
-        <circle cx="16.5" cy="15" r="0.7" fill="#38BDF8" />
-        <circle cx="17" cy="20.6" r="2.1" fill="#1E293B" stroke="#CBD5E1" strokeWidth="1.1" />
-        <circle cx="16.5" cy="20.2" r="0.7" fill="#38BDF8" />
-        {/* Flash + Laser AF */}
-        <circle cx="21.8" cy="12.8" r="1.2" fill="#FDE68A" />
-        <circle cx="21.8" cy="17.8" r="1.2" fill="#94A3B8" />
-        {/* Champagne Gold MagSafe Ring */}
-        <circle cx="22" cy="28" r="5" stroke="#E8D5B5" strokeWidth="1.9" fill="#0E3A2F" fillOpacity="0.4" />
-        <path d="M22 34.4v2" stroke="#E8D5B5" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  }
-
-  // 3. Fast Chargers & Cables — Pearl White GaN Adapter + Glowing Amber Bolt + Pine Braided Cable
-  if (n.includes("charger") || n.includes("cable") || n.includes("adapter") || n.includes("power") || n.includes("gan")) {
-    return (
-      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {/* Metallic Plug Prongs */}
-        <rect x="17" y="5" width="2.6" height="6.5" rx="1" fill="#94A3B8" stroke="#64748B" strokeWidth="0.9" />
-        <rect x="24.4" y="5" width="2.6" height="6.5" rx="1" fill="#94A3B8" stroke="#64748B" strokeWidth="0.9" />
-        {/* Pearl White GaN Brick */}
-        <rect x="12.5" y="11" width="19" height="17" rx="4.5" fill="#FFFFFF" stroke="#0E3A2F" strokeWidth="1.5" />
-        <rect x="14.5" y="13" width="15" height="13" rx="3" fill="#F4F3EF" />
-        {/* Glowing Amber Lightning Bolt */}
-        <path d="M23.5 14.5l-4.8 6h3.4l-1.5 5 5-6.2h-3.4l1.3-4.8z" fill="#F59E0B" stroke="#B45309" strokeWidth="0.8" strokeLinejoin="round" />
-        {/* Forest Pine Braided Cable */}
-        <path d="M22 28v4.5c0 3.2-2.5 5.4-5.7 5.4-3.2 0-5.5-2.1-5.5-5.3v-8" stroke="#0E3A2F" strokeWidth="2.2" strokeLinecap="round" />
-        <rect x="9" y="20.5" width="3.6" height="4.8" rx="1.2" fill="#E6F1ED" stroke="#0E3A2F" strokeWidth="1.4" />
-      </svg>
-    );
-  }
-
-  // 4. Tempered Glass Screen Protectors — Sky-Blue Crystal Shield over Midnight Phone + Emerald 9H Check
-  if (n.includes("glass") || n.includes("screen") || n.includes("protector") || n.includes("tempered")) {
-    return (
-      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {/* Midnight Phone Underlayer */}
-        <rect x="16.5" y="5.5" width="19" height="30.5" rx="4.2" fill="#1E293B" stroke="#0F172A" strokeWidth="1.3" />
-        <rect x="23" y="8.2" width="6" height="1.5" rx="0.75" fill="#475569" />
-        {/* Crystal Sky-Blue Tempered Glass Layer */}
-        <rect x="8.5" y="10" width="19.5" height="29" rx="4.2" fill="#E0F2FE" fillOpacity="0.92" stroke="#0284C7" strokeWidth="1.5" />
-        {/* Specular White Glass Glare */}
-        <path d="M12.5 21.5l8-8M13.5 27.8l10-10" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M12.5 21.5l8-8" stroke="#38BDF8" strokeOpacity="0.55" strokeWidth="1" strokeLinecap="round" />
-        {/* Emerald 9H Protection Shield */}
-        <path d="M30.5 23.5l5.2 2v4c0 3.3-2.2 5.9-5.2 7.1-3-1.2-5.2-3.8-5.2-7.1v-4l5.2-2z" fill="#10B981" stroke="#065F46" strokeWidth="1.3" strokeLinejoin="round" />
-        <path d="M28.3 29.8l1.6 1.6 3.1-3.2" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-
-  // 5. Accessories — Cream Wireless Earbuds Case + Warm Cognac Leather MagSafe Wallet
-  if (n.includes("accessor") || n.includes("audio") || n.includes("airpod") || n.includes("earbud") || n.includes("watch") || n.includes("gadget")) {
-    return (
-      <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {/* Cream Wireless Earbuds Case */}
-        <rect x="6" y="8" width="17" height="17.5" rx="6" fill="#FFFFFF" stroke="#475569" strokeWidth="1.4" />
-        <path d="M6.5 15.5h16" stroke="#CBD5E1" strokeWidth="1.4" />
-        <circle cx="14.5" cy="20" r="1.5" fill="#10B981" />
-        {/* Warm Cognac Leather MagSafe Wallet */}
-        <rect x="19" y="17.5" width="18.5" height="19.5" rx="4.2" fill="#B86B43" stroke="#7C3F21" strokeWidth="1.4" />
-        <path d="M19.4 23.5h17.7" stroke="#7C3F21" strokeWidth="1.4" />
-        <path d="M25.5 23.5a2.8 2.8 0 0 0 5.6 0" fill="#FDE68A" stroke="#7C3F21" strokeWidth="1.2" />
-        <circle cx="28.3" cy="31" r="2.2" stroke="#FDE68A" strokeOpacity="0.85" strokeWidth="1.3" />
-      </svg>
-    );
-  }
-
-  // 6. Default / iPhone Cases — Warm Desert Sand MagSafe Case + Glossy Triple-Lens Island
-  return (
-    <svg className={cls} viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="11" y="4.5" width="22" height="35" rx="5.8" fill="#D5B895" stroke="#8C6D46" strokeWidth="1.4" />
-      <rect x="12.6" y="6.1" width="18.8" height="31.8" rx="4.5" fill="#E3CCA9" />
-      {/* Square Triple-Camera Island */}
-      <rect x="14.2" y="7.8" width="10.2" height="10.2" rx="2.8" fill="#2A3138" stroke="#8C6D46" strokeWidth="1.1" />
-      <circle cx="17.4" cy="10.9" r="1.65" fill="#0F172A" stroke="#CBD5E1" strokeWidth="0.9" />
-      <circle cx="17.4" cy="15.1" r="1.65" fill="#0F172A" stroke="#CBD5E1" strokeWidth="0.9" />
-      <circle cx="21.6" cy="13" r="1.65" fill="#0F172A" stroke="#CBD5E1" strokeWidth="0.9" />
-      <circle cx="21.7" cy="9.9" r="0.85" fill="#FDE68A" />
-      {/* Pearl White MagSafe Ring */}
-      <circle cx="22" cy="26.2" r="5.2" stroke="#FFFFFF" strokeWidth="2.1" fill="#D5B895" fillOpacity="0.3" />
-      <path d="M22 32.8v2.2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <CategoryMedallionIcon name={name} />;
 }
 
 export default function StorefrontHomePage() {
