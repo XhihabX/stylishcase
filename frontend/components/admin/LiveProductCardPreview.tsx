@@ -110,11 +110,6 @@ export default function LiveProductCardPreview({
             {/* Product Details */}
             <div className="p-3 flex flex-col gap-2">
               <div className="space-y-1">
-                {categoryName && (
-                  <span className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-[#6B7C76] truncate">
-                    {categoryName}
-                  </span>
-                )}
                 <h3 className="text-[13px] font-semibold text-[#12231E] leading-[1.35] line-clamp-2 min-h-[2.7em]">
                   {name?.trim() || "Your Product Title Preview"}
                 </h3>

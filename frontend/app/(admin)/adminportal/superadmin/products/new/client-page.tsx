@@ -1337,6 +1337,18 @@ export default function NewProductClientPage() {
             </div>
           </div>
         </div>
+
+        {/* Sticky Mobile Bottom Save Bar */}
+        <div className="md:hidden fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-card/95 backdrop-blur-xl border-t border-border px-3 py-2.5 shadow-[0_-4px_18px_rgba(0,0,0,0.12)]">
+          <button
+            type="submit"
+            disabled={createProduct.isPending}
+            className="w-full h-11 rounded-xl bg-primary text-primary-foreground text-xs font-extrabold flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
+          >
+            {createProduct.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {createProduct.isPending ? "Creating Product..." : "Publish Product"}
+          </button>
+        </div>
       </form>
 
       <ProductImageCropperModal

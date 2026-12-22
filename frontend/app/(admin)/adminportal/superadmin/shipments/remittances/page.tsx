@@ -82,17 +82,17 @@ export default function AdminCourierRemittancesPage() {
         </button>
       </div>
 
-      {/* KPI Cards (Single Row) */}
-      <div className="flex flex-nowrap overflow-x-auto gap-4 scrollbar-none pb-1 snap-x snap-mandatory">
+      {/* KPI Cards (Uniform Responsive Grid) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {/* Outstanding Receivable */}
-        <div className="bg-black/60 backdrop-blur-3xl border border-white/[0.08] p-5 rounded-2xl relative overflow-hidden min-w-[220px] flex-1 shrink-0 snap-start">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Outstanding COD Receivable</p>
-            <div className="h-8 w-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+        <div className="bg-card border border-border p-4 sm:p-5 rounded-2xl relative overflow-hidden shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">Outstanding COD Receivable</p>
+            <div className="h-8 w-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
               <Clock className="h-4 w-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-foreground mt-2">
+          <p className="text-xl sm:text-2xl font-extrabold text-foreground mt-2 font-mono">
             {formatCurrency(meta.outstanding_receivable || 0)}
           </p>
           <p className="text-[11px] text-muted-foreground mt-1">
@@ -101,30 +101,30 @@ export default function AdminCourierRemittancesPage() {
         </div>
 
         {/* Live Steadfast Wallet Balance */}
-        <div className="bg-black/60 backdrop-blur-3xl border border-cyan-500/30 p-5 rounded-2xl relative overflow-hidden bg-gradient-to-br from-cyan-500/5 to-transparent min-w-[220px] flex-1 shrink-0 snap-start">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-cyan-300 uppercase tracking-wider">Live Steadfast Balance</p>
-            <div className="h-8 w-8 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+        <div className="bg-card border border-cyan-500/30 p-4 sm:p-5 rounded-2xl relative overflow-hidden bg-gradient-to-br from-cyan-500/5 to-transparent shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-cyan-600 dark:text-cyan-300 uppercase tracking-wider truncate">Live Steadfast Balance</p>
+            <div className="h-8 w-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-500 shrink-0">
               <Wallet className="h-4 w-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-cyan-200 mt-2">
+          <p className="text-xl sm:text-2xl font-extrabold text-cyan-600 dark:text-cyan-200 mt-2 font-mono">
             {formatCurrency(meta.steadfast_balance || 0)}
           </p>
-          <p className="text-[11px] text-cyan-400/70 mt-1">
+          <p className="text-[11px] text-muted-foreground mt-1">
             Current balance in Steadfast Portal ready for payout.
           </p>
         </div>
 
         {/* Total Remitted Payouts */}
-        <div className="bg-black/60 backdrop-blur-3xl border border-white/[0.08] p-5 rounded-2xl relative overflow-hidden min-w-[220px] flex-1 shrink-0 snap-start">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Remitted Payouts</p>
-            <div className="h-8 w-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+        <div className="bg-card border border-border p-4 sm:p-5 rounded-2xl relative overflow-hidden shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">Total Remitted Payouts</p>
+            <div className="h-8 w-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
               <ArrowDownRight className="h-4 w-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-foreground mt-2">
+          <p className="text-xl sm:text-2xl font-extrabold text-foreground mt-2 font-mono">
             {formatCurrency(meta.total_remitted || 0)}
           </p>
           <p className="text-[11px] text-muted-foreground mt-1">

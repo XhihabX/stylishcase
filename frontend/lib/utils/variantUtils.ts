@@ -91,17 +91,36 @@ export function extractProductOptionGroups(
 }
 
 /**
- * Resolve the exact image for a variant, strictly prioritizing `variant.image_url`
+ * Resolve the exact image for a variant, strictly prioritizing `variant.image_url`,
+ * then a sibling variant of the exact same Color/Shape that has an `image_url`,
  * before falling back to the parent product's primary cover image.
  */
 export function getVariantImage(
   variant?: VariantLike | null,
-  product?: { images?: any[]; primary_image?: string | null; image_url?: string | null } | null
+  product?: { images?: any[]; variants?: VariantLike[]; primary_image?: string | null; image_url?: string | null } | null
 ): string {
   if (variant?.image_url && String(variant.image_url).trim()) {
     return getImageUrl(variant.image_url);
   }
-  const prod = product || variant?.product;
+  const prod = product || (variant?.product as any);
+  // Sibling variant color/attribute photo fallback so selecting e.g. iPhone 16 + Black still uses Black's photo
+  if (variant && prod && Array.isArray(prod.variants) && prod.variants.length > 0) {
+    const vColor =
+      (variant.color && String(variant.color).trim().toLowerCase()) ||
+      String(Object.entries(variant.attributes || {}).find(([k]) => /colou?r|কালার/i.test(k))?.[1] ?? "").trim().toLowerCase() ||
+      "";
+    if (vColor) {
+      const sibling = prod.variants.find((sv: any) => {
+        if (!sv?.image_url || !String(sv.image_url).trim()) return false;
+        const sColor =
+          (sv.color && String(sv.color).trim().toLowerCase()) ||
+          String(Object.entries(sv.attributes || {}).find(([k]) => /colou?r|কালার/i.test(k))?.[1] ?? "").trim().toLowerCase() ||
+          "";
+        return sColor === vColor;
+      });
+      if (sibling?.image_url) return getImageUrl(sibling.image_url);
+    }
+  }
   if (prod) {
     const imgs = Array.isArray(prod.images) ? prod.images : [];
     const primary = imgs.find((im: any) => im && typeof im === "object" && im.is_primary) || imgs[0];

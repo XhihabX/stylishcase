@@ -237,11 +237,11 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 overflow-y-auto modal-backdrop">
-      <div className="bg-card border border-border text-foreground rounded-3xl shadow-2xl w-full max-w-3xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/70 backdrop-blur-md p-2.5 sm:p-4 overflow-y-auto modal-backdrop">
+      <div className="bg-card border border-border text-foreground rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-3xl my-2 sm:my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
-        <div className="px-6 py-5 border-b border-border flex items-center justify-between bg-muted/40">
+        <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between bg-muted/40">
           <div>
             <h2 className="text-lg font-extrabold flex items-center gap-2 text-foreground">
               <span>Edit Order</span>
@@ -259,7 +259,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="p-6 space-y-6 max-h-[78vh] overflow-y-auto">
+        <form onSubmit={handleSave} className="p-4 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
           
           {/* Section 1: Customer Contact Info */}
           <div className="space-y-3">
@@ -501,7 +501,7 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                     <button
                       type="button"
                       onClick={() => handleItemQtyChange(idx, item.quantity - 1)}
-                      className="h-6 w-6 rounded bg-muted hover:bg-accent text-foreground text-xs font-bold flex items-center justify-center"
+                      className="h-9 w-9 rounded-lg bg-muted hover:bg-accent text-foreground text-sm font-bold flex items-center justify-center cursor-pointer"
                     >
                       -
                     </button>
@@ -510,12 +510,12 @@ export function EditOrderModal({ order, isOpen, onClose }: EditOrderModalProps) 
                       min={1}
                       value={item.quantity}
                       onChange={(e) => handleItemQtyChange(idx, Number(e.target.value))}
-                      className="w-12 text-center rounded bg-background border border-border py-0.5 text-xs text-foreground outline-none font-bold"
+                      className="w-14 text-center rounded-lg bg-background border border-border py-1 text-xs text-foreground outline-none font-bold"
                     />
                     <button
                       type="button"
                       onClick={() => handleItemQtyChange(idx, item.quantity + 1)}
-                      className="h-6 w-6 rounded bg-muted hover:bg-accent text-foreground text-xs font-bold flex items-center justify-center"
+                      className="h-9 w-9 rounded-lg bg-muted hover:bg-accent text-foreground text-sm font-bold flex items-center justify-center cursor-pointer"
                     >
                       +
                     </button>

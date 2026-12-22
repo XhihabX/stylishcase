@@ -10,6 +10,7 @@ import { getImageUrl } from "@/lib/utils";
 import {
   CategoryMedallionIcon,
   PASTEL_MEDALLION_CLASSES,
+  resolveCategoryMedallionImage,
   sortSubcategoriesLatestFirst,
 } from "@/components/storefront/CategoryMedallionIcon";
 
@@ -308,9 +309,13 @@ function ProductsPageContent() {
           {activeParentCategory && populatedSubcategories.length > 0 && (
             <div className="w-full mt-6 pt-5 border-t border-[#D8D0C1]/70">
               <div className="flex items-start justify-start sm:justify-center gap-3.5 sm:gap-5 overflow-x-auto sm:flex-wrap pb-2 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {/* 1. First Medallion: "All {Parent Category}" */}
+                {/* 1. First Medallion: "All {Parent Category}" with real studio image */}
                 {(() => {
                   const isAllActive = Number(categoryId) === Number(activeParentCategory.id);
+                  const allImg = resolveCategoryMedallionImage(activeParentCategory.name, {
+                    isAll: true,
+                    imageUrl: activeParentCategory.image_url ? getImageUrl(activeParentCategory.image_url) : null,
+                  });
                   return (
                     <button
                       type="button"
@@ -325,18 +330,25 @@ function ProductsPageContent() {
                           search: search || undefined,
                         });
                       }}
-                      className="group flex flex-col items-center text-center shrink-0 w-[82px] sm:w-[96px] cursor-pointer focus:outline-none"
+                      className="group flex flex-col items-center text-center shrink-0 w-[84px] sm:w-[98px] cursor-pointer focus:outline-none"
                     >
                       <div
-                        className={`w-[66px] h-[66px] sm:w-[76px] sm:h-[76px] rounded-full flex items-center justify-center transition-all duration-300 shadow-[0_6px_18px_rgba(14,58,47,0.08)] group-hover:-translate-y-1 ${
-                          PASTEL_MEDALLION_CLASSES[0]
-                        } ${
+                        className={`w-[70px] h-[70px] sm:w-[82px] sm:h-[82px] rounded-full overflow-hidden flex items-center justify-center transition-all duration-300 shadow-[0_6px_18px_rgba(14,58,47,0.10)] group-hover:-translate-y-1 bg-[#F5F3EE] ${
                           isAllActive
                             ? "ring-[2.5px] ring-[#0E3A2F] ring-offset-2 ring-offset-[#ECE5D8] scale-[1.04]"
-                            : "ring-1 ring-white/80 hover:ring-[#0E3A2F]/40"
+                            : "ring-2 ring-white hover:ring-[#0E3A2F]/40"
                         }`}
                       >
-                        <CategoryMedallionIcon name={activeParentCategory.name} isAll />
+                        {allImg ? (
+                          <img
+                            src={allImg}
+                            alt={allParentLabel}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <CategoryMedallionIcon name={activeParentCategory.name} isAll />
+                        )}
                       </div>
                       <span
                         className={`mt-2 text-[11px] sm:text-xs leading-tight line-clamp-2 transition-colors ${
@@ -351,11 +363,14 @@ function ProductsPageContent() {
                   );
                 })()}
 
-                {/* 2. Populated Subcategory Medallions (Latest Model First) */}
+                {/* 2. Populated Subcategory Medallions (Latest Model First — Real Studio Model Images) */}
                 {populatedSubcategories.map((sub: any, idx: number) => {
                   const isSubActive = Number(categoryId) === Number(sub.id);
                   const pastelCls = PASTEL_MEDALLION_CLASSES[(idx + 1) % PASTEL_MEDALLION_CLASSES.length];
-                  const customImg = sub.image_url ? getImageUrl(sub.image_url) : null;
+                  const medallionImg = resolveCategoryMedallionImage(sub.name, {
+                    imageUrl: sub.image_url ? getImageUrl(sub.image_url) : null,
+                    sampleImageUrl: sub.sample_image_url ? getImageUrl(sub.sample_image_url) : null,
+                  });
 
                   return (
                     <button
@@ -372,18 +387,20 @@ function ProductsPageContent() {
                           search: search || undefined,
                         });
                       }}
-                      className="group flex flex-col items-center text-center shrink-0 w-[82px] sm:w-[96px] cursor-pointer focus:outline-none"
+                      className="group flex flex-col items-center text-center shrink-0 w-[84px] sm:w-[98px] cursor-pointer focus:outline-none"
                     >
                       <div
-                        className={`w-[66px] h-[66px] sm:w-[76px] sm:h-[76px] rounded-full overflow-hidden flex items-center justify-center transition-all duration-300 shadow-[0_6px_18px_rgba(14,58,47,0.08)] group-hover:-translate-y-1 ${pastelCls} ${
+                        className={`w-[70px] h-[70px] sm:w-[82px] sm:h-[82px] rounded-full overflow-hidden flex items-center justify-center transition-all duration-300 shadow-[0_6px_18px_rgba(14,58,47,0.10)] group-hover:-translate-y-1 ${
+                          medallionImg ? "bg-[#F5F3EE]" : pastelCls
+                        } ${
                           isSubActive
                             ? "ring-[2.5px] ring-[#0E3A2F] ring-offset-2 ring-offset-[#ECE5D8] scale-[1.04]"
-                            : "ring-1 ring-white/80 hover:ring-[#0E3A2F]/40"
+                            : "ring-2 ring-white hover:ring-[#0E3A2F]/40"
                         }`}
                       >
-                        {customImg ? (
+                        {medallionImg ? (
                           <img
-                            src={customImg}
+                            src={medallionImg}
                             alt={sub.name}
                             className="w-full h-full object-cover"
                             loading="lazy"

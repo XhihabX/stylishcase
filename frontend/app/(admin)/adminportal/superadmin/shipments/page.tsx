@@ -300,12 +300,12 @@ export default function AdminShipmentsPage() {
 
           {/* Bulk Selection Actions */}
           {selectedIds.length > 0 && (
-            <div className="flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1.5 rounded-xl">
-              <span className="text-xs font-bold text-indigo-300">{selectedIds.length} selected</span>
+            <div className="flex flex-wrap items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 px-3 py-2 rounded-xl w-full sm:w-auto">
+              <span className="text-xs font-bold text-indigo-600 dark:text-indigo-300">{selectedIds.length} selected</span>
               <button
                 disabled={isBulkBooking}
                 onClick={handleBulkBookSteadfast}
-                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50"
               >
                 {isBulkBooking ? <Loader2 className="w-3 h-3 animate-spin" /> : <Truck className="w-3 h-3" />} Bulk Book Courier
               </button>

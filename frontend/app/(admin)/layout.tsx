@@ -214,20 +214,20 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Main content */}
       <div className="flex flex-1 flex-col overflow-hidden lg:pl-64 relative z-10">
-        {/* Top bar - Slim native mobile header */}
-        <header className="flex h-12 lg:h-14 shrink-0 items-center gap-2 sm:gap-4 border-b border-border/60 bg-background/90 backdrop-blur-2xl px-2.5 sm:px-4 lg:px-8 z-20 sticky top-0 shadow-sm transition-colors duration-300">
+        {/* Top bar - Clean uniform native mobile header */}
+        <header className="flex h-13 lg:h-14 shrink-0 items-center gap-1.5 sm:gap-3 border-b border-border/60 bg-background/90 backdrop-blur-2xl px-2.5 sm:px-4 lg:px-8 z-20 sticky top-0 shadow-sm transition-colors duration-300">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Open navigation menu"
-            className="flex items-center justify-center rounded-lg p-1.5 text-foreground/75 hover:bg-foreground/5 hover:text-foreground transition-colors lg:hidden cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-foreground/80 hover:bg-foreground/5 hover:text-foreground transition-colors lg:hidden cursor-pointer"
           >
             <Menu className="h-5 w-5" />
           </button>
 
           {/* Mobile Active Page Title */}
           <div className="flex-1 min-w-0 lg:hidden">
-            <span className="block text-[13.5px] font-extrabold tracking-tight text-foreground truncate">
+            <span className="block text-sm font-extrabold tracking-tight text-foreground truncate">
               {getMobilePageTitle(pathname)}
             </span>
           </div>
@@ -240,9 +240,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               setSearchOpen(true);
             }}
             aria-label="Quick jump search"
-            className="flex lg:hidden items-center justify-center rounded-full p-1.5 border border-foreground/15 bg-foreground/5 text-foreground/80 active:scale-95 transition-all cursor-pointer"
+            className="flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-foreground/80 active:scale-95 transition-all cursor-pointer"
           >
-            <Search className="h-3.5 w-3.5" />
+            <Search className="h-4 w-4" />
           </button>
 
           {/* Quick Jump Search (⌘K) */}
@@ -265,11 +265,22 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
-            {/* Bilingual Mode Switcher: EN | বাংলা */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Compact Mobile Single-Tap Language Toggle (< sm) */}
+            <button
+              type="button"
+              data-no-translate="true"
+              onClick={() => setLang(lang === "en" ? "bn" : "en")}
+              aria-label="Switch Admin language"
+              className="sm:hidden flex h-9 px-2.5 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-[11px] font-extrabold text-foreground active:scale-95 transition-all cursor-pointer"
+            >
+              {lang === "en" ? "বাংলা" : "EN"}
+            </button>
+
+            {/* Full Bilingual Mode Switcher: EN | বাংলা (sm+) */}
             <div
               data-no-translate="true"
-              className="inline-flex items-center rounded-full border border-foreground/15 bg-foreground/5 p-0.5 shadow-sm"
+              className="hidden sm:inline-flex items-center rounded-full border border-foreground/15 bg-foreground/5 p-0.5 shadow-sm"
               role="group"
               aria-label="Admin language switcher"
             >
@@ -277,7 +288,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setLang("en")}
                 className={cn(
-                  "px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer leading-none",
+                  "px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer leading-none",
                   lang === "en"
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-foreground/70 hover:text-foreground"
@@ -289,7 +300,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setLang("bn")}
                 className={cn(
-                  "px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer leading-none",
+                  "px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer leading-none",
                   lang === "bn"
                     ? "bg-emerald-600 text-white shadow-sm"
                     : "text-foreground/70 hover:text-foreground"
@@ -303,7 +314,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={toggleTheme}
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
-              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border border-foreground/15 bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold transition-all active:scale-95 shadow-sm cursor-pointer"
+              className="flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-2 rounded-xl sm:rounded-full border border-foreground/15 bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold transition-all active:scale-95 shadow-sm cursor-pointer"
             >
               {theme === "dark" ? (
                 <>
@@ -334,7 +345,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setProfileOpen((p) => !p)}
-                className="flex items-center gap-2.5 rounded-full p-1 pl-3 hover:bg-foreground/5 transition-colors border border-transparent hover:border-foreground/10 cursor-pointer"
+                className="flex h-9 w-9 sm:w-auto sm:h-auto items-center justify-center sm:gap-2.5 rounded-xl sm:rounded-full sm:p-1 sm:pl-3 hover:bg-foreground/5 transition-colors border border-transparent hover:border-foreground/10 cursor-pointer"
               >
                 <span className="hidden sm:block text-xs font-medium text-foreground/70">
                   {user?.name}
@@ -439,14 +450,14 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto pb-16 lg:pb-6">
+        <main className="flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-6">
           <div key={pathname} className="animate-page p-2.5 sm:p-4 lg:p-8 max-w-[1600px] mx-auto w-full">{children}</div>
         </main>
 
         {/* Sleek Docked Mobile Bottom Tab Bar */}
         <nav
           aria-label="Mobile admin quick navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-card/95 backdrop-blur-xl border-t border-border/80 shadow-[0_-4px_18px_rgba(0,0,0,0.08)] px-1 grid grid-cols-5 items-center"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 min-h-[56px] pb-[env(safe-area-inset-bottom)] bg-card/95 backdrop-blur-xl border-t border-border/80 shadow-[0_-4px_18px_rgba(0,0,0,0.08)] px-1 grid grid-cols-5 items-center"
         >
           <Link
             href="/adminportal/superadmin/dashboard/"

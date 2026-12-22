@@ -97,7 +97,51 @@ export default function RecycleBinPage() {
       </div>
 
       <div className="bg-card border border-border/80 rounded-2xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Recycle Bin Cards */}
+        <div className="md:hidden divide-y divide-border/60">
+          {isLoading ? (
+            <div className="p-8 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" /></div>
+          ) : !items || items.length === 0 ? (
+            <div className="p-10 text-center text-muted-foreground">
+              <ShieldAlert className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
+              <p className="font-medium text-sm">Recycle Bin is empty.</p>
+            </div>
+          ) : (
+            items.map((item) => (
+              <div key={`m-${item.type}-${item.id}`} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                      {item.type.replace("_", " ")}
+                    </span>
+                    <p className="text-sm font-bold text-foreground mt-1 truncate">{item.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{format(new Date(item.deleted_at), "PPp")}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleRestore(item.type, item.id)}
+                    disabled={restoreItem.isPending}
+                    className="h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ArchiveRestore className="h-3.5 w-3.5" /> Restore
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleForceDelete(item.type, item.id)}
+                    disabled={forceDeleteItem.isPending}
+                    className="h-10 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Purge
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead>
               <tr className="bg-accent/40 border-b border-border text-muted-foreground font-medium">

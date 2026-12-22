@@ -197,7 +197,7 @@ export default function OrderDetailsPage() {
                 const thumbSrc = getVariantImage((item as any).variant, (item as any).variant?.product);
                 const attrPairs = getVariantAttributes((item as any).variant);
                 return (
-                <div key={item.id} className="p-5 flex gap-4">
+                <div key={item.id} className="p-4 sm:p-5 flex items-start gap-3.5 sm:gap-4">
                   <button
                     type="button"
                     onClick={() =>
@@ -209,28 +209,28 @@ export default function OrderDetailsPage() {
                         sku: item.sku_snapshot,
                       })
                     }
-                    className="group h-16 w-16 shrink-0 rounded-xl bg-white border border-border flex items-center justify-center relative cursor-zoom-in hover:ring-2 hover:ring-primary/50 transition-all"
-                    title="Click to preview full product image"
+                    className="group h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl bg-white border border-border flex items-center justify-center relative cursor-zoom-in hover:ring-2 hover:ring-primary/50 transition-all shadow-sm"
+                    title="Click to preview full HD product image"
                   >
                     <img
                       src={thumbSrc}
                       alt={item.name_snapshot || "Order item"}
                       loading="lazy"
-                      className="h-full w-full object-cover rounded-xl"
+                      className="h-full w-full object-cover rounded-2xl"
                       onError={(e) => {
                         const target = e.currentTarget as HTMLImageElement;
                         target.onerror = null;
                         target.src = PLACEHOLDER_PRODUCT_SVG;
                       }}
                     />
-                    <span className="absolute inset-0 rounded-xl bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center text-xs text-white opacity-0 group-hover:opacity-100 font-bold">
+                    <span className="absolute inset-0 rounded-2xl bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center text-sm text-white opacity-0 group-hover:opacity-100 font-bold">
                       🔍
                     </span>
-                    <span className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shadow">{item.quantity}</span>
+                    <span className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-extrabold flex items-center justify-center shadow">{item.quantity}</span>
                   </button>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-foreground">{item.name_snapshot}</p>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <p className="font-bold text-sm sm:text-base text-foreground leading-snug">{item.name_snapshot}</p>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                       {attrPairs.map(([k, val]) => (
                         <span
                           key={k}
@@ -245,8 +245,12 @@ export default function OrderDetailsPage() {
                       ))}
                       <span className="text-[11px] text-muted-foreground font-mono">SKU: {item.sku_snapshot}</span>
                     </div>
+                    <div className="sm:hidden flex items-center justify-between mt-2 pt-1.5 border-t border-border/40">
+                      <span className="text-xs text-muted-foreground">{formatCurrency(item.unit_price)} × {item.quantity}</span>
+                      <span className="font-extrabold text-sm text-foreground">{formatCurrency(item.line_total)}</span>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="hidden sm:block text-right shrink-0">
                     <p className="font-bold text-foreground">{formatCurrency(item.line_total)}</p>
                     <p className="text-xs text-muted-foreground">{formatCurrency(item.unit_price)} each</p>
                   </div>

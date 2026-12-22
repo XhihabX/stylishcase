@@ -315,7 +315,7 @@ export default function FinancePage() {
           <h3 className="text-sm sm:text-base lg:text-lg xl:text-xl font-black text-amber-500 dark:text-amber-300 font-mono mt-1.5 sm:mt-2.5 truncate">
             {summaryLoading ? "..." : formatCurrency(summary?.manual_expenses ?? 0)}
           </h3>
-          <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-muted-foreground mt-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-[10px] text-muted-foreground mt-1">
             <span>Paid: {formatCurrency(summary?.manual_expenses_paid ?? summary?.manual_expenses ?? 0)}</span>
             <span className={(summary?.manual_expenses_due ?? 0) > 0 ? "text-amber-500 font-bold" : ""}>
               Due: {formatCurrency(summary?.manual_expenses_due ?? 0)}
@@ -323,8 +323,8 @@ export default function FinancePage() {
           </div>
         </div>
 
-        {/* 5. Net Operating Profit */}
-        <div className="admin-glass-card p-3 sm:p-3.5 lg:p-4 xl:p-5 border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-transparent flex flex-col justify-between min-w-0">
+        {/* 5. Net Operating Profit (Full-width on 2-col mobile grid so no orphan gap) */}
+        <div className="col-span-2 sm:col-span-1 admin-glass-card p-3 sm:p-3.5 lg:p-4 xl:p-5 border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-transparent flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between gap-1.5">
             <p className="text-[10px] xl:text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 truncate">Net Operating Profit</p>
             <div className={`p-1 sm:p-1.5 xl:p-2 rounded-lg sm:rounded-xl shrink-0 ${isNetProfitPositive ? "bg-emerald-500/20 text-emerald-400" : "bg-red-500/20 text-red-400"}`}>

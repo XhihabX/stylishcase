@@ -95,27 +95,27 @@ export default function CustomersPage() {
         </div>
 
         {/* Date Filter & Search */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2 bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-300">
-            <span className="text-[10px] text-slate-400 uppercase font-bold">Date:</span>
+        <div className="w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 bg-muted/40 border border-border rounded-xl p-2 text-xs text-foreground">
             <input
               type="date"
+              aria-label="Start date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="bg-transparent text-white outline-none font-mono text-xs"
+              className="w-full sm:w-auto bg-background border border-border rounded-lg px-2 py-1 text-foreground outline-none font-mono text-xs"
             />
-            <span className="text-slate-500">-</span>
             <input
               type="date"
+              aria-label="End date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="bg-transparent text-white outline-none font-mono text-xs"
+              className="w-full sm:w-auto bg-background border border-border rounded-lg px-2 py-1 text-foreground outline-none font-mono text-xs"
             />
             {(startDate || endDate) && (
               <button
                 type="button"
                 onClick={() => { setStartDate(""); setEndDate(""); }}
-                className="text-[10px] text-rose-400 font-bold hover:underline"
+                className="col-span-2 sm:col-span-1 text-xs text-rose-500 font-bold hover:underline cursor-pointer"
               >
                 Clear
               </button>
@@ -421,16 +421,16 @@ export default function CustomersPage() {
 
       {/* Customer View Modal */}
       {selectedCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-slate-900 w-full max-w-md rounded-2xl border border-white/10 shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-white/10 font-bold text-white flex justify-between items-center bg-slate-950">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className="bg-card text-foreground w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl border border-border shadow-2xl overflow-hidden my-auto">
+            <div className="p-4 border-b border-border font-bold text-foreground flex justify-between items-center bg-muted/40 shrink-0">
               Customer Details
-              <button onClick={() => setSelectedCustomer(null)} className="text-slate-400 hover:text-white">✕</button>
+              <button onClick={() => setSelectedCustomer(null)} className="h-8 w-8 rounded-lg hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer">✕</button>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-bold text-white">{selectedCustomer.name}</h3>
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-lg font-bold text-foreground truncate">{selectedCustomer.name}</h3>
                   {selectedCustomer.user_id && <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-bold uppercase mt-1 inline-block">Registered Web User</span>}
                 </div>
                 {selectedCustomer.is_blocked ? (

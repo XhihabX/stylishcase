@@ -14,18 +14,45 @@ export interface ProductCardProps {
 }
 
 function resolveColorDot(colorName: string): string {
-  const c = (colorName || "").toLowerCase();
-  if (c.includes("pine") || c.includes("forest") || c.includes("green") || c.includes("olive")) return "#0E3A2F";
-  if (c.includes("black") || c.includes("obsidian") || c.includes("midnight") || c.includes("graphite")) return "#1A1E22";
-  if (c.includes("navy") || c.includes("blue") || c.includes("cobalt")) return "#1E3A5F";
-  if (c.includes("titanium") || c.includes("gray") || c.includes("grey") || c.includes("silver")) return "#8E949A";
-  if (c.includes("sand") || c.includes("gold") || c.includes("beige") || c.includes("desert") || c.includes("champagne")) return "#CBB496";
-  if (c.includes("rose") || c.includes("pink") || c.includes("blush")) return "#D49B9B";
-  if (c.includes("red") || c.includes("burgundy") || c.includes("wine") || c.includes("coral")) return "#A63A3A";
-  if (c.includes("purple") || c.includes("lavender") || c.includes("violet")) return "#7B6896";
+  const c = (colorName || "").toLowerCase().trim();
+  if (c.includes("pine") || c.includes("forest") || c.includes("emerald") || c.includes("dark green")) return "#0E3A2F";
+  if (c.includes("mint") || c.includes("sage") || c.includes("pistachio") || c.includes("light green")) return "#7FB09C";
+  if (c.includes("olive") || c.includes("army") || c.includes("moss") || c.includes("green")) return "#3D6B4F";
+  if (c.includes("matte black") || c.includes("jet black") || c.includes("obsidian") || c.includes("black")) return "#15181B";
+  if (c.includes("midnight") || c.includes("graphite") || c.includes("charcoal") || c.includes("space gray") || c.includes("space grey")) return "#2F3640";
+  if (c.includes("navy") || c.includes("deep blue") || c.includes("dark blue") || c.includes("cobalt")) return "#1B365D";
+  if (c.includes("sky") || c.includes("ice") || c.includes("sierra") || c.includes("baby blue") || c.includes("light blue")) return "#7FB3D5";
+  if (c.includes("teal") || c.includes("cyan") || c.includes("turquoise") || c.includes("aqua")) return "#1E847F";
+  if (c.includes("blue") || c.includes("ultramarine") || c.includes("royal")) return "#2B59C3";
+  if (c.includes("desert") || c.includes("sand") || c.includes("champagne") || c.includes("gold") || c.includes("beige") || c.includes("cream")) return "#CBB089";
+  if (c.includes("starlight") || c.includes("ivory") || c.includes("pearl") || c.includes("off white") || c.includes("white")) return "#F3F1EC";
+  if (c.includes("bronze") || c.includes("copper") || c.includes("caramel") || c.includes("tan") || c.includes("camel")) return "#A66A3E";
+  if (c.includes("brown") || c.includes("coffee") || c.includes("chocolate") || c.includes("mocha") || c.includes("leather")) return "#6B4423";
+  if (c.includes("orange") || c.includes("tangerine") || c.includes("terracotta") || c.includes("apricot")) return "#D96B27";
+  if (c.includes("yellow") || c.includes("mustard") || c.includes("lemon") || c.includes("amber")) return "#E5B43B";
+  if (c.includes("maroon") || c.includes("burgundy") || c.includes("wine") || c.includes("dark red")) return "#722230";
+  if (c.includes("coral") || c.includes("crimson") || c.includes("red")) return "#C83E3B";
+  if (c.includes("rose") || c.includes("blush") || c.includes("pink") || c.includes("peach")) return "#D895A1";
+  if (c.includes("magenta") || c.includes("fuchsia") || c.includes("hot pink")) return "#B8337A";
+  if (c.includes("lavender") || c.includes("lilac") || c.includes("light purple")) return "#A992C9";
+  if (c.includes("purple") || c.includes("violet") || c.includes("plum") || c.includes("indigo")) return "#5C467A";
+  if (c.includes("silver") || c.includes("natural titanium") || c.includes("light gray") || c.includes("light grey")) return "#C4C8CC";
+  if (c.includes("titanium") || c.includes("gray") || c.includes("grey") || c.includes("ash") || c.includes("smoke")) return "#7F868D";
   if (c.includes("clear") || c.includes("transparent") || c.includes("crystal")) return "#E8ECEF";
-  if (c.includes("white") || c.includes("pearl") || c.includes("cream")) return "#F5F4F0";
   return "#5A6B65";
+}
+
+function getVariantColorName(v: any): string | null {
+  if (!v) return null;
+  if (v.color && String(v.color).trim()) return String(v.color).trim();
+  if (v.attributes && typeof v.attributes === "object" && !Array.isArray(v.attributes)) {
+    for (const [k, val] of Object.entries(v.attributes)) {
+      if (/colou?r|কালার/i.test(String(k)) && String(val ?? "").trim()) {
+        return String(val).trim();
+      }
+    }
+  }
+  return null;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
@@ -114,9 +141,9 @@ export default function ProductCard({ product }: ProductCardProps) {
     return s === null || s > 0;
   };
   const activeColorVariant = selectedColor
-    ? variants.find((v) => v?.color === selectedColor && isVarInStock(v)) ||
-      variants.find((v) => v?.color === selectedColor && v?.is_active !== false) ||
-      variants.find((v) => v?.color === selectedColor)
+    ? variants.find((v) => getVariantColorName(v) === selectedColor && isVarInStock(v)) ||
+      variants.find((v) => getVariantColorName(v) === selectedColor && v?.is_active !== false) ||
+      variants.find((v) => getVariantColorName(v) === selectedColor)
     : null;
   const firstVariant =
     activeColorVariant ||
@@ -182,7 +209,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     [variants]
   );
   const uniqueColors = useMemo(
-    () => Array.from(new Set(variants.map((v) => v?.color).filter(Boolean))) as string[],
+    () => Array.from(new Set(variants.map((v) => getVariantColorName(v)).filter(Boolean))) as string[],
     [variants]
   );
 
@@ -339,22 +366,6 @@ export default function ProductCard({ product }: ProductCardProps) {
       {/* ── 2. Clean Scannable Product Details & Unified Action Bar ── */}
       <div className="p-3 sm:p-3.5 flex flex-col flex-1 justify-between gap-2.5">
         <div className="space-y-1.5">
-          {/* Category + Rating Micro-Row (100% Dynamic from Admin) */}
-          {(product?.category?.name || reviewsCount > 0) && (
-            <div className="flex items-center justify-between gap-2 text-[10.5px]">
-              <span className="font-semibold uppercase tracking-[0.06em] text-[#6B7C76] truncate">
-                {product?.category?.name || ""}
-              </span>
-              {reviewsCount > 0 && (
-                <span className="inline-flex items-center gap-0.5 font-bold text-[#12231E] shrink-0">
-                  <Star className="w-3 h-3 fill-[#F4B400] text-[#F4B400]" />
-                  <span>{avgRating}</span>
-                  <span className="text-[#7B8B85] font-normal">({reviewsCount})</span>
-                </span>
-              )}
-            </div>
-          )}
-
           {/* Product Title */}
           <Link href={`/products/${productSlug}`} className="block">
             <h3
@@ -365,39 +376,52 @@ export default function ProductCard({ product }: ProductCardProps) {
             </h3>
           </Link>
 
-          {/* Live Interactive Color Swatch Dots */}
-          {uniqueColors.length > 0 && (
-            <div className="flex items-center gap-1.5 pt-0.5">
-              {uniqueColors.slice(0, 4).map((color) => {
-                const isSelected = (selectedColor || uniqueColors[0]) === color;
-                return (
-                  <button
-                    key={color}
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setSelectedColor(color);
-                    }}
-                    title={`Preview ${color}`}
-                    aria-label={`Select color ${color}`}
-                    style={{ backgroundColor: resolveColorDot(color) }}
-                    className={`w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer transition-transform ${
-                      isSelected
-                        ? "ring-2 ring-offset-1 ring-[#0E3A2F] scale-110"
-                        : "ring-1 ring-black/15 hover:scale-110"
-                    }`}
-                  />
-                );
-              })}
-              {uniqueColors.length > 4 && (
-                <span className="text-[10px] font-medium text-[#6B7C76]">
-                  +{uniqueColors.length - 4}
+          {/* Live Interactive Color Swatch Dots + Rating */}
+          {(uniqueColors.length > 0 || reviewsCount > 0) && (
+            <div className="flex items-center justify-between gap-1.5 pt-0.5">
+              {uniqueColors.length > 0 ? (
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {uniqueColors.slice(0, 5).map((color) => {
+                    const isSelected = (selectedColor || uniqueColors[0]) === color;
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedColor(color);
+                        }}
+                        title={`Preview ${color}`}
+                        aria-label={`Select color ${color}`}
+                        style={{ backgroundColor: resolveColorDot(color) }}
+                        className={`w-4 h-4 rounded-full shrink-0 cursor-pointer transition-transform ${
+                          isSelected
+                            ? "ring-2 ring-offset-1 ring-[#0E3A2F] scale-110"
+                            : "ring-1 ring-black/20 hover:scale-110"
+                        }`}
+                      />
+                    );
+                  })}
+                  {uniqueColors.length > 5 && (
+                    <span className="text-[10px] font-medium text-[#6B7C76]">
+                      +{uniqueColors.length - 5}
+                    </span>
+                  )}
+                  <span className="text-[10px] text-[#7B8B85] truncate ml-0.5">
+                    {selectedColor || uniqueColors[0]}
+                  </span>
+                </div>
+              ) : (
+                <span />
+              )}
+              {reviewsCount > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-[10.5px] font-bold text-[#12231E] shrink-0">
+                  <Star className="w-3 h-3 fill-[#F4B400] text-[#F4B400]" />
+                  <span>{avgRating}</span>
+                  <span className="text-[#7B8B85] font-normal">({reviewsCount})</span>
                 </span>
               )}
-              <span className="text-[10px] text-[#7B8B85] truncate ml-0.5">
-                {selectedColor || uniqueColors[0]}
-              </span>
             </div>
           )}
         </div>

@@ -52,6 +52,46 @@ export function sortSubcategoriesLatestFirst<T extends { name?: string | null; i
   });
 }
 
+/**
+ * Resolve a realistic studio phone-model image for a category/subcategory medallion.
+ * Priority:
+ *  1) Admin custom uploaded category image_url
+ *  2) Matching studio phone-model photo in /models/*.jpg (iPhone 12-17, Samsung S24/S25, All Cases)
+ *  3) Real active product sample_image_url from that subcategory
+ */
+export function resolveCategoryMedallionImage(
+  name: string,
+  options?: { isAll?: boolean; imageUrl?: string | null; sampleImageUrl?: string | null }
+): string | null {
+  if (options?.imageUrl && String(options.imageUrl).trim()) {
+    return options.imageUrl;
+  }
+  if (options?.isAll) {
+    return "/models/all-cases.jpg";
+  }
+
+  const n = (name || "").toLowerCase();
+  if (n.includes("iphone") || /\b1[2-7]\b/.test(n)) {
+    if (/\b17\b/.test(n)) return "/models/iphone-17.jpg";
+    if (/\b16\b/.test(n)) return "/models/iphone-16.jpg";
+    if (/\b15\b/.test(n)) return "/models/iphone-15.jpg";
+    if (/\b14\b/.test(n)) return "/models/iphone-14.jpg";
+    if (/\b13\b/.test(n)) return "/models/iphone-13.jpg";
+    if (/\b12\b/.test(n) || /\b11\b/.test(n)) return "/models/iphone-12.jpg";
+  }
+
+  if (n.includes("samsung") || n.includes("galaxy") || /\bs2[2-5]\b/.test(n)) {
+    if (/\bs25\b/.test(n)) return "/models/samsung-s25.jpg";
+    if (/\bs24\b/.test(n) || /\bs23\b/.test(n) || /\bs22\b/.test(n)) return "/models/samsung-s24.jpg";
+  }
+
+  if (options?.sampleImageUrl && String(options.sampleImageUrl).trim()) {
+    return options.sampleImageUrl;
+  }
+
+  return null;
+}
+
 export function CategoryMedallionIcon({
   name,
   isAll = false,

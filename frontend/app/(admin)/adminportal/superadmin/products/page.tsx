@@ -153,80 +153,83 @@ export default function ProductsPage() {
           </div>
         </div>
 
-        {/* Action Buttons Bar */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <Link
-            href="/adminportal/superadmin/marketing/coupons/"
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold transition-all"
-          >
-            <Tag className="h-3.5 w-3.5" />
-            <span>Coupons &amp; Combos</span>
-          </Link>
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                const { adminClient } = await import("@/lib/api/adminClient");
-                const res = await adminClient.get("/products/export", { responseType: "blob" });
-                const blobUrl = URL.createObjectURL(new Blob([res.data], { type: "text/csv;charset=utf-8;" }));
-                const link = document.createElement("a");
-                link.href = blobUrl;
-                link.download = `stylishcase-products-${new Date().toISOString().slice(0, 10)}.csv`;
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                URL.revokeObjectURL(blobUrl);
-              } catch (e: any) {
-                console.error("CSV export failed:", e);
-                toast.error(e?.response?.data?.message || "Failed to export products CSV.");
-              }
-            }}
-            className="admin-btn-secondary cursor-pointer"
-            title="Download CSV Catalog"
-          >
-            <Download className="h-4 w-4 text-emerald-400" /> Export CSV
-          </button>
-
-          {hasPermission("products.manage") && (
-            <button
-              onClick={() => setShowImportModal(true)}
-              className="admin-btn-secondary"
-              title="Import CSV Catalog"
-            >
-              <Upload className="h-4 w-4 text-indigo-400" /> Import CSV
-            </button>
-          )}
-
-          <Link
-            href="/adminportal/superadmin/products/categories/"
-            className="admin-btn-secondary"
-          >
-            <Tags className="h-4 w-4 text-purple-400" /> Categories
-          </Link>
-
-          <Link
-            href="/adminportal/superadmin/products/stock/"
-            className="admin-btn-secondary"
-          >
-            <Layers className="h-4 w-4 text-blue-400" /> Inventory Ledger
-          </Link>
-
-          <Link
-            href="/adminportal/superadmin/recycle-bin/"
-            className="admin-btn-secondary border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
-            title="View Soft-Deleted Products & Resources"
-          >
-            <Trash2 className="h-4 w-4 text-rose-400" /> Recycle Bin
-          </Link>
-
+        {/* Action Buttons Bar — Clean 2-tier Mobile Layout */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
           {hasPermission("products.manage") && (
             <Link
               href="/adminportal/superadmin/products/new"
-              className="admin-btn-primary"
+              className="admin-btn-primary w-full sm:w-auto justify-center sm:order-last"
             >
               <Plus className="h-4 w-4" /> New Product
             </Link>
           )}
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0 sm:flex-wrap [scrollbar-width:none]">
+            <Link
+              href="/adminportal/superadmin/products/categories/"
+              className="admin-btn-secondary shrink-0 whitespace-nowrap"
+            >
+              <Tags className="h-4 w-4 text-purple-400" /> Categories
+            </Link>
+
+            <Link
+              href="/adminportal/superadmin/products/stock/"
+              className="admin-btn-secondary shrink-0 whitespace-nowrap"
+            >
+              <Layers className="h-4 w-4 text-blue-400" /> Stock
+            </Link>
+
+            <Link
+              href="/adminportal/superadmin/marketing/coupons/"
+              className="admin-btn-secondary shrink-0 whitespace-nowrap border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
+            >
+              <Tag className="h-3.5 w-3.5" />
+              <span>Coupons &amp; Combos</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const { adminClient } = await import("@/lib/api/adminClient");
+                  const res = await adminClient.get("/products/export", { responseType: "blob" });
+                  const blobUrl = URL.createObjectURL(new Blob([res.data], { type: "text/csv;charset=utf-8;" }));
+                  const link = document.createElement("a");
+                  link.href = blobUrl;
+                  link.download = `stylishcase-products-${new Date().toISOString().slice(0, 10)}.csv`;
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                  URL.revokeObjectURL(blobUrl);
+                } catch (e: any) {
+                  console.error("CSV export failed:", e);
+                  toast.error(e?.response?.data?.message || "Failed to export products CSV.");
+                }
+              }}
+              className="admin-btn-secondary shrink-0 whitespace-nowrap cursor-pointer"
+              title="Download CSV Catalog"
+            >
+              <Download className="h-4 w-4 text-emerald-400" /> Export CSV
+            </button>
+
+            {hasPermission("products.manage") && (
+              <button
+                onClick={() => setShowImportModal(true)}
+                className="admin-btn-secondary shrink-0 whitespace-nowrap"
+                title="Import CSV Catalog"
+              >
+                <Upload className="h-4 w-4 text-indigo-400" /> Import CSV
+              </button>
+            )}
+
+            <Link
+              href="/adminportal/superadmin/recycle-bin/"
+              className="admin-btn-secondary shrink-0 whitespace-nowrap border-rose-500/30 text-rose-500 hover:bg-rose-500/10"
+              title="View Soft-Deleted Products & Resources"
+            >
+              <Trash2 className="h-4 w-4 text-rose-500" /> Recycle Bin
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -360,7 +363,7 @@ export default function ProductsPage() {
             <span>{selectedIds.length} {selectedIds.length === 1 ? "Product" : "Products"} Selected</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={bulkUpdateStatus.isPending}
@@ -789,7 +792,7 @@ export default function ProductsPage() {
         {meta && meta.last_page > 1 && (
           <div className="p-4 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground bg-accent/10">
             <p>Showing page <strong>{meta.current_page}</strong> of <strong>{meta.last_page}</strong> ({meta.total} total products)</p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 disabled={page <= 1}
                 onClick={() => setPage(prev => Math.max(1, prev - 1))}

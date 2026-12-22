@@ -296,7 +296,7 @@ export default function AdminNotificationBell({
         title={t("System Alerts & Pending Orders", "নোটিফিকেশন ও পেন্ডিং অর্ডার")}
         aria-label="System Alerts & Notifications"
         aria-expanded={isOpen}
-        className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-foreground/80 hover:bg-muted hover:text-foreground active:scale-95 transition-all cursor-pointer border border-transparent hover:border-border"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl text-foreground/80 hover:bg-muted hover:text-foreground active:scale-95 transition-all cursor-pointer border border-foreground/10 sm:border-transparent hover:border-border bg-foreground/5 sm:bg-transparent"
       >
         <Bell className="h-4 w-4" />
         {visibleBadgeCount > 0 && (
@@ -317,10 +317,10 @@ export default function AdminNotificationBell({
 
           <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white/95 dark:bg-[#111820]/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.28)] z-50 overflow-hidden text-slate-900 dark:text-slate-100 animate-overlay">
             {/* Header */}
-            <div className="flex items-center justify-between px-3.5 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/80">
-              <div className="flex items-center gap-2">
-                <div className={`h-2 w-2 rounded-full ${visibleBadgeCount > 0 ? "bg-rose-500 animate-pulse" : "bg-emerald-500"}`} />
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white tracking-tight uppercase">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/80">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className={`h-2 w-2 shrink-0 rounded-full ${visibleBadgeCount > 0 ? "bg-rose-500 animate-pulse" : "bg-emerald-500"}`} />
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white tracking-tight uppercase truncate">
                   {t("Live Store Alerts", "লাইভ নোটিফিকেশন")}
                 </h3>
                 {visibleBadgeCount > 0 && (

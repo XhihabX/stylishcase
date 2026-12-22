@@ -734,7 +734,7 @@ function SettingsFormContent() {
       </div>
 
       {/* Form Content Card (Full Width) */}
-      <div className="w-full min-w-0 admin-glass-card p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+      <div className="w-full min-w-0 admin-glass-card p-3.5 sm:p-6 lg:p-10 relative overflow-hidden">
         
         {tab === "general" && (
           <div className="space-y-6 animate-fade-in w-full min-w-0">
@@ -1539,7 +1539,7 @@ function SettingsFormContent() {
                 </p>
                 <div className="p-3 rounded-lg bg-accent/30 border border-border/60 space-y-1">
                   <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">Google OAuth Redirect URI:</span>
-                  <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all">
+                  <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all break-all">
                     {typeof window !== "undefined" ? `${window.location.origin}/api/v1/auth/google/callback` : "/api/v1/auth/google/callback"}
                   </div>
                 </div>
@@ -1696,7 +1696,7 @@ function SettingsFormContent() {
 
                   <div className="p-3 rounded-lg bg-accent/30 border border-border/60 space-y-1">
                     <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">Steadfast Webhook URL (For Merchant Portal):</span>
-                    <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all">
+                    <div className="font-mono text-xs text-primary bg-background px-2.5 py-1.5 rounded border border-border select-all break-all">
                     {typeof window !== "undefined" ? `${window.location.origin}/api/v1/webhooks/courier/steadfast` : "/api/v1/webhooks/courier/steadfast"}
                   </div>
                   </div>

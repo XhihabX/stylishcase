@@ -120,63 +120,63 @@ export default function AdminReturnsPage() {
         </div>
       </div>
 
-      {/* WowDash Returns KPI Strip (Single Row) */}
-      <div className="flex flex-nowrap overflow-x-auto gap-4 scrollbar-none pb-1">
-        <div className="bg-card border border-border/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group min-w-[220px] flex-1 shrink-0">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Return Requests</span>
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
-              <RotateCcw className="w-5 h-5" />
+      {/* Uniform 2-Column Mobile / 4-Column Desktop KPI Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">Total Returns</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/30 flex items-center justify-center shrink-0">
+              <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-black text-foreground font-mono tracking-tight">{returns.length}</div>
-            <span className="text-[11px] text-muted-foreground font-medium block mt-1">Total customer return logs</span>
+            <div className="text-xl sm:text-2xl font-black text-foreground font-mono tracking-tight">{returns.length}</div>
+            <span className="text-[10.5px] text-muted-foreground font-medium block mt-0.5 truncate">Total return logs</span>
           </div>
         </div>
 
-        <div className="bg-card border border-border/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group min-w-[220px] flex-1 shrink-0">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Pending Approval</span>
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <RotateCcw className="w-5 h-5" />
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] sm:text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">Pending</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tracking-tight">
+            <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tracking-tight">
               {returns.filter((r: any) => r.status === "requested").length}
             </div>
-            <span className="text-[11px] text-muted-foreground font-medium block mt-1">Awaiting manager review</span>
+            <span className="text-[10.5px] text-muted-foreground font-medium block mt-0.5 truncate">Awaiting review</span>
           </div>
         </div>
 
-        <div className="bg-card border border-border/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group min-w-[220px] flex-1 shrink-0">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">Received & Restocked</span>
-            <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-400 border border-purple-500/30 flex items-center justify-center shrink-0">
-              <PackageCheck className="w-5 h-5" />
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] sm:text-xs font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider truncate">Received</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-purple-500/10 text-purple-500 border border-purple-500/30 flex items-center justify-center shrink-0">
+              <PackageCheck className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-black text-purple-600 dark:text-purple-400 font-mono tracking-tight">
+            <div className="text-xl sm:text-2xl font-black text-purple-600 dark:text-purple-400 font-mono tracking-tight">
               {returns.filter((r: any) => r.status === "received").length}
             </div>
-            <span className="text-[11px] text-muted-foreground font-medium block mt-1">Inspected in warehouse</span>
+            <span className="text-[10.5px] text-muted-foreground font-medium block mt-0.5 truncate">Inspected in stock</span>
           </div>
         </div>
 
-        <div className="bg-card border border-border/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group min-w-[220px] flex-1 shrink-0">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Refunded Volume</span>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
-              <DollarSign className="w-5 h-5" />
+        <div className="bg-card border border-border/80 p-3.5 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Refunded</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 flex items-center justify-center shrink-0">
+              <DollarSign className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight">
+            <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight truncate">
               {formatCurrency(returns.reduce((acc: number, r: any) => acc + (Number(r.refund_amount) || 0), 0))}
             </div>
-            <span className="text-[11px] text-muted-foreground font-medium block mt-1">Total disbursed refunds</span>
+            <span className="text-[10.5px] text-muted-foreground font-medium block mt-0.5 truncate">Total disbursed</span>
           </div>
         </div>
       </div>
@@ -218,8 +218,99 @@ export default function AdminReturnsPage() {
         </div>
       </div>
 
-      <div className="bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="bg-card border border-border shadow-sm rounded-2xl overflow-hidden">
+        {/* Mobile Return Cards */}
+        <div className="md:hidden divide-y divide-border/60">
+          {isLoading ? (
+            <div className="p-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-primary" /></div>
+          ) : !returns.length ? (
+            <div className="p-8 text-center text-sm text-muted-foreground">No return requests found.</div>
+          ) : (
+            returns.map((ret: any) => (
+              <div key={ret.id} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-extrabold text-foreground">
+                      #{ret.order?.order_number || ret.order_id} · Return #{ret.id}
+                    </p>
+                    <p className="text-xs font-semibold text-foreground mt-0.5 truncate">
+                      {ret.customer?.name || ret.order?.guest_name || "Guest Customer"}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">{new Date(ret.requested_at).toLocaleDateString()}</p>
+                  </div>
+                  <div className="text-right shrink-0 space-y-1">
+                    {getStatusBadge(ret.status)}
+                    <p className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      {ret.refund_amount > 0 ? formatCurrency(ret.refund_amount) : "—"}
+                    </p>
+                  </div>
+                </div>
+                {ret.reason && (
+                  <p className="text-xs text-muted-foreground bg-muted/30 rounded-lg px-2.5 py-1.5 border border-border/50">
+                    {ret.reason}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {ret.status === "requested" && (hasPermission("returns.approve") || hasPermission("orders.manage")) && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => approveMutation.mutate(ret.id)}
+                        disabled={approveMutation.isPending}
+                        className="flex-1 h-10 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <CheckCircle className="h-3.5 w-3.5" /> Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await confirmAction({
+                            title: "Reject Return Request",
+                            message: `Reject return #${ret.id} for order #${ret.order?.order_number || ret.order_id}?`,
+                            confirmText: "Reject Return",
+                            destructive: true,
+                          });
+                          if (ok) rejectMutation.mutate({ returnId: ret.id });
+                        }}
+                        disabled={rejectMutation.isPending}
+                        className="flex-1 h-10 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <XCircle className="h-3.5 w-3.5" /> Reject
+                      </button>
+                    </>
+                  )}
+                  {ret.status === "approved" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedReturn(ret);
+                        setActionModal("receive");
+                      }}
+                      className="flex-1 h-10 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <PackageCheck className="h-3.5 w-3.5" /> Receive &amp; Restock
+                    </button>
+                  )}
+                  {(ret.status === "received" || ret.status === "approved") && ret.status !== "refunded" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedReturn(ret);
+                        setRefundAmount(ret.order?.grand_total || "0");
+                        setActionModal("refund");
+                      }}
+                      className="flex-1 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <DollarSign className="h-3.5 w-3.5" /> Disburse Refund
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-accent/20">

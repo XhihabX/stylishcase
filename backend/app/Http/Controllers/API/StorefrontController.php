@@ -106,7 +106,7 @@ class StorefrontController extends Controller
         $categories = \Illuminate\Support\Facades\Cache::remember('nav_categories', 3600, function () {
             $activeFilter = fn($q) => $q->where('status', 'active')->where('is_ecom_active', true);
 
-            return ProductCategory::with([
+            $cats = ProductCategory::with([
                     'parent',
                     'children' => fn($q) => $q
                         ->withCount(['products as active_products_count' => $activeFilter])
@@ -115,6 +115,42 @@ class StorefrontController extends Controller
                 ->withCount(['products as active_products_count' => $activeFilter])
                 ->orderBy('name')
                 ->get();
+
+            // Attach a real sample product photo (`sample_image_url`) per category/subcategory
+            // so medallions without a custom uploaded image can display an actual product photo
+            $allIds = $cats->pluck('id')
+                ->merge($cats->flatMap(fn($c) => $c->children->pluck('id')))
+                ->unique()
+                ->values();
+
+            $sampleMap = [];
+            if ($allIds->isNotEmpty()) {
+                $sampleProducts = Product::with(['images' => fn($q) => $q->orderByDesc('is_primary')->orderBy('sort_order')])
+                    ->whereIn('category_id', $allIds)
+                    ->where('status', 'active')
+                    ->where('is_ecom_active', true)
+                    ->orderByDesc('is_featured')
+                    ->orderByDesc('id')
+                    ->get(['id', 'category_id']);
+
+                foreach ($sampleProducts as $sp) {
+                    if (!isset($sampleMap[$sp->category_id])) {
+                        $img = $sp->images->first();
+                        if ($img && $img->url) {
+                            $sampleMap[$sp->category_id] = $img->url;
+                        }
+                    }
+                }
+            }
+
+            foreach ($cats as $cat) {
+                $cat->setAttribute('sample_image_url', $sampleMap[$cat->id] ?? null);
+                foreach ($cat->children as $child) {
+                    $child->setAttribute('sample_image_url', $sampleMap[$child->id] ?? null);
+                }
+            }
+
+            return $cats;
         });
         return response()
             ->json(['success' => true, 'data' => $categories])

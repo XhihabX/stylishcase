@@ -845,23 +845,23 @@ export default function UniversalExpensesPage() {
 
       {/* ── 5. View Mode Tabs + Universal Filter Toolbar ── */}
       <div className="admin-glass-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
           <button
             type="button"
             onClick={() => setActiveTab("daily_ledger")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "daily_ledger"
                 ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
                 : "bg-accent/50 text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Calendar className="h-3.5 w-3.5" /> Monthly Daily Ledger (Day 1–{ledgerData?.days_in_month || 31})
+            <Calendar className="h-3.5 w-3.5" /> Daily Ledger (1–{ledgerData?.days_in_month || 31})
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("all_entries")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "all_entries"
                 ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
                 : "bg-accent/50 text-muted-foreground hover:text-foreground"

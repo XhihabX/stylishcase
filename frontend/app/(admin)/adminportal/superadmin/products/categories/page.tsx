@@ -14,6 +14,7 @@ import { getImageUrl } from "@/lib/utils";
 import {
   CategoryMedallionIcon,
   PASTEL_MEDALLION_CLASSES,
+  resolveCategoryMedallionImage,
   sortSubcategoriesLatestFirst,
 } from "@/components/storefront/CategoryMedallionIcon";
 import {
@@ -154,7 +155,7 @@ function CategoryDialog({
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Category Type <span className="text-red-500">*</span>
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -457,13 +458,15 @@ export default function ProductCategoriesPage() {
 
                   {/* Subcategories (Sorted Latest Model First) */}
                   {sortedChildren.map((child, cIdx) => {
-                    const childImg = child.image_url ? getImageUrl(child.image_url) : null;
+                    const childImg = resolveCategoryMedallionImage(child.name, {
+                      imageUrl: child.image_url ? getImageUrl(child.image_url) : null,
+                    });
                     const prodCount = Number(child.active_products_count ?? 0);
 
                     return (
                       <div
                         key={child.id}
-                        className="flex items-center justify-between gap-3 px-5 py-3 pl-10 sm:pl-12 bg-card hover:bg-muted/25 transition-colors"
+                        className="flex items-center justify-between gap-2.5 px-3.5 sm:px-5 py-3 pl-5 sm:pl-12 bg-card hover:bg-muted/25 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="text-muted-foreground font-mono text-xs shrink-0">└──</span>

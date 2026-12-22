@@ -424,7 +424,7 @@ export default function AdminOrdersPage() {
 
       {/* 🔔 New Order Arrival Toast Alert */}
       {newOrderToast && (
-        <div className="fixed top-6 right-6 z-50 flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-5 py-4 text-white shadow-2xl backdrop-blur-xl animate-in slide-in-from-top duration-300">
+        <div className="fixed top-16 sm:top-6 inset-x-3 sm:inset-x-auto sm:right-6 z-50 flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-4 sm:px-5 py-3.5 sm:py-4 text-white shadow-2xl backdrop-blur-xl animate-in slide-in-from-top duration-300 max-w-md sm:w-auto">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
             <Bell className="h-5 w-5 animate-bounce" />
           </div>
@@ -628,7 +628,7 @@ export default function AdminOrdersPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
               <select
                 value={bulkTargetStatus}
                 onChange={(e) => setBulkTargetStatus(e.target.value)}
@@ -793,8 +793,8 @@ export default function AdminOrdersPage() {
                       {customerPhone && (
                         <button
                           type="button"
-                          onClick={() => setCourierCheckPhone(customerPhone)}
-                          className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 text-[10px] font-bold"
+                          onClick={() => handleOpenCourierCheck(customerPhone, order.order_number)}
+                          className="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-[10.5px] font-bold cursor-pointer"
                         >
                           Risk
                         </button>
@@ -802,27 +802,27 @@ export default function AdminOrdersPage() {
                     </div>
                   </div>
 
-                  {/* Mobile Ordered Items Thumbnails (Tap to Zoom) */}
+                  {/* Mobile Ordered Items — Large Crisp 72x72 Product Photos (Tap to Zoom) */}
                   {order.items && order.items.length > 0 && (
-                    <div className="flex items-center gap-2 bg-muted/30 rounded-lg px-2 py-1.5 border border-border/50">
-                      <div className="flex items-center -space-x-1.5 shrink-0">
-                        {order.items.slice(0, 3).map((it: any, iIdx: number) => {
-                          const imgSrc = getVariantImage(it?.variant, it?.variant?.product);
-                          return (
+                    <div className="space-y-2 bg-muted/25 rounded-xl p-2.5 border border-border/60">
+                      {order.items.map((it: any, iIdx: number) => {
+                        const imgSrc = getVariantImage(it?.variant, it?.variant?.product);
+                        const vLabel = formatVariantLabel(it?.variant, "");
+                        return (
+                          <div key={it.id || iIdx} className="flex items-center gap-3">
                             <button
-                              key={it.id || iIdx}
                               type="button"
                               onClick={() =>
                                 setLightboxImage({
                                   src: imgSrc,
                                   title: it?.name_snapshot || it?.variant?.product?.name || "Ordered Product",
-                                  variantLabel: formatVariantLabel(it?.variant, ""),
+                                  variantLabel: vLabel,
                                   quantity: it?.quantity || 1,
                                   sku: it?.sku_snapshot,
                                 })
                               }
-                              className="relative h-10 w-10 rounded-lg overflow-hidden border border-border bg-white shadow-sm cursor-zoom-in"
-                              title="Tap to preview full image"
+                              className="relative h-[72px] w-[72px] shrink-0 rounded-xl overflow-hidden border border-border bg-white shadow-sm cursor-zoom-in active:scale-95 transition-transform"
+                              title="Tap to preview full HD image"
                             >
                               <img
                                 src={imgSrc}
@@ -835,28 +835,35 @@ export default function AdminOrdersPage() {
                                   t.src = PLACEHOLDER_PRODUCT_SVG;
                                 }}
                               />
+                              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-extrabold leading-none">
+                                ×{it?.quantity || 1}
+                              </span>
                             </button>
-                          );
-                        })}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11.5px] font-bold text-foreground truncate">
-                          {order.items[0]?.name_snapshot}
-                          {order.items.length > 1 ? ` +${order.items.length - 1} more` : ""}
-                        </p>
-                        <p className="text-[10.5px] text-primary font-semibold truncate">
-                          {formatVariantLabel((order.items[0] as any)?.variant)} · ×{order.items[0]?.quantity || 1}
-                        </p>
-                      </div>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <p className="text-xs font-bold text-foreground line-clamp-2 leading-snug">
+                                {it?.name_snapshot || it?.variant?.product?.name}
+                              </p>
+                              {vLabel && (
+                                <p className="text-[11px] text-primary font-semibold truncate">
+                                  {vLabel}
+                                </p>
+                              )}
+                              <p className="text-[10px] text-muted-foreground font-mono">
+                                {formatCurrency(it?.unit_price || 0)} · Tap photo to zoom
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
-                  {/* Quick Status Selector */}
-                  <div className="flex items-center gap-1.5">
+                  {/* Quick Status Selector — Uniform 40px Height */}
+                  <div className="flex items-center gap-2">
                     <select
                       value={order.status}
                       onChange={(e) => handleQuickStatusChange(order.id, e.target.value)}
-                      className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11.5px] font-bold text-foreground outline-none focus:border-primary"
+                      className="flex-1 h-10 rounded-xl border border-border bg-background px-2.5 text-xs font-bold text-foreground outline-none focus:border-primary"
                     >
                       <option value="pending">Pending</option>
                       <option value="confirmed">Confirmed</option>
@@ -871,7 +878,7 @@ export default function AdminOrdersPage() {
                       <button
                         type="button"
                         onClick={() => setPrintableLabelOrder(order)}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[11px] font-extrabold whitespace-nowrap"
+                        className="h-10 px-3.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-extrabold whitespace-nowrap cursor-pointer"
                       >
                         Label
                       </button>
@@ -880,33 +887,33 @@ export default function AdminOrdersPage() {
                         type="button"
                         onClick={() => handleBookSingleSteadfast(order.id)}
                         disabled={bookingOrderId === order.id}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
+                        className="h-10 px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
                       >
-                        {bookingOrderId === order.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Truck className="w-3 h-3" />}
+                        {bookingOrderId === order.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Truck className="w-3.5 h-3.5" />}
                         Book
                       </button>
                     )}
                   </div>
 
-                  {/* Action Buttons Row */}
-                  <div className="grid grid-cols-3 gap-1.5">
+                  {/* Action Buttons Row — Uniform 40px Touch Targets */}
+                  <div className="grid grid-cols-3 gap-2">
                     <Link
                       href={`/adminportal/superadmin/orders/${order.id}`}
-                      className="py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/25 text-[11px] font-bold text-center"
+                      className="h-10 flex items-center justify-center rounded-xl bg-primary/15 text-primary border border-primary/25 text-xs font-bold"
                     >
                       Manage
                     </Link>
                     <button
                       type="button"
                       onClick={() => setEditingOrder(order)}
-                      className="py-1.5 rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/25 text-[11px] font-bold"
+                      className="h-10 flex items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-xs font-bold cursor-pointer"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenNoteModal(order)}
-                      className="py-1.5 rounded-lg bg-accent/40 text-foreground border border-border text-[11px] font-bold truncate px-1.5"
+                      className="h-10 flex items-center justify-center rounded-xl bg-accent/40 text-foreground border border-border text-xs font-bold truncate px-2 cursor-pointer"
                     >
                       {order.admin_notes ? "Note" : "+ Note"}
                     </button>
@@ -1058,12 +1065,12 @@ export default function AdminOrdersPage() {
                         )}
                       </td>
 
-                      {/* Items */}
-                      <td className="px-5 py-4">
+                      {/* Items — Larger Crisp 64x64 Product Image(s) */}
+                      <td className="px-4 py-3.5">
                         {order.items && order.items.length > 0 ? (
-                          <div className="flex items-center gap-2.5 max-w-[260px]">
-                            <div className="flex items-center -space-x-2 shrink-0">
-                              {order.items.slice(0, 3).map((it: any, iIdx: number) => {
+                          <div className="flex items-center gap-3 max-w-[290px]">
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {order.items.slice(0, 2).map((it: any, iIdx: number) => {
                                 const imgSrc = getVariantImage(it?.variant, it?.variant?.product);
                                 return (
                                   <button
@@ -1078,8 +1085,8 @@ export default function AdminOrdersPage() {
                                         sku: it?.sku_snapshot,
                                       })
                                     }
-                                    className="group relative h-11 w-11 rounded-lg overflow-hidden border-2 border-card bg-white shadow-sm hover:z-10 hover:scale-105 transition-transform cursor-zoom-in"
-                                    title="Click to preview full product image"
+                                    className="group relative h-16 w-16 rounded-xl overflow-hidden border border-border bg-white shadow-sm hover:ring-2 hover:ring-primary/50 transition-all cursor-zoom-in shrink-0"
+                                    title="Click to preview full HD product image"
                                   >
                                     <img
                                       src={imgSrc}
@@ -1092,7 +1099,10 @@ export default function AdminOrdersPage() {
                                         t.src = PLACEHOLDER_PRODUCT_SVG;
                                       }}
                                     />
-                                    <span className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center text-[10px] text-white opacity-0 group-hover:opacity-100 font-bold">
+                                    <span className="absolute bottom-0.5 right-0.5 px-1 py-0.5 rounded bg-black/75 text-white text-[9.5px] font-extrabold leading-none">
+                                      ×{it?.quantity || 1}
+                                    </span>
+                                    <span className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center text-xs text-white opacity-0 group-hover:opacity-100 font-bold">
                                       🔍
                                     </span>
                                   </button>
@@ -1100,13 +1110,12 @@ export default function AdminOrdersPage() {
                               })}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-foreground truncate">
+                              <p className="text-[11.5px] font-bold text-foreground line-clamp-2 leading-snug">
                                 {order.items[0]?.name_snapshot}
                                 {order.items.length > 1 ? ` +${order.items.length - 1}` : ""}
                               </p>
-                              <p className="text-[11px] text-cyan-500 dark:text-cyan-300 font-semibold truncate">
+                              <p className="text-[10.5px] text-cyan-600 dark:text-cyan-300 font-semibold truncate mt-0.5">
                                 {formatVariantLabel((order.items[0] as any)?.variant)}
-                                {" · "}×{order.items[0]?.quantity || 1}
                               </p>
                             </div>
                           </div>

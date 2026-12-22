@@ -103,8 +103,8 @@ function CreateUserDialog({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2 space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2 space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">
                 Full Name
               </label>
@@ -304,8 +304,8 @@ function EditUserDialog({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2 space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2 space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">
                 Full Name
               </label>
@@ -411,7 +411,7 @@ export default function UsersRolesPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState<number | null>(null);
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, hasPermission } = useAuth();
   const { toast, confirm: confirmAction } = useAdminFeedback();
 
   const { data, isLoading } = useUsers({ search: search || undefined, page });
@@ -489,7 +489,54 @@ export default function UsersRolesPage() {
 
       {/* Table Container */}
       <div className="admin-glass-card overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Staff Cards (shows Role, Status & Edit/Delete clearly without clipping) */}
+        <div className="md:hidden divide-y divide-border/60">
+          {isLoading ? (
+            [...Array(3)].map((_, i) => (
+              <div key={i} className="p-4"><div className="h-14 rounded-xl bg-muted/40 animate-pulse" /></div>
+            ))
+          ) : !data?.data?.length ? (
+            <div className="p-10 text-center text-sm text-muted-foreground">No users found.</div>
+          ) : (
+            data.data.map((u: any) => (
+              <div key={u.id} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-foreground truncate">{u.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border shrink-0 ${
+                    u.status === "active"
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                      : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
+                  }`}>
+                    {u.status || "active"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap gap-1">
+                    {(u.roles || []).map((r: any) => (
+                      <span key={typeof r === "string" ? r : r.id} className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/25 text-[10.5px] font-bold">
+                        {typeof r === "string" ? r : r.name}
+                      </span>
+                    ))}
+                  </div>
+                  {hasPermission("users.manage") && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(u)}
+                      className="h-9 px-3 rounded-xl bg-accent text-foreground border border-border text-xs font-bold shrink-0 cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[650px]">
           <thead>
             <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] font-bold text-slate-400 uppercase tracking-wider">

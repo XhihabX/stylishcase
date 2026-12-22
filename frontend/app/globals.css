@@ -828,7 +828,7 @@
   user-select: text;
 }
 
-/* ── MOBILE-FIRST ADMIN PORTAL COMPACT DENSITY SYSTEM ── */
+/* ── MOBILE-FIRST ADMIN PORTAL UNIFIED DENSITY SYSTEM ── */
 @media (max-width: 767px) {
   .admin-theme .admin-glass-header {
     padding: 0.75rem 0.875rem !important;
@@ -842,17 +842,19 @@
   }
 
   .admin-theme .admin-glass-header p {
-    font-size: 0.6875rem !important;
+    font-size: 0.72rem !important;
     line-height: 1.35 !important;
   }
 
-  .admin-theme .admin-glass-header .w-12.h-12 {
+  .admin-theme .admin-glass-header .w-12.h-12,
+  .admin-theme .admin-glass-header .w-11.h-11 {
     width: 2.25rem !important;
     height: 2.25rem !important;
     border-radius: 0.75rem !important;
   }
 
-  .admin-theme .admin-glass-header .w-12.h-12 svg {
+  .admin-theme .admin-glass-header .w-12.h-12 svg,
+  .admin-theme .admin-glass-header .w-11.h-11 svg {
     width: 1.1rem !important;
     height: 1.1rem !important;
   }
@@ -870,14 +872,26 @@
     margin-top: 0.875rem !important;
   }
 
-  .admin-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  /* Unified 40px control height + 16px input font-size (prevents iOS Safari auto-zoom) */
+  .admin-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
   .admin-theme select,
-  .admin-theme textarea,
   .admin-theme .admin-input {
-    font-size: 14px !important;
-    min-height: 36px;
-    padding-top: 0.4rem;
-    padding-bottom: 0.4rem;
+    font-size: 16px !important;
+    min-height: 40px;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+  }
+
+  .admin-theme textarea {
+    font-size: 16px !important;
+  }
+
+  .admin-theme .admin-btn-primary,
+  .admin-theme .admin-btn-secondary {
+    min-height: 40px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    border-radius: 0.75rem;
   }
 
   .admin-theme .overflow-x-auto {

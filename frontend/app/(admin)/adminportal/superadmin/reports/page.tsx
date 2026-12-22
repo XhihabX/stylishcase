@@ -602,30 +602,30 @@ export default function ReportsPage() {
       {activeTab === "profit" && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-            <div className="admin-glass-card rounded-xl p-5">
-              <p className="text-xs text-muted-foreground font-medium uppercase">Gross Revenue</p>
-              <p className="text-2xl font-bold font-mono text-foreground mt-1">{formatCurrency(profitData?.summary?.total_revenue || 0)}</p>
+            <div className="admin-glass-card rounded-xl p-3.5 sm:p-5 min-w-0">
+              <p className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase truncate">Gross Revenue</p>
+              <p className="text-lg sm:text-2xl font-bold font-mono text-foreground mt-1 truncate">{formatCurrency(profitData?.summary?.total_revenue || 0)}</p>
             </div>
-            <div className="admin-glass-card rounded-xl p-5">
-              <p className="text-xs text-muted-foreground font-medium uppercase">Total COGS</p>
-              <p className="text-2xl font-bold font-mono text-rose-500 mt-1">{formatCurrency(profitData?.summary?.total_cogs || 0)}</p>
+            <div className="admin-glass-card rounded-xl p-3.5 sm:p-5 min-w-0">
+              <p className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase truncate">Total COGS</p>
+              <p className="text-lg sm:text-2xl font-bold font-mono text-rose-500 mt-1 truncate">{formatCurrency(profitData?.summary?.total_cogs || 0)}</p>
             </div>
-            <div className="admin-glass-card rounded-xl p-5">
-              <p className="text-xs text-muted-foreground font-medium uppercase">Gross Profit</p>
-              <p className="text-2xl font-bold font-mono text-emerald-500 mt-1">{formatCurrency(profitData?.summary?.total_profit || 0)}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Margin: {profitData?.summary?.overall_margin || 0}%</p>
+            <div className="admin-glass-card rounded-xl p-3.5 sm:p-5 min-w-0">
+              <p className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase truncate">Gross Profit</p>
+              <p className="text-lg sm:text-2xl font-bold font-mono text-emerald-500 mt-1 truncate">{formatCurrency(profitData?.summary?.total_profit || 0)}</p>
+              <p className="text-[10.5px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">Margin: {profitData?.summary?.overall_margin || 0}%</p>
             </div>
-            <div className="admin-glass-card rounded-xl p-5">
-              <p className="text-xs text-muted-foreground font-medium uppercase">Operating Expenses</p>
-              <p className="text-2xl font-bold font-mono text-amber-500 mt-1">{formatCurrency(profitData?.summary?.operating_expenses || 0)}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Daily logged expenses</p>
+            <div className="admin-glass-card rounded-xl p-3.5 sm:p-5 min-w-0">
+              <p className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase truncate">Operating Expenses</p>
+              <p className="text-lg sm:text-2xl font-bold font-mono text-amber-500 mt-1 truncate">{formatCurrency(profitData?.summary?.operating_expenses || 0)}</p>
+              <p className="text-[10.5px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">Daily logged expenses</p>
             </div>
-            <div className="admin-glass-card rounded-xl p-5 border-emerald-500/30">
-              <p className="text-xs text-muted-foreground font-medium uppercase">True Net Profit</p>
-              <p className={`text-2xl font-bold font-mono mt-1 ${(profitData?.summary?.net_profit ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+            <div className="col-span-2 sm:col-span-1 admin-glass-card rounded-xl p-3.5 sm:p-5 border-emerald-500/30 min-w-0">
+              <p className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase truncate">True Net Profit</p>
+              <p className={`text-lg sm:text-2xl font-bold font-mono mt-1 truncate ${(profitData?.summary?.net_profit ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
                 {formatCurrency(profitData?.summary?.net_profit || 0)}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Net Margin: {profitData?.summary?.net_margin || 0}%</p>
+              <p className="text-[10.5px] sm:text-[11px] text-muted-foreground mt-0.5 truncate">Net Margin: {profitData?.summary?.net_margin || 0}%</p>
             </div>
           </div>
 

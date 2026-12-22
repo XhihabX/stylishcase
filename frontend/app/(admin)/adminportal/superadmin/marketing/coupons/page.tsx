@@ -527,11 +527,11 @@ export default function PromoCodesPage() {
       </div>
 
       {/* Tab Bar: Coupons | Combo Offers */}
-      <div className="flex items-center gap-2 border-b border-border pb-2">
+      <div className="flex items-center gap-2 border-b border-border pb-2 overflow-x-auto [scrollbar-width:none]">
         <button
           type="button"
           onClick={() => setActiveTab("coupons")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "coupons"
               ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
@@ -543,7 +543,7 @@ export default function PromoCodesPage() {
         <button
           type="button"
           onClick={() => setActiveTab("combos")}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "combos"
               ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
@@ -558,7 +558,62 @@ export default function PromoCodesPage() {
         <ComboOffersManager />
       ) : (
         <div className="admin-card overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Coupon Cards */}
+        <div className="md:hidden divide-y divide-border/60">
+          {isLoading ? (
+            [...Array(3)].map((_, i) => (
+              <div key={i} className="p-4"><div className="h-14 rounded-xl bg-muted/40 animate-pulse" /></div>
+            ))
+          ) : !coupons?.length ? (
+            <div className="p-10 text-center text-sm text-muted-foreground">
+              <Ticket className="h-8 w-8 text-primary/30 mx-auto mb-2" />
+              No promo codes defined yet.
+            </div>
+          ) : (
+            coupons.map((coupon) => {
+              const now = new Date();
+              const expired = coupon.expires_at ? new Date(coupon.expires_at) < now : false;
+              const limitReached = coupon.usage_limit !== null && coupon.usage_count >= coupon.usage_limit;
+              const active = coupon.is_active && !expired && !limitReached;
+              return (
+                <div key={`m-${coupon.id}`} className="p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-extrabold text-sm text-primary">{coupon.code}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      active ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/15 text-rose-500"
+                    }`}>
+                      {active ? "Active" : expired ? "Expired" : "Inactive"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="font-bold text-foreground">
+                      {coupon.type === "percentage" ? `${coupon.value}% OFF` : `৳${coupon.value} OFF`}
+                    </span>
+                    <span>Used: {coupon.usage_count}{coupon.usage_limit ? ` / ${coupon.usage_limit}` : ""}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(coupon)}
+                      className="h-9 rounded-xl bg-accent text-foreground border border-border text-xs font-bold cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteCoupon.mutate(coupon.id)}
+                      className="h-9 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 text-xs font-bold cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-sm">
           <thead>
             <tr className="border-b border-border bg-accent/20">

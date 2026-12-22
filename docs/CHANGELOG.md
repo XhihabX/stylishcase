@@ -1,3 +1,24 @@
+### [2026-12-22] — Admin Mobile-First UI/UX Overhaul + Realistic Studio Model Images + Clean Product Cards & Large Order Images
+
+**What:**
+- **Admin Mobile-First Shell & Design System (`globals.css`, `(admin)/layout.tsx`, `AdminSidebar.tsx`, `AdminNotificationBell.tsx`):**
+  - Normalized all mobile admin inputs, selects, and buttons to a uniform `40px` touch height with `16px` input font-size (prevents iOS Safari auto-zoom and eliminates uneven heights).
+  - Cleaned up the mobile Topbar (`h-9 w-9` uniform icon buttons, single-tap compact `বাংলা`/`EN` toggle on `< sm`, generous room for Page Title), elevated mobile sidebar drawer `z-[70]` above Bottom Nav `z-40` (fixing Logout overlap), and added `env(safe-area-inset-bottom)` safe-area clearance.
+- **Core & Secondary Admin Mobile Overhaul (`dashboard`, `orders`, `orders/[id]`, `orders/returns`, `orders/edit-order-modal`, `products`, `products/new`, `products/[id]`, `products/categories`, `shipments`, `shipments/failed`, `shipments/remittances`, `customers`, `expenses`, `finance`, `reports`, `settings`, `marketing/coupons`, `users-roles`, `recycle-bin`):**
+  - Fixed broken mobile Order `Risk` button (`handleOpenCourierCheck`), equal-height 2-column Dashboard KPI cards, unnested Dashboard custom date picker, clean 2-tier Products header, `flex-wrap` bulk bars, Sticky Mobile Bottom Save Bar on Add/Edit Product, `36×36px` qty buttons in Edit Order Modal, and added crisp Mobile Card Views (`md:hidden`) across Returns, Users/Roles, Failed Shipments, Coupons, and Recycle Bin plus `col-span-2 sm:col-span-1` 5th KPIs on Finance & Reports and `break-all` OAuth/Webhook URLs in Settings.
+- **Realistic Studio Phone-Model Subcategory Images (`frontend/public/models/*.jpg`, `CategoryMedallionIcon.tsx`, `StorefrontController.php`, `products/page.tsx`):**
+  - Added optimized `320×320` (~7–8 KB) studio phone-model images (`iphone-17.jpg` through `iphone-12.jpg`, `samsung-s25.jpg`, `samsung-s24.jpg`, `all-cases.jpg`) plus backend `sample_image_url` fallback so Category Banner medallions display real studio product photos (Latest Model First).
+- **Clean Product Cards, Accurate Color Swatches & Large Crisp Order Images (`ProductCard.tsx`, `LiveProductCardPreview.tsx`, `variantUtils.ts`, `orders/page.tsx`, `orders/[id]/client-page.tsx`):**
+  - Removed category kicker text above the product title on `ProductCard.tsx` and `LiveProductCardPreview.tsx`.
+  - Expanded `resolveColorDot()` to 30+ case colors and extracted colors from both `v.color` and custom `v.attributes`; added sibling-color photo fallback in `getVariantImage()`.
+  - Enlarged Admin Order product images to crisp, non-overlapping `72×72px` (Mobile Order Cards), `64×64px` (Desktop Orders Table), and `96×96px` (Order Details) with tap/click full-HD Lightbox preview.
+
+**Why:** Make the entire Admin Panel clean, uniform, and effortless to operate on 360px–430px phones, upgrade subcategory medallions to real studio phone images, remove title-top clutter on Product Cards, and display large, crystal-clear exact-variant photos on Admin Orders.
+**How:** Frontend mobile CSS/component standardization + studio model images + additive `sample_image_url` in `StorefrontController::categories()`.
+**Impact:** Zero database migrations; verified by PHPUnit (34/34) and Next.js static export build (58/58).
+
+---
+
 ### [2026-12-22] — Category Banner Subcategory Medallions (Latest Models First) + Model Icons & Admin Subcategory Manager
 
 **What:**

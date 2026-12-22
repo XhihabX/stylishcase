@@ -127,8 +127,60 @@ export default function AdminFailedBookingsPage() {
       </div>
 
       {/* Queue Table */}
-      <div className="bg-black/60 backdrop-blur-3xl border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="bg-card border border-border shadow-sm rounded-2xl overflow-hidden">
+        {/* Mobile Failed Booking Cards */}
+        <div className="md:hidden divide-y divide-border/60">
+          {isLoading ? (
+            [...Array(3)].map((_, i) => (
+              <div key={i} className="p-4"><div className="h-14 rounded-xl bg-muted/40 animate-pulse" /></div>
+            ))
+          ) : failedBookings.length === 0 ? (
+            <div className="p-10 text-center">
+              <CheckCircle2 className="h-10 w-10 text-emerald-500/40 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-foreground">No failed booking logs.</p>
+            </div>
+          ) : (
+            failedBookings.map((fb: any) => (
+              <div key={fb.id} className="p-3.5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <Link
+                    href={`/adminportal/superadmin/orders/${fb.order_id}`}
+                    className="font-bold text-sm text-foreground hover:text-primary"
+                  >
+                    {fb.order?.order_number || `Order #${fb.order_id}`}
+                  </Link>
+                  <span className="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+                    {fb.courier || "Steadfast"}
+                  </span>
+                </div>
+                <p className="text-xs text-rose-600 dark:text-rose-300 bg-rose-500/10 rounded-lg p-2 border border-rose-500/20">
+                  {fb.error_message || "Courier API booking error"}
+                </p>
+                <div className="flex items-center gap-2 pt-1">
+                  {!fb.resolved_at && (
+                    <button
+                      type="button"
+                      onClick={() => handleRetry(fb.id)}
+                      disabled={actionId === fb.id}
+                      className="flex-1 h-10 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {actionId === fb.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                      Retry Booking
+                    </button>
+                  )}
+                  <Link
+                    href={`/adminportal/superadmin/orders/${fb.order_id}`}
+                    className="h-10 px-3.5 rounded-xl bg-accent text-foreground border border-border text-xs font-bold flex items-center justify-center"
+                  >
+                    View Order
+                  </Link>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-accent/20 text-muted-foreground text-xs uppercase tracking-wider font-semibold">
