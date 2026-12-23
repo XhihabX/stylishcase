@@ -289,6 +289,7 @@ export default function BundleUpsellBox({
 
                 <Link
                   href={`/products/${up.slug || up.id}`}
+                  prefetch={false}
                   className="h-14 w-14 rounded-xl bg-[#F7F6F2] border border-[#EAE8E2] overflow-hidden shrink-0 block"
                 >
                   <img
@@ -309,6 +310,7 @@ export default function BundleUpsellBox({
                   </div>
                   <Link
                     href={`/products/${up.slug || up.id}`}
+                    prefetch={false}
                     className="block text-xs sm:text-sm font-bold text-[#12231E] hover:text-[#0E3A2F] truncate"
                   >
                     {up.name}

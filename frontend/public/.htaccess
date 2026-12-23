@@ -43,6 +43,12 @@ Options -Indexes
     RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Discordbot|Slackbot) [NC]
     RewriteRule ^products/([^/]+)/?$ /api/v1/og/products/$1 [L,PT]
 
+    # 3c) Dynamic product RSC payload fallback for products created after static export build:
+    #     Maps /products/{slug}/index.txt?_rsc=... to /products/item/index.txt so Next.js router never gets 404.
+    RewriteCond %{REQUEST_URI} ^/products/[^/]+/index\.txt$
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
+    RewriteRule ^ /products/item/index.txt [L]
+
     # 4) Dynamic product fallback for products created after static export build:
     #    Serves /products/item/index.html so client JS hydrates any newly created product slug.
     RewriteCond %{REQUEST_URI} ^/products/[^/]+/?$

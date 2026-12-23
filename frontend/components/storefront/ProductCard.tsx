@@ -307,6 +307,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       {/* ── 1. Edge-to-Edge 1:1 Square Product Image Stage ── */}
       <Link
         href={`/products/${productSlug}`}
+        prefetch={false}
         className="block relative aspect-square w-full overflow-hidden bg-[#F7F6F2]"
       >
         <img
@@ -367,7 +368,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       <div className="p-3 sm:p-3.5 flex flex-col flex-1 justify-between gap-2.5">
         <div className="space-y-1.5">
           {/* Product Title */}
-          <Link href={`/products/${productSlug}`} className="block">
+          <Link href={`/products/${productSlug}`} prefetch={false} className="block">
             <h3
               className="text-[13px] sm:text-[13.5px] font-semibold text-[#12231E] leading-[1.35] line-clamp-2 min-h-[2.7em] group-hover:text-[#0E3A2F] transition-colors"
               title={product?.name}

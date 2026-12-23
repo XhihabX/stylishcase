@@ -1763,6 +1763,7 @@ export default function StorefrontHomePage() {
                             <Link
                               key={item.id}
                               href={`/products/${item.slug}`}
+                              prefetch={false}
                               className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F8F7F4] border-b border-[#F3F2EE] last:border-b-0 transition-colors"
                             >
                               <img

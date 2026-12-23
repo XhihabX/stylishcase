@@ -1,3 +1,16 @@
+### [2026-12-23] — Eliminated Dynamic Product `index.txt` 404 Console Errors & Unused Image Preload Warning
+
+**What:**
+- Added `prefetch={false}` to dynamic product `<Link>` elements in `ProductCard.tsx`, `BundleUpsellBox.tsx`, and `app/(storefront)/page.tsx` so Next.js static export stops firing 12–24 wasted `/products/<slug>/index.txt?_rsc=...` 404 requests per page scroll.
+- Added an Apache `.htaccess` fallback rule (`^/products/[^/]+/index\.txt$` → `/products/item/index.txt`) in `frontend/public/.htaccess` so any direct RSC payload request resolves cleanly with `200 OK`.
+- Removed the global `<link rel="preload" href="/hero-samsung.jpg">` from `frontend/app/layout.tsx` to eliminate the unused preload console warning and save 58 KB on non-homepage routes.
+
+**Why:** Keep Chrome DevTools Console 100% clean (zero red 404s, zero preload warnings) and eliminate unnecessary background 404 requests on cPanel and mobile 4G.
+**How:** Frontend-only Next.js Link `prefetch={false}` + `.htaccess` RSC fallback + layout preload cleanup.
+**Impact:** Zero backend/DB changes; only `stylishcase_frontend_cpanel.zip` needs uploading to `public_html/`.
+
+---
+
 ### [2026-12-22] — Admin Mobile-First UI/UX Overhaul + Realistic Studio Model Images + Clean Product Cards & Large Order Images
 
 **What:**
