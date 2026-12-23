@@ -25,7 +25,7 @@ export function getVariantAttributes(variant?: VariantLike | null): Array<[strin
   if (rawAttrs && typeof rawAttrs === "object" && !Array.isArray(rawAttrs)) {
     const entries = Object.entries(rawAttrs)
       .map(([k, v]) => [String(k).trim(), String(v ?? "").trim()] as [string, string])
-      .filter(([k, v]) => k.length > 0 && v.length > 0);
+      .filter(([k, v]) => k.length > 0 && !k.startsWith("_") && v.length > 0);
     if (entries.length > 0) return entries;
   }
 
@@ -62,9 +62,12 @@ export function extractProductOptionGroups(
   const list = activeVariants.length > 0 ? activeVariants : variants || [];
   if (list.length === 0) return [];
 
-  // Check if any variant has dynamic custom `attributes`
+  // Check if any variant has visible dynamic custom `attributes` (ignoring internal `_` metadata keys like `_color_hex`)
   const hasCustomAttrs = list.some(
-    (v) => v.attributes && typeof v.attributes === "object" && Object.keys(v.attributes).length > 0
+    (v) =>
+      v.attributes &&
+      typeof v.attributes === "object" &&
+      Object.keys(v.attributes).some((k) => !String(k).trim().startsWith("_"))
   );
 
   if (hasCustomAttrs) {

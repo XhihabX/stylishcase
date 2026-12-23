@@ -28,6 +28,7 @@ import { useRouter } from "next/navigation";
 import { compressImageFile, formatCurrency } from "@/lib/utils";
 import ProductImageCropperModal from "@/components/admin/ProductImageCropperModal";
 import LiveProductCardPreview from "@/components/admin/LiveProductCardPreview";
+import { resolveColorHex } from "@/lib/utils/colorSwatch";
 
 export default function NewProductClientPage() {
   const router = useRouter();
@@ -86,6 +87,7 @@ export default function NewProductClientPage() {
   ]);
   const [optionInputs, setOptionInputs] = useState<{ [key: string]: string }>({ Model: "", Color: "" });
   const [colorImageMap, setColorImageMap] = useState<{ [colorName: string]: string | undefined }>({});
+  const [colorHexMap, setColorHexMap] = useState<Record<string, string>>({});
   const [variants, setVariants] = useState<any[]>([
     { size: "iPhone 16 Pro Max", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
     { size: "iPhone 16 Pro", color: "Black", sku: "", barcode: "", price: 0, cost_price: 0, stock: 10, image_url: "", is_active: true },
@@ -419,9 +421,14 @@ export default function NewProductClientPage() {
         const mappedImgId = directImgId || (v.color ? colorImageMap[v.color] : undefined);
         const resolvedIdx = mappedImgId ? images.findIndex((im) => im.id === mappedImgId) : -1;
         const mappedIndex = resolvedIdx >= 0 ? resolvedIdx : undefined;
+        const customHex = v.color ? colorHexMap[v.color] : undefined;
+        const baseAttrs = v.attributes && typeof v.attributes === "object" ? { ...v.attributes } : {};
+        if (customHex) {
+          baseAttrs._color_hex = customHex;
+        }
         return {
           ...v,
-          attributes: v.attributes && Object.keys(v.attributes).length > 0 ? v.attributes : null,
+          attributes: Object.keys(baseAttrs).length > 0 ? baseAttrs : null,
           barcode: (v.barcode && typeof v.barcode === "string" && v.barcode.trim() !== "") ? v.barcode.trim() : null,
           price: (!v.price || Number(v.price) <= 0) ? effectiveBasePrice : Number(v.price),
           discount_price: (v.discount_price && Number(v.discount_price) > 0) ? Number(v.discount_price) : (form.discount_price || null),
@@ -631,6 +638,7 @@ export default function NewProductClientPage() {
                       basePrice={pBase}
                       discountPrice={pDisc}
                       colors={pColors}
+                      colorHexMap={colorHexMap}
                     />
                   );
                 })()}
@@ -776,21 +784,42 @@ export default function NewProductClientPage() {
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                      {opt.values.map((val) => (
-                        <span
-                          key={val}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold"
-                        >
-                          {val}
-                          <button
-                            type="button"
-                            onClick={() => removeOptionValue(optIdx, val)}
-                            className="hover:text-rose-400 transition-colors"
+                      {opt.values.map((val) => {
+                        const isColorOpt = /colou?r|কালার/i.test(opt.name);
+                        const hexVal = isColorOpt ? resolveColorHex(val, colorHexMap[val]) : "";
+                        return (
+                          <span
+                            key={val}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold"
                           >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
+                            {isColorOpt && (
+                              <label
+                                title={`Pick exact swatch color for ${val} (${hexVal})`}
+                                className="relative w-4 h-4 rounded-full border border-white/40 shadow-sm cursor-pointer shrink-0 overflow-hidden"
+                                style={{ backgroundColor: hexVal }}
+                              >
+                                <input
+                                  type="color"
+                                  value={hexVal}
+                                  onChange={(e) =>
+                                    setColorHexMap((prev) => ({ ...prev, [val]: e.target.value }))
+                                  }
+                                  aria-label={`Color picker for ${val}`}
+                                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                />
+                              </label>
+                            )}
+                            <span>{val}</span>
+                            <button
+                              type="button"
+                              onClick={() => removeOptionValue(optIdx, val)}
+                              className="hover:text-rose-400 transition-colors"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
 
                       <div className="flex items-center gap-1">
                         <input
@@ -1155,6 +1184,7 @@ export default function NewProductClientPage() {
                 models={previewModels}
                 colors={previewColors}
                 colorImageUrls={previewColorImgs}
+                colorHexMap={colorHexMap}
               />
             );
           })()}

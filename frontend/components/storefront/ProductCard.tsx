@@ -7,7 +7,7 @@ import { useCart } from "@/lib/context/CartContext";
 import { useWishlist, useToggleWishlist } from "@/lib/hooks/useStorefront";
 import { CUSTOMER_TOKEN_KEY } from "@/lib/auth-keys";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
-import { resolveColorSwatch, getVariantColorName } from "@/lib/utils/colorSwatch";
+import { resolveColorSwatch, getVariantColorName, getVariantColorHex } from "@/lib/utils/colorSwatch";
 import { Check, Heart, ShoppingBag, Star, Zap } from "lucide-react";
 
 export interface ProductCardProps {
@@ -343,9 +343,9 @@ export default function ProductCard({ product }: ProductCardProps) {
                 <div className="flex items-center gap-1.5 min-w-0">
                   {uniqueColors.slice(0, 5).map((color) => {
                     const isSelected = (selectedColor || uniqueColors[0]) === color;
-                    const colorVar = variants.find((v) => getVariantColorName(v) === color && v?.image_url);
-                    const swatchImg = colorVar?.image_url ? getImageUrl(colorVar.image_url) : null;
-                    const swatch = resolveColorSwatch(color);
+                    const colorVar = variants.find((v) => getVariantColorName(v) === color);
+                    const customHex = getVariantColorHex(colorVar);
+                    const swatch = resolveColorSwatch(color, customHex);
                     return (
                       <button
                         key={color}
@@ -358,26 +358,14 @@ export default function ProductCard({ product }: ProductCardProps) {
                         title={`Preview ${color}`}
                         aria-label={`Select color ${color}`}
                         style={{ background: swatch.background }}
-                        className={`relative w-4 h-4 rounded-full shrink-0 overflow-hidden cursor-pointer transition-transform ${
+                        className={`w-4 h-4 rounded-full shrink-0 cursor-pointer transition-transform ${
                           isSelected
                             ? "ring-2 ring-offset-1 ring-[#0E3A2F] scale-110"
                             : swatch.isLight
                               ? "ring-1 ring-black/25 hover:scale-110"
                               : "ring-1 ring-black/15 hover:scale-110"
                         }`}
-                      >
-                        {swatchImg && (
-                          <img
-                            src={swatchImg}
-                            alt={color}
-                            loading="lazy"
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).style.display = "none";
-                            }}
-                          />
-                        )}
-                      </button>
+                      />
                     );
                   })}
                   {uniqueColors.length > 5 && (

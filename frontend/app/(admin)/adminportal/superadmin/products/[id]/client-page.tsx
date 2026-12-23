@@ -31,6 +31,7 @@ import { adminClient } from "@/lib/api/adminClient";
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import ProductImageCropperModal from "@/components/admin/ProductImageCropperModal";
 import LiveProductCardPreview from "@/components/admin/LiveProductCardPreview";
+import { resolveColorHex, getVariantColorHex } from "@/lib/utils/colorSwatch";
 
 export default function ProductDetailPage() {
   const { toast, confirm: confirmAction } = useAdminFeedback();
@@ -88,6 +89,7 @@ export default function ProductDetailPage() {
   ]);
   const [optionInputs, setOptionInputs] = useState<{ [key: string]: string }>({ Size: "", Color: "" });
   const [colorImageMap, setColorImageMap] = useState<{ [colorName: string]: string }>({});
+  const [colorHexMap, setColorHexMap] = useState<Record<string, string>>({});
   const [variants, setVariants] = useState<any[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -174,7 +176,10 @@ export default function ProductDetailPage() {
 
       if (product.variants && product.variants.length > 0) {
         const hasCustomAttrs = product.variants.some(
-          (v) => v.attributes && typeof v.attributes === "object" && Object.keys(v.attributes).length > 0
+          (v) =>
+            v.attributes &&
+            typeof v.attributes === "object" &&
+            Object.keys(v.attributes).some((k) => !String(k).trim().startsWith("_"))
         );
 
         if (hasCustomAttrs) {
@@ -182,7 +187,7 @@ export default function ProductDetailPage() {
           product.variants.forEach((v) => {
             if (v.attributes && typeof v.attributes === "object") {
               Object.entries(v.attributes).forEach(([k, val]) => {
-                if (k && val) {
+                if (k && !String(k).trim().startsWith("_") && val) {
                   if (!optMap.has(k)) optMap.set(k, new Set());
                   optMap.get(k)!.add(String(val));
                 }
@@ -200,12 +205,18 @@ export default function ProductDetailPage() {
         }
 
         const initialMap: { [colorName: string]: string } = {};
+        const initialHexMap: Record<string, string> = {};
         product.variants.forEach((v) => {
           if (v.color && v.image_url && !initialMap[v.color]) {
             initialMap[v.color] = v.image_url;
           }
+          const savedHex = getVariantColorHex(v);
+          if (v.color && savedHex && !initialHexMap[v.color]) {
+            initialHexMap[v.color] = savedHex;
+          }
         });
         setColorImageMap(initialMap);
+        setColorHexMap(initialHexMap);
 
         setVariants(
           product.variants.map((v) => ({
@@ -530,20 +541,27 @@ export default function ProductDetailPage() {
               is_active: true,
             },
           ]
-        : variants.map((v) => ({
-            ...v,
-            attributes: v.attributes && Object.keys(v.attributes).length > 0 ? v.attributes : null,
-            barcode: (v.barcode && typeof v.barcode === "string" && v.barcode.trim() !== "") ? v.barcode.trim() : null,
-            price: (!v.price || Number(v.price) <= 0) ? effectiveBasePrice : Number(v.price),
-            discount_price: (v.discount_price && Number(v.discount_price) > 0) ? Number(v.discount_price) : (Number(form.discount_price) || null),
-            cost_price: (!v.cost_price || Number(v.cost_price) <= 0) ? (Number(form.cost_price) || null) : Number(v.cost_price),
-            image_url:
-              v.image_url && String(v.image_url).trim() !== ""
-                ? v.image_url
-                : v.color && Object.prototype.hasOwnProperty.call(colorImageMap, v.color)
-                ? (colorImageMap[v.color] || null)
-                : null,
-          })),
+        : variants.map((v) => {
+            const customHex = v.color ? colorHexMap[v.color] : undefined;
+            const mergedAttrs = v.attributes && typeof v.attributes === "object" ? { ...v.attributes } : {};
+            if (customHex) {
+              mergedAttrs._color_hex = customHex;
+            }
+            return {
+              ...v,
+              attributes: Object.keys(mergedAttrs).length > 0 ? mergedAttrs : null,
+              barcode: (v.barcode && typeof v.barcode === "string" && v.barcode.trim() !== "") ? v.barcode.trim() : null,
+              price: (!v.price || Number(v.price) <= 0) ? effectiveBasePrice : Number(v.price),
+              discount_price: (v.discount_price && Number(v.discount_price) > 0) ? Number(v.discount_price) : (Number(form.discount_price) || null),
+              cost_price: (!v.cost_price || Number(v.cost_price) <= 0) ? (Number(form.cost_price) || null) : Number(v.cost_price),
+              image_url:
+                v.image_url && String(v.image_url).trim() !== ""
+                  ? v.image_url
+                  : v.color && Object.prototype.hasOwnProperty.call(colorImageMap, v.color)
+                  ? (colorImageMap[v.color] || null)
+                  : null,
+            };
+          }),
     };
 
     try {
@@ -746,6 +764,7 @@ export default function ProductDetailPage() {
                       basePrice={pBase}
                       discountPrice={pDisc}
                       colors={pColors}
+                      colorHexMap={colorHexMap}
                     />
                   );
                 })()}
@@ -889,14 +908,35 @@ export default function ProductDetailPage() {
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                      {opt.values.map((val) => (
-                        <span key={val} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
-                          {val}
-                          <button type="button" onClick={() => removeOptionValue(optIdx, val)} className="hover:text-rose-400 transition-colors">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
+                      {opt.values.map((val) => {
+                        const isColorOpt = /colou?r|কালার/i.test(opt.name);
+                        const hexVal = isColorOpt ? resolveColorHex(val, colorHexMap[val]) : "";
+                        return (
+                          <span key={val} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+                            {isColorOpt && (
+                              <label
+                                title={`Pick exact swatch color for ${val} (${hexVal})`}
+                                className="relative w-4 h-4 rounded-full border border-white/40 shadow-sm cursor-pointer shrink-0 overflow-hidden"
+                                style={{ backgroundColor: hexVal }}
+                              >
+                                <input
+                                  type="color"
+                                  value={hexVal}
+                                  onChange={(e) =>
+                                    setColorHexMap((prev) => ({ ...prev, [val]: e.target.value }))
+                                  }
+                                  aria-label={`Color picker for ${val}`}
+                                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                />
+                              </label>
+                            )}
+                            <span>{val}</span>
+                            <button type="button" onClick={() => removeOptionValue(optIdx, val)} className="hover:text-rose-400 transition-colors">
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
 
                       <div className="flex items-center gap-1">
                         <input
@@ -1107,9 +1147,11 @@ export default function ProductDetailPage() {
                       {variants.map((v, idx) => (
                         <tr key={idx} className="hover:bg-white/[0.02]">
                           <td className="p-3 font-bold text-foreground">
-                            {v.attributes && Object.keys(v.attributes).length > 0 ? (
+                            {v.attributes && Object.keys(v.attributes).some((k) => !k.startsWith("_")) ? (
                               <div className="flex flex-wrap gap-1">
-                                {Object.entries(v.attributes).map(([k, val]) => (
+                                {Object.entries(v.attributes)
+                                  .filter(([k]) => !k.startsWith("_"))
+                                  .map(([k, val]) => (
                                   <span key={k} className="px-2 py-0.5 rounded bg-white/10 text-[11px]">
                                     <span className="text-muted-foreground font-normal">{k}:</span>{" "}
                                     <span className={/colou?r/i.test(k) ? "text-cyan-300" : "text-foreground"}>{String(val)}</span>
@@ -1244,6 +1286,7 @@ export default function ProductDetailPage() {
                 models={previewModels}
                 colors={previewColors}
                 colorImageUrls={previewColorImgs}
+                colorHexMap={colorHexMap}
               />
             );
           })()}

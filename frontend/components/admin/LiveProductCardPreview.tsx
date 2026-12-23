@@ -15,6 +15,7 @@ interface LiveProductCardPreviewProps {
   models?: string[];
   colors?: string[];
   colorImageUrls?: Record<string, string>;
+  colorHexMap?: Record<string, string>;
 }
 
 export default function LiveProductCardPreview({
@@ -27,6 +28,7 @@ export default function LiveProductCardPreview({
   models = [],
   colors = [],
   colorImageUrls = {},
+  colorHexMap = {},
 }: LiveProductCardPreviewProps) {
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
 
@@ -104,8 +106,7 @@ export default function LiveProductCardPreview({
                   <div className="flex items-center gap-1.5 pt-0.5">
                     {colors.slice(0, 5).map((color) => {
                       const isSel = (activeColor || colors[0]) === color;
-                      const swatch = resolveColorSwatch(color);
-                      const swatchImg = colorImageUrls[color] || null;
+                      const swatch = resolveColorSwatch(color, colorHexMap[color]);
                       return (
                         <button
                           key={color}
@@ -113,25 +114,14 @@ export default function LiveProductCardPreview({
                           onClick={() => setSelectedColor(color)}
                           title={`Preview ${color}`}
                           style={{ background: swatch.background }}
-                          className={`relative w-4 h-4 rounded-full shrink-0 overflow-hidden cursor-pointer transition-transform ${
+                          className={`w-4 h-4 rounded-full shrink-0 cursor-pointer transition-transform ${
                             isSel
                               ? "ring-2 ring-offset-1 ring-[#0E3A2F] scale-110"
                               : swatch.isLight
                                 ? "ring-1 ring-black/25 hover:scale-110"
                                 : "ring-1 ring-black/15 hover:scale-110"
                           }`}
-                        >
-                          {swatchImg && (
-                            <img
-                              src={swatchImg}
-                              alt={color}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).style.display = "none";
-                              }}
-                            />
-                          )}
-                        </button>
+                        />
                       );
                     })}
                     {colors.length > 4 && (

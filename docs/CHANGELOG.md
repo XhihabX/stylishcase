@@ -1,3 +1,16 @@
+### [2026-12-23] — Solid Color Swatches on Product Cards + Admin Color Picker
+
+**What:**
+- Switched Product Card (`ProductCard.tsx`) and Admin Live Preview (`LiveProductCardPreview.tsx`) color circles to render crisp **solid colors** (removed miniature phone images from inside the color dots; tapping a color dot still switches the main large product photo to that color's photo).
+- Added a circular **Admin Color Picker** (`<input type="color" />`) beside every Color chip in **Add Product** (`products/new/client-page.tsx`) and **Edit Product** (`products/[id]/client-page.tsx`), pre-filled automatically via `resolveColorHex()` and persisted cleanly in `variant.attributes._color_hex`.
+- Filtered `_`-prefixed internal metadata keys inside `variantUtils.ts` (`getVariantAttributes`, `extractProductOptionGroups`) and the Edit Product table so `_color_hex` never leaks into customer-facing pills, orders, or invoices.
+
+**Why:** Let product card color circles always show crisp solid colors instead of tiny phone photos, while giving admins 100% custom shade control with instant Live Preview.
+**How:** Frontend-only `colorSwatch.ts` + `variantUtils.ts` + Admin Add/Edit Product Color Picker.
+**Impact:** Zero backend or database changes; only `stylishcase_frontend_cpanel.zip` needs uploading to `public_html/`.
+
+---
+
 ### [2026-12-23] — Highlighted Red Discount Badge, Continuous Live Steadfast Parcel Status Sync & Zero-Overflow Invoices
 
 **What:**

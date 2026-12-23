@@ -81,12 +81,85 @@ const ORDERED_COLOR_RULES: Array<[RegExp, string, boolean?]> = [
   [/titanium|gr[ae]y|smoke|slate|ash/i, "#7E858C", false],
 ];
 
-export function resolveColorSwatch(colorName: string): ColorSwatchStyle {
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace("#", "").trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean.slice(0, 6);
+  if (!/^[0-9a-f]{6}$/i.test(full)) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.78;
+}
+
+export function isValidHexColor(val?: string | null): boolean {
+  if (!val) return false;
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val.trim());
+}
+
+/**
+ * Extract admin-picked custom hex color stored in `variant.attributes._color_hex`.
+ */
+export function getVariantColorHex(v: any): string | null {
+  if (!v) return null;
+  const raw =
+    v?.attributes?._color_hex ??
+    v?.color_hex ??
+    null;
+  if (typeof raw === "string" && isValidHexColor(raw)) {
+    return raw.trim();
+  }
+  return null;
+}
+
+/**
+ * Resolve a guaranteed 6-digit `#RRGGBB` hex string for `<input type="color" />`.
+ */
+export function resolveColorHex(colorName: string, customHex?: string | null): string {
+  if (customHex && isValidHexColor(customHex)) {
+    const clean = customHex.trim();
+    if (clean.length === 4) {
+      return `#${clean[1]}${clean[1]}${clean[2]}${clean[2]}${clean[3]}${clean[3]}`;
+    }
+    return clean;
+  }
+  const raw = (colorName || "").trim();
+  if (isValidHexColor(raw)) {
+    return raw.length === 4
+      ? `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}`
+      : raw;
+  }
+  for (const [pattern, bg] of ORDERED_COLOR_RULES) {
+    if (pattern.test(raw)) {
+      if (isValidHexColor(bg)) return bg;
+      if (/clear|transparent|frost/i.test(raw)) return "#E2E8F0";
+      if (/multicolor|rainbow|gradient/i.test(raw)) return "#8B5CF6";
+    }
+  }
+  return "#9CA3AF";
+}
+
+export function resolveColorSwatch(colorName: string, customHex?: string | null): ColorSwatchStyle {
+  // 0. Explicit admin-picked custom hex takes highest priority
+  if (customHex && isValidHexColor(customHex)) {
+    const hex = customHex.trim();
+    return { background: hex, isLight: isLightHex(hex) };
+  }
+
   const raw = (colorName || "").trim();
   if (!raw) return { background: "#9CA3AF", isLight: false };
 
   // 1. Direct CSS hex / rgb / hsl code
-  if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(raw) || /^(rgb|hsl)a?\(/i.test(raw)) {
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(raw)) {
+    return { background: raw, isLight: isLightHex(raw) };
+  }
+  if (/^(rgb|hsl)a?\(/i.test(raw)) {
     return { background: raw, isLight: false };
   }
 
