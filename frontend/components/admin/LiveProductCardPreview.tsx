@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Eye, Heart, ShoppingBag, Zap } from "lucide-react";
 import { formatCurrency, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { resolveColorSwatch } from "@/lib/utils/colorSwatch";
 
 interface LiveProductCardPreviewProps {
   name: string;
@@ -14,21 +15,6 @@ interface LiveProductCardPreviewProps {
   models?: string[];
   colors?: string[];
   colorImageUrls?: Record<string, string>;
-}
-
-function resolveColorDot(colorName: string): string {
-  const c = (colorName || "").toLowerCase();
-  if (c.includes("pine") || c.includes("forest") || c.includes("green") || c.includes("olive")) return "#0E3A2F";
-  if (c.includes("black") || c.includes("obsidian") || c.includes("midnight") || c.includes("graphite")) return "#1A1E22";
-  if (c.includes("navy") || c.includes("blue") || c.includes("cobalt")) return "#1E3A5F";
-  if (c.includes("titanium") || c.includes("gray") || c.includes("grey") || c.includes("silver")) return "#8E949A";
-  if (c.includes("sand") || c.includes("gold") || c.includes("beige") || c.includes("desert") || c.includes("champagne")) return "#CBB496";
-  if (c.includes("rose") || c.includes("pink") || c.includes("blush")) return "#D49B9B";
-  if (c.includes("red") || c.includes("burgundy") || c.includes("wine") || c.includes("coral")) return "#A63A3A";
-  if (c.includes("purple") || c.includes("lavender") || c.includes("violet")) return "#7B6896";
-  if (c.includes("clear") || c.includes("transparent") || c.includes("crystal")) return "#E8ECEF";
-  if (c.includes("white") || c.includes("pearl") || c.includes("cream")) return "#F5F4F0";
-  return "#5A6B65";
 }
 
 export default function LiveProductCardPreview({
@@ -116,21 +102,36 @@ export default function LiveProductCardPreview({
 
                 {colors.length > 0 && (
                   <div className="flex items-center gap-1.5 pt-0.5">
-                    {colors.slice(0, 4).map((color) => {
+                    {colors.slice(0, 5).map((color) => {
                       const isSel = (activeColor || colors[0]) === color;
+                      const swatch = resolveColorSwatch(color);
+                      const swatchImg = colorImageUrls[color] || null;
                       return (
                         <button
                           key={color}
                           type="button"
                           onClick={() => setSelectedColor(color)}
                           title={`Preview ${color}`}
-                          style={{ backgroundColor: resolveColorDot(color) }}
-                          className={`w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer transition-transform ${
+                          style={{ background: swatch.background }}
+                          className={`relative w-4 h-4 rounded-full shrink-0 overflow-hidden cursor-pointer transition-transform ${
                             isSel
                               ? "ring-2 ring-offset-1 ring-[#0E3A2F] scale-110"
-                              : "ring-1 ring-black/15 hover:scale-110"
+                              : swatch.isLight
+                                ? "ring-1 ring-black/25 hover:scale-110"
+                                : "ring-1 ring-black/15 hover:scale-110"
                           }`}
-                        />
+                        >
+                          {swatchImg && (
+                            <img
+                              src={swatchImg}
+                              alt={color}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.display = "none";
+                              }}
+                            />
+                          )}
+                        </button>
                       );
                     })}
                     {colors.length > 4 && (

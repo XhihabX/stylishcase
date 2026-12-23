@@ -1,3 +1,15 @@
+### [2026-12-23] — Exact Product Card Color Swatches & Real Variant Photo Swatches
+
+**What:**
+- Created shared `frontend/lib/utils/colorSwatch.ts` (`resolveColorSwatch` + `getVariantColorName`) with strict priority-ordered matching (multi-word flagship colors like `Rose Gold`, `Desert Titanium`, `Natural Titanium`, `Carbon Fiber`, `Gunmetal`, `Deep Purple`, `Space Gray` before single words), Clear/Frosted & Multicolor finishes, Bangla color names, direct hex/rgb codes, native `CSS.supports('color', ...)` validation, and a clean neutral fallback.
+- Upgraded `ProductCard.tsx` and `LiveProductCardPreview.tsx` to use `colorSwatch.ts` and render a crisp miniature circular photo swatch whenever a color variant has an assigned `variant.image_url` (with seamless fallback to the exact CSS color swatch on error).
+
+**Why:** Fix inaccurate color circles on Product Cards (such as Rose Gold showing beige, or Carbon/Gunmetal/Bangla colors falling back to green) and display exact real variant photos inside color swatches when mapped.
+**How:** Shared `colorSwatch.ts` utility across Storefront & Admin Live Preview.
+**Impact:** Frontend-only change; zero backend/DB changes.
+
+---
+
 ### [2026-12-23] — Eliminated Dynamic Product `index.txt` 404 Console Errors & Unused Image Preload Warning
 
 **What:**

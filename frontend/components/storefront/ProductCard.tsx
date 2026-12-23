@@ -7,52 +7,11 @@ import { useCart } from "@/lib/context/CartContext";
 import { useWishlist, useToggleWishlist } from "@/lib/hooks/useStorefront";
 import { CUSTOMER_TOKEN_KEY } from "@/lib/auth-keys";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
+import { resolveColorSwatch, getVariantColorName } from "@/lib/utils/colorSwatch";
 import { Check, Heart, ShoppingBag, Star, Zap } from "lucide-react";
 
 export interface ProductCardProps {
   product: any;
-}
-
-function resolveColorDot(colorName: string): string {
-  const c = (colorName || "").toLowerCase().trim();
-  if (c.includes("pine") || c.includes("forest") || c.includes("emerald") || c.includes("dark green")) return "#0E3A2F";
-  if (c.includes("mint") || c.includes("sage") || c.includes("pistachio") || c.includes("light green")) return "#7FB09C";
-  if (c.includes("olive") || c.includes("army") || c.includes("moss") || c.includes("green")) return "#3D6B4F";
-  if (c.includes("matte black") || c.includes("jet black") || c.includes("obsidian") || c.includes("black")) return "#15181B";
-  if (c.includes("midnight") || c.includes("graphite") || c.includes("charcoal") || c.includes("space gray") || c.includes("space grey")) return "#2F3640";
-  if (c.includes("navy") || c.includes("deep blue") || c.includes("dark blue") || c.includes("cobalt")) return "#1B365D";
-  if (c.includes("sky") || c.includes("ice") || c.includes("sierra") || c.includes("baby blue") || c.includes("light blue")) return "#7FB3D5";
-  if (c.includes("teal") || c.includes("cyan") || c.includes("turquoise") || c.includes("aqua")) return "#1E847F";
-  if (c.includes("blue") || c.includes("ultramarine") || c.includes("royal")) return "#2B59C3";
-  if (c.includes("desert") || c.includes("sand") || c.includes("champagne") || c.includes("gold") || c.includes("beige") || c.includes("cream")) return "#CBB089";
-  if (c.includes("starlight") || c.includes("ivory") || c.includes("pearl") || c.includes("off white") || c.includes("white")) return "#F3F1EC";
-  if (c.includes("bronze") || c.includes("copper") || c.includes("caramel") || c.includes("tan") || c.includes("camel")) return "#A66A3E";
-  if (c.includes("brown") || c.includes("coffee") || c.includes("chocolate") || c.includes("mocha") || c.includes("leather")) return "#6B4423";
-  if (c.includes("orange") || c.includes("tangerine") || c.includes("terracotta") || c.includes("apricot")) return "#D96B27";
-  if (c.includes("yellow") || c.includes("mustard") || c.includes("lemon") || c.includes("amber")) return "#E5B43B";
-  if (c.includes("maroon") || c.includes("burgundy") || c.includes("wine") || c.includes("dark red")) return "#722230";
-  if (c.includes("coral") || c.includes("crimson") || c.includes("red")) return "#C83E3B";
-  if (c.includes("rose") || c.includes("blush") || c.includes("pink") || c.includes("peach")) return "#D895A1";
-  if (c.includes("magenta") || c.includes("fuchsia") || c.includes("hot pink")) return "#B8337A";
-  if (c.includes("lavender") || c.includes("lilac") || c.includes("light purple")) return "#A992C9";
-  if (c.includes("purple") || c.includes("violet") || c.includes("plum") || c.includes("indigo")) return "#5C467A";
-  if (c.includes("silver") || c.includes("natural titanium") || c.includes("light gray") || c.includes("light grey")) return "#C4C8CC";
-  if (c.includes("titanium") || c.includes("gray") || c.includes("grey") || c.includes("ash") || c.includes("smoke")) return "#7F868D";
-  if (c.includes("clear") || c.includes("transparent") || c.includes("crystal")) return "#E8ECEF";
-  return "#5A6B65";
-}
-
-function getVariantColorName(v: any): string | null {
-  if (!v) return null;
-  if (v.color && String(v.color).trim()) return String(v.color).trim();
-  if (v.attributes && typeof v.attributes === "object" && !Array.isArray(v.attributes)) {
-    for (const [k, val] of Object.entries(v.attributes)) {
-      if (/colou?r|কালার/i.test(String(k)) && String(val ?? "").trim()) {
-        return String(val).trim();
-      }
-    }
-  }
-  return null;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
@@ -384,6 +343,9 @@ export default function ProductCard({ product }: ProductCardProps) {
                 <div className="flex items-center gap-1.5 min-w-0">
                   {uniqueColors.slice(0, 5).map((color) => {
                     const isSelected = (selectedColor || uniqueColors[0]) === color;
+                    const colorVar = variants.find((v) => getVariantColorName(v) === color && v?.image_url);
+                    const swatchImg = colorVar?.image_url ? getImageUrl(colorVar.image_url) : null;
+                    const swatch = resolveColorSwatch(color);
                     return (
                       <button
                         key={color}
@@ -395,13 +357,27 @@ export default function ProductCard({ product }: ProductCardProps) {
                         }}
                         title={`Preview ${color}`}
                         aria-label={`Select color ${color}`}
-                        style={{ backgroundColor: resolveColorDot(color) }}
-                        className={`w-4 h-4 rounded-full shrink-0 cursor-pointer transition-transform ${
+                        style={{ background: swatch.background }}
+                        className={`relative w-4 h-4 rounded-full shrink-0 overflow-hidden cursor-pointer transition-transform ${
                           isSelected
                             ? "ring-2 ring-offset-1 ring-[#0E3A2F] scale-110"
-                            : "ring-1 ring-black/20 hover:scale-110"
+                            : swatch.isLight
+                              ? "ring-1 ring-black/25 hover:scale-110"
+                              : "ring-1 ring-black/15 hover:scale-110"
                         }`}
-                      />
+                      >
+                        {swatchImg && (
+                          <img
+                            src={swatchImg}
+                            alt={color}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).style.display = "none";
+                            }}
+                          />
+                        )}
+                      </button>
                     );
                   })}
                   {uniqueColors.length > 5 && (
