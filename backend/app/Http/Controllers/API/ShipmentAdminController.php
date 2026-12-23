@@ -207,6 +207,86 @@ class ShipmentAdminController extends Controller
     }
 
     /**
+     * Automatically or manually sync all active (non-final) Steadfast shipments.
+     * Throttled to once every 2 minutes unless ?force=1 is passed.
+     */
+    public function syncActiveSteadfast(Request $request): JsonResponse
+    {
+        $force = $request->boolean('force', false);
+        $cacheKey = 'steadfast_active_sync_last_run';
+        $lastRun = \Illuminate\Support\Facades\Cache::get($cacheKey);
+
+        if (!$force && $lastRun) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Steadfast statuses were recently synced.',
+                'data'    => [
+                    'synced_count'   => 0,
+                    'updated_count'  => 0,
+                    'throttled'      => true,
+                    'last_synced_at' => $lastRun,
+                ],
+            ]);
+        }
+
+        $lock = \Illuminate\Support\Facades\Cache::lock('steadfast_active_sync_lock', 45);
+        if (!$lock->get()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Steadfast sync is already in progress.',
+                'data'    => [
+                    'synced_count'   => 0,
+                    'updated_count'  => 0,
+                    'throttled'      => true,
+                    'last_synced_at' => $lastRun,
+                ],
+            ]);
+        }
+
+        try {
+            $activeShipments = Shipment::with('order')
+                ->where('courier', 'steadfast')
+                ->whereNotIn('status', ['delivered', 'returned', 'failed'])
+                ->orderByRaw('CASE WHEN last_synced_at IS NULL THEN 0 ELSE 1 END, last_synced_at ASC')
+                ->limit(25)
+                ->get();
+
+            $syncedCount = 0;
+            $updatedCount = 0;
+
+            foreach ($activeShipments as $shipment) {
+                try {
+                    $changed = $this->shipmentService->syncShipmentStatus($shipment);
+                    $syncedCount++;
+                    if ($changed) {
+                        $updatedCount++;
+                    }
+                } catch (\Throwable $e) {
+                    // Continue syncing remaining active parcels even if one fails
+                }
+            }
+
+            $nowIso = now()->toIso8601String();
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $nowIso, now()->addSeconds(120));
+
+            return response()->json([
+                'success' => true,
+                'message' => $updatedCount > 0
+                    ? "Synced {$syncedCount} active Steadfast parcel(s); {$updatedCount} updated."
+                    : "Checked {$syncedCount} active Steadfast parcel(s); all up to date.",
+                'data'    => [
+                    'synced_count'   => $syncedCount,
+                    'updated_count'  => $updatedCount,
+                    'throttled'      => false,
+                    'last_synced_at' => $nowIso,
+                ],
+            ]);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * Refresh single shipment status.
      */
     public function refreshSingleStatus(Shipment $shipment): JsonResponse

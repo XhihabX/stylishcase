@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { resolveSteadfastParcelStatus, formatSyncTimeAgo } from "@/lib/utils/steadfastStatus";
 import {
   Truck,
   Search,
@@ -65,7 +66,43 @@ export default function AdminShipmentsPage() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isBulkBooking, setIsBulkBooking] = useState<boolean>(false);
   const [isBulkRefreshing, setIsBulkRefreshing] = useState<boolean>(false);
+  const [isSyncingAll, setIsSyncingAll] = useState<boolean>(false);
   const [printShipment, setPrintShipment] = useState<any | null>(null);
+
+  // Automatic background Steadfast live status sync (throttled to 2m server-side)
+  useEffect(() => {
+    let active = true;
+    const runAutoSync = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      try {
+        const res = await apiClient.post("/shipments/sync-active");
+        if (active && Number(res.data?.data?.updated_count || 0) > 0) {
+          refetch();
+        }
+      } catch {
+        // Silent background sync — never interrupt admin workflow
+      }
+    };
+    runAutoSync();
+    const interval = setInterval(runAutoSync, 180000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [refetch]);
+
+  const handleSyncAllSteadfast = async () => {
+    setIsSyncingAll(true);
+    try {
+      const res = await apiClient.post("/shipments/sync-active?force=1");
+      toast.success(res.data?.message || "Steadfast parcel statuses synced!");
+      await refetch();
+    } catch (e: any) {
+      toast.error(e.response?.data?.message || "Failed to sync Steadfast statuses.");
+    } finally {
+      setIsSyncingAll(false);
+    }
+  };
 
   const toggleSelectAll = () => {
     if (selectedIds.length === shipments.length) {
@@ -138,21 +175,22 @@ export default function AdminShipmentsPage() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "delivered":
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"><CheckCircle2 className="h-3 w-3" /> Delivered</span>;
-      case "in_transit":
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-cyan-500/10 text-cyan-400 border border-cyan-500/30"><Truck className="h-3 w-3" /> In Transit</span>;
-      case "picked_up":
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-indigo-500/10 text-indigo-400 border border-indigo-500/30"><Clock className="h-3 w-3" /> Picked Up</span>;
-      case "failed":
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-500/10 text-rose-400 border border-rose-500/30"><XCircle className="h-3 w-3" /> Failed</span>;
-      case "returned":
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-500/10 text-amber-400 border border-amber-500/30"><RotateCcw className="h-3 w-3" /> Returned</span>;
-      default:
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-zinc-500/10 text-zinc-400 border border-zinc-500/30"><Clock className="h-3 w-3" /> Pending</span>;
-    }
+  const getStatusBadge = (shipment: any) => {
+    const info = resolveSteadfastParcelStatus(shipment);
+    const syncAgo = formatSyncTimeAgo(shipment?.last_synced_at);
+    return (
+      <div className="inline-flex flex-col items-end md:items-start gap-0.5">
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${info.badgeClass}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${info.dotClass}`} />
+          {info.label}
+        </span>
+        {syncAgo && (
+          <span className="text-[10px] text-muted-foreground font-mono">
+            Synced {syncAgo}
+          </span>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -187,10 +225,12 @@ export default function AdminShipmentsPage() {
             <AlertTriangle className="h-4 w-4 text-rose-400" /> Failed Bookings Queue
           </Link>
           <button
-            onClick={() => refetch()}
-            className="admin-btn-primary"
+            onClick={handleSyncAllSteadfast}
+            disabled={isSyncingAll}
+            className="admin-btn-primary disabled:opacity-60"
           >
-            <RefreshCw className="h-4 w-4" /> Sync All Statuses
+            {isSyncingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            {isSyncingAll ? "Syncing Steadfast..." : "Sync All Statuses"}
           </button>
         </div>
       </div>
@@ -366,7 +406,7 @@ export default function AdminShipmentsPage() {
                       <p className="font-mono font-black text-[13px] text-foreground">
                         {formatCurrency(s.cod_amount ?? s.order?.grand_total ?? 0)}
                       </p>
-                      <div className="mt-0.5">{getStatusBadge(s.status)}</div>
+                      <div className="mt-0.5">{getStatusBadge(s)}</div>
                     </div>
                   </div>
 
@@ -510,7 +550,7 @@ export default function AdminShipmentsPage() {
 
                       {/* Courier Status */}
                       <td className="px-4 py-3">
-                        {getStatusBadge(s.status)}
+                        {getStatusBadge(s)}
                       </td>
 
                       {/* Row Actions */}

@@ -160,18 +160,18 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto modal-backdrop"
+      className="invoice-modal-backdrop fixed inset-0 z-[100] bg-black/65 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto modal-backdrop"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Invoice for Order ${order.order_number || ""}`}
     >
       <div
-        className="w-full max-w-2xl bg-white text-[#12231E] rounded-3xl shadow-2xl border border-[#EAE8E2] overflow-hidden my-auto animate-overlay"
+        className="invoice-modal-shell w-full max-w-2xl max-h-[92vh] flex flex-col bg-white text-[#12231E] rounded-2xl sm:rounded-3xl shadow-2xl border border-[#EAE8E2] overflow-hidden my-auto animate-overlay"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Action Bar (hidden when printing) */}
-        <div className="invoice-no-print flex items-center justify-between gap-3 px-5 py-3.5 bg-[#F8F7F4] border-b border-[#EAE8E2]">
+        <div className="invoice-no-print shrink-0 flex items-center justify-between gap-3 px-4 sm:px-5 py-3 bg-[#F8F7F4] border-b border-[#EAE8E2]">
           <div className="min-w-0">
             <p className="text-xs font-extrabold uppercase tracking-wider text-[#0E3A2F]">
               Order Invoice
@@ -184,7 +184,7 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-xs font-bold transition-colors cursor-pointer shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#0E3A2F] hover:bg-[#0A2B23] text-white text-xs font-bold transition-colors cursor-pointer shadow-sm"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print / Save PDF</span>
@@ -203,7 +203,7 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
         {/* Printable Invoice Sheet */}
         <div
           id="stylishcase-printable-invoice"
-          className="p-6 sm:p-9 bg-white text-[#12231E] max-h-[78vh] overflow-y-auto space-y-6"
+          className="flex-1 overflow-y-auto p-5 sm:p-8 bg-white text-[#12231E] space-y-5"
         >
           {/* Header: Brand + Invoice Meta */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-[#0E3A2F] pb-5">
@@ -260,52 +260,52 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
           </div>
 
           {/* Bill To + Delivery Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2] p-4 space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+            <div className="min-w-0 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2] p-4 space-y-1">
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5A6B65]">
                 Billed &amp; Shipped To
               </p>
-              <p className="text-sm font-bold text-[#12231E]">{customerName}</p>
+              <p className="text-sm font-bold text-[#12231E] break-words">{customerName}</p>
               {customerPhone && (
-                <p className="font-mono text-[#12231E]">{customerPhone}</p>
+                <p className="font-mono text-[#12231E] break-all">{customerPhone}</p>
               )}
               {customerEmail && (
-                <p className="text-[#5A6B65]">{customerEmail}</p>
+                <p className="text-[#5A6B65] break-all">{customerEmail}</p>
               )}
               {addressLine && (
-                <p className="text-[#5A6B65] pt-0.5 leading-relaxed">{addressLine}</p>
+                <p className="text-[#5A6B65] pt-0.5 leading-relaxed break-words">{addressLine}</p>
               )}
               {addressCity && (
-                <p className="text-[#5A6B65] font-medium">{addressCity}</p>
+                <p className="text-[#5A6B65] font-medium break-words">{addressCity}</p>
               )}
             </div>
 
-            <div className="rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2] p-4 space-y-1.5">
+            <div className="min-w-0 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2] p-4 space-y-1.5">
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5A6B65]">
                 Order Summary
               </p>
-              <div className="flex justify-between">
-                <span className="text-[#5A6B65]">Order Status:</span>
-                <span className="font-bold capitalize text-[#12231E]">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#5A6B65] shrink-0">Order Status:</span>
+                <span className="font-bold capitalize text-[#12231E] text-right">
                   {order.status || "Pending"}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#5A6B65]">Payment:</span>
-                <span className="font-bold text-[#12231E]">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#5A6B65] shrink-0">Payment:</span>
+                <span className="font-bold text-[#12231E] text-right">
                   {isPaid ? "Settled" : "Pay on Delivery"}
                 </span>
               </div>
               {courierTracking && (
-                <div className="flex justify-between">
-                  <span className="text-[#5A6B65]">Courier Tracking:</span>
-                  <span className="font-mono font-bold text-[#0E3A2F]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5A6B65] shrink-0">Courier Tracking:</span>
+                  <span className="font-mono font-bold text-[#0E3A2F] break-all text-right">
                     {courierTracking}
                   </span>
                 </div>
               )}
               {order.notes && (
-                <div className="pt-1 border-t border-[#EAE8E2] text-[11px] text-[#5A6B65]">
+                <div className="pt-1 border-t border-[#EAE8E2] text-[11px] text-[#5A6B65] break-words">
                   <span className="font-semibold text-[#12231E]">Note: </span>
                   {order.notes}
                 </div>
@@ -318,16 +318,16 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#0E3A2F] text-white">
-                  <th className="py-2.5 px-3.5 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[10px] w-[50%]">
                     Item
                   </th>
-                  <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[10px] text-center">
+                  <th className="py-2.5 px-2 font-bold uppercase tracking-wider text-[10px] text-center w-[12%]">
                     Qty
                   </th>
-                  <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[10px] text-right">
-                    Unit Price
+                  <th className="py-2.5 px-2.5 font-bold uppercase tracking-wider text-[10px] text-right w-[19%]">
+                    Unit
                   </th>
-                  <th className="py-2.5 px-3.5 font-bold uppercase tracking-wider text-[10px] text-right">
+                  <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[10px] text-right w-[19%]">
                     Total
                   </th>
                 </tr>
@@ -351,20 +351,20 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
                     variantMeta || item.variant_details || item.sku_snapshot || "";
 
                   return (
-                    <tr key={item.id ?? idx} className="bg-white">
-                      <td className="py-3 px-3.5">
-                        <p className="font-bold text-[#12231E]">{title}</p>
+                    <tr key={item.id ?? idx} className={idx % 2 === 1 ? "bg-[#FAF9F6]" : "bg-white"}>
+                      <td className="py-2.5 px-3 align-top">
+                        <p className="font-bold text-[#12231E] break-words leading-snug">{title}</p>
                         {sub && (
-                          <p className="text-[11px] text-[#5A6B65] mt-0.5">{sub}</p>
+                          <p className="text-[11px] text-[#5A6B65] mt-0.5 break-words">{sub}</p>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-center font-mono font-semibold text-[#12231E]">
+                      <td className="py-2.5 px-2 text-center align-top font-mono font-semibold text-[#12231E] whitespace-nowrap">
                         {qty}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono text-[#5A6B65]">
+                      <td className="py-2.5 px-2.5 text-right align-top font-mono text-[#5A6B65] whitespace-nowrap">
                         {formatCurrency(unitPrice)}
                       </td>
-                      <td className="py-3 px-3.5 text-right font-mono font-bold text-[#12231E]">
+                      <td className="py-2.5 px-3 text-right align-top font-mono font-bold text-[#12231E] whitespace-nowrap">
                         {formatCurrency(lineTotal)}
                       </td>
                     </tr>
@@ -375,33 +375,33 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
           </div>
 
           {/* Totals Box */}
-          <div className="flex justify-end">
-            <div className="w-full sm:w-72 space-y-2 text-xs">
-              <div className="flex justify-between text-[#5A6B65]">
+          <div className="flex justify-end break-inside-avoid">
+            <div className="w-full sm:w-72 rounded-2xl bg-[#F8F7F4] border border-[#EAE8E2] p-4 space-y-2 text-xs">
+              <div className="flex justify-between gap-2 text-[#5A6B65]">
                 <span>Subtotal</span>
-                <span className="font-mono font-semibold text-[#12231E]">
+                <span className="font-mono font-semibold text-[#12231E] whitespace-nowrap">
                   {formatCurrency(subtotal)}
                 </span>
               </div>
               {discount > 0 && (
-                <div className="flex justify-between text-[#1D7A57]">
+                <div className="flex justify-between gap-2 text-[#1D7A57]">
                   <span>Discount</span>
-                  <span className="font-mono font-semibold">
+                  <span className="font-mono font-semibold whitespace-nowrap">
                     -{formatCurrency(discount)}
                   </span>
                 </div>
               )}
-              <div className="flex justify-between text-[#5A6B65]">
+              <div className="flex justify-between gap-2 text-[#5A6B65]">
                 <span>Delivery Fee</span>
-                <span className="font-mono font-semibold text-[#12231E]">
+                <span className="font-mono font-semibold text-[#12231E] whitespace-nowrap">
                   {shipping === 0 ? "FREE" : formatCurrency(shipping)}
                 </span>
               </div>
-              <div className="pt-2.5 mt-1 border-t-2 border-[#0E3A2F] flex justify-between items-baseline">
+              <div className="pt-2.5 mt-1 border-t-2 border-[#0E3A2F] flex justify-between items-baseline gap-2">
                 <span className="text-sm font-extrabold uppercase tracking-wider text-[#0E3A2F]">
                   Grand Total
                 </span>
-                <span className="text-lg font-mono font-extrabold text-[#0E3A2F]">
+                <span className="text-lg font-mono font-extrabold text-[#0E3A2F] whitespace-nowrap">
                   {formatCurrency(grandTotal)}
                 </span>
               </div>
@@ -409,12 +409,12 @@ export default function OrderInvoiceModal({ order, onClose }: OrderInvoiceModalP
           </div>
 
           {/* Footer Guarantee Note */}
-          <div className="pt-4 border-t border-[#EAE8E2] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[#5A6B65]">
-            <p className="flex items-center gap-1.5 font-medium text-[#12231E]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0E3A2F] shrink-0" />
-              7-Day Easy Model Exchange · Inspect before paying on delivery.
+          <div className="break-inside-avoid pt-4 border-t border-[#EAE8E2] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[#5A6B65]">
+            <p className="flex items-start sm:items-center gap-1.5 font-medium text-[#12231E] leading-snug">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0E3A2F] shrink-0 mt-0.5 sm:mt-0" />
+              <span>7-Day Easy Model Exchange · Inspect before paying on delivery.</span>
             </p>
-            <p>Thank you for shopping with {storeName}!</p>
+            <p className="sm:text-right shrink-0">Thank you for shopping with {storeName}!</p>
           </div>
         </div>
       </div>

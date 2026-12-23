@@ -1,8 +1,10 @@
 "use client";
 
 import { useOrders, useUpdateOrderStatus, useUpdateAdminNotes, useDeleteOrder } from "@/lib/hooks/useOrders";
+import { apiClient } from "@/lib/api/client";
 import { formatCurrency, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import { formatVariantLabel, getVariantImage } from "@/lib/utils/variantUtils";
+import { resolveSteadfastParcelStatus, formatSyncTimeAgo } from "@/lib/utils/steadfastStatus";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { EditOrderModal } from "./edit-order-modal";
@@ -204,6 +206,34 @@ export default function AdminOrdersPage() {
   const [adminNoteInput, setAdminNoteInput] = useState("");
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [bookingOrderId, setBookingOrderId] = useState<number | null>(null);
+  const [refreshingShipmentId, setRefreshingShipmentId] = useState<number | null>(null);
+  const [isSyncingSteadfast, setIsSyncingSteadfast] = useState<boolean>(false);
+
+  const handleManualSyncSteadfast = async () => {
+    setIsSyncingSteadfast(true);
+    try {
+      const res = await apiClient.post("/shipments/sync-active?force=1");
+      toast.success(res.data?.message || "Steadfast parcel statuses updated!");
+      await refetch();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to sync Steadfast statuses.");
+    } finally {
+      setIsSyncingSteadfast(false);
+    }
+  };
+
+  const handleRefreshSingleShipment = async (shipmentId: number) => {
+    setRefreshingShipmentId(shipmentId);
+    try {
+      await apiClient.post(`/shipments/${shipmentId}/refresh`);
+      toast.success("Steadfast parcel status updated!");
+      await refetch();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to refresh parcel status.");
+    } finally {
+      setRefreshingShipmentId(null);
+    }
+  };
 
   // BD Courier History Modal State
   const [courierCheckPhone, setCourierCheckPhone] = useState<string | null>(null);
@@ -263,6 +293,28 @@ export default function AdminOrdersPage() {
     },
     { refetchInterval: 10000 }
   );
+
+  // Automatic throttled Steadfast parcel status sync (on load + every 3 min while tab visible)
+  useEffect(() => {
+    let active = true;
+    const syncActiveParcels = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      try {
+        const res = await apiClient.post("/shipments/sync-active");
+        if (active && Number(res.data?.data?.updated_count || 0) > 0) {
+          refetch();
+        }
+      } catch {
+        // Silent background sync
+      }
+    };
+    syncActiveParcels();
+    const timer = setInterval(syncActiveParcels, 180000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [refetch]);
 
   const orders = data?.data || [];
   const meta = data?.meta as any;
@@ -604,7 +656,17 @@ export default function AdminOrdersPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto flex-wrap">
+          <button
+            type="button"
+            onClick={handleManualSyncSteadfast}
+            disabled={isSyncingSteadfast}
+            className="admin-btn-secondary py-2 inline-flex items-center gap-1.5 text-cyan-500 border-cyan-500/30 disabled:opacity-60"
+            title="Fetch latest live parcel statuses from Steadfast API"
+          >
+            {isSyncingSteadfast ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCcw className="h-3.5 w-3.5" />}
+            <span>{isSyncingSteadfast ? "Syncing..." : "Sync Steadfast"}</span>
+          </button>
           {/* Reset Filters */}
           {(statusFilter !== 'active' || search) && (
             <button
@@ -875,13 +937,29 @@ export default function AdminOrdersPage() {
                     </select>
 
                     {order.shipment ? (
-                      <button
-                        type="button"
-                        onClick={() => setPrintableLabelOrder(order)}
-                        className="h-10 px-3.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-extrabold whitespace-nowrap cursor-pointer"
-                      >
-                        Label
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleRefreshSingleShipment((order.shipment as any).id)}
+                          disabled={refreshingShipmentId === (order.shipment as any).id}
+                          className={`h-10 px-2.5 rounded-xl border text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${resolveSteadfastParcelStatus(order.shipment).badgeClass}`}
+                          title={`Steadfast Live Status (${formatSyncTimeAgo((order.shipment as any).last_synced_at) || "tap to refresh"})`}
+                        >
+                          {refreshingShipmentId === (order.shipment as any).id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <span className={`w-1.5 h-1.5 rounded-full ${resolveSteadfastParcelStatus(order.shipment).dotClass}`} />
+                          )}
+                          <span>{resolveSteadfastParcelStatus(order.shipment).label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPrintableLabelOrder(order)}
+                          className="h-10 px-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                        >
+                          Label
+                        </button>
+                      </div>
                     ) : (
                       <button
                         type="button"
@@ -1162,13 +1240,38 @@ export default function AdminOrdersPage() {
                           </select>
 
                           {/* Responsive Courier Dispatch Button */}
-                          {order.shipment ? (
+                          {order.shipment ? (() => {
+                            const sfStatus = resolveSteadfastParcelStatus(order.shipment);
+                            const sfSyncAgo = formatSyncTimeAgo((order.shipment as any).last_synced_at);
+                            return (
                             <div className="flex flex-col gap-1 items-start">
+                              <div className="flex items-center gap-1">
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${sfStatus.badgeClass}`}
+                                  title={sfSyncAgo ? `Steadfast live status · synced ${sfSyncAgo}` : "Steadfast live parcel status"}
+                                >
+                                  <span className={`w-1.5 h-1.5 rounded-full ${sfStatus.dotClass}`} />
+                                  {sfStatus.label}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRefreshSingleShipment((order.shipment as any).id)}
+                                  disabled={refreshingShipmentId === (order.shipment as any).id}
+                                  className="p-1 rounded-md bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/20 transition-colors cursor-pointer disabled:opacity-50"
+                                  title="Refresh live status from Steadfast"
+                                >
+                                  {refreshingShipmentId === (order.shipment as any).id ? (
+                                    <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                  ) : (
+                                    <RefreshCcw className="w-2.5 h-2.5" />
+                                  )}
+                                </button>
+                              </div>
                               <a
                                 href={`https://steadfast.com.bd/t/${(order.shipment as any).tracking_code || (order.shipment as any).tracking_number}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-2 py-1 rounded-lg border border-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-lg border border-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
                                 title="Track on Steadfast"
                               >
                                 <Truck className="w-3 h-3" />
@@ -1183,7 +1286,8 @@ export default function AdminOrdersPage() {
                                 🖨️ Print 3x3 Label
                               </button>
                             </div>
-                          ) : (
+                            );
+                          })() : (
                             <>
                               {/* Desktop View Button */}
                               <button

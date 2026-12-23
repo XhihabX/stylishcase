@@ -388,6 +388,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/shipments/finance/sync-remittances',                    [\App\Http\Controllers\API\CourierFinanceController::class, 'syncRemittances']);
     });
 
+    // Live Steadfast Parcel Auto-Sync (accessible from both Orders & Shipments dashboards)
+    Route::middleware('permission:orders.view|shipments.view')->group(function () {
+        Route::post('/shipments/sync-active',                                 [\App\Http\Controllers\API\ShipmentAdminController::class, 'syncActiveSteadfast']);
+    });
+
     // ─── Order Returns ──────────────────────────────────────────────────────────
     Route::post('/storefront/returns/request', [ReturnController::class, 'store'])->middleware('throttle:10,1');
     Route::middleware('permission:orders.view')->group(function () {

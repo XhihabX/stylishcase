@@ -1115,8 +1115,30 @@
 
 /* ── Branded A4 Customer / Admin Order Invoice Print Isolation ── */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
   body.printing-invoice * {
     visibility: hidden !important;
+  }
+
+  body.printing-invoice .invoice-modal-backdrop,
+  body.printing-invoice .invoice-modal-shell {
+    position: static !important;
+    inset: auto !important;
+    max-height: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
   body.printing-invoice #stylishcase-printable-invoice,
@@ -1125,13 +1147,16 @@
   }
 
   body.printing-invoice #stylishcase-printable-invoice {
-    position: fixed !important;
-    inset: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
     max-height: none !important;
     overflow: visible !important;
-    padding: 24px 32px !important;
+    padding: 0 !important;
     background: #ffffff !important;
     color: #12231E !important;
     z-index: 99999 !important;

@@ -1,3 +1,20 @@
+### [2026-12-23] — Highlighted Red Discount Badge, Continuous Live Steadfast Parcel Status Sync & Zero-Overflow Invoices
+
+**What:**
+- **Highlighted Red Discount Pill (`ProductCard.tsx`, `LiveProductCardPreview.tsx`):** Updated the top-left `-{discountPercentage}%` badge from dark green (`#0E3A2F`) to highlighted crimson-red (`#DC2626`) with soft red glow shadow and subtle white highlight ring (`ring-1 ring-white/40`) across both Storefront Product Cards and Admin Live Preview.
+- **Continuous Live Steadfast Parcel Status Sync (`SteadfastCourier.php`, `ShipmentService.php`, `ShipmentAdminController.php`, `routes/api.php`, `steadfastStatus.ts`, `orders/page.tsx`, `orders/[id]/client-page.tsx`, `shipments/page.tsx`):**
+  - Expanded Steadfast status mapping to cover all official API statuses (`in_review`, `pending`, `hold`, `in_transit`, `delivered_approval_pending`, `partial_delivered`, `cancelled`, `returned`) with automatic fallback across tracking code → consignment ID → invoice number, persisting raw live status in `courier_response.live_status`.
+  - Added `POST /api/v1/shipments/sync-active` (2-minute cache throttle + `Cache::lock`, bypassable via `?force=1` for manual sync) and wired automatic 3-minute visibility-aware background sync + live color-coded Steadfast parcel status badges + 1-click refresh buttons across Admin Orders, Order Details, and Shipments (fixing the Shipments "Sync All Statuses" button to actually sync Steadfast API).
+- **Zero-Overflow Invoice & Thermal Label Redesign (`SteadfastLabel.tsx`, `OrderInvoiceModal.tsx`, `globals.css`):**
+  - Re-budgeted the 2.9"×2.9" `SteadfastLabel` layout with `flex: 1; min-height: 0; overflow: hidden` customer rows and strict line clamping so long addresses/items never push the COD box or bottom footer outside the label border.
+  - Fixed A4 `OrderInvoiceModal` print CSS in `globals.css` (removed viewport-clipping `position: fixed; inset: 0`, added proper `@page { size: A4 portrait; margin: 12mm; }` flow, `break-words`, and `break-inside-avoid` on totals and footer).
+
+**Why:** Highlight product discounts clearly, keep Steadfast parcel statuses continuously updated even without cPanel cron jobs, and eliminate bottom text overflow on both thermal parcel stickers and A4 sales invoices.
+**How:** Backend Steadfast sync endpoint + shared frontend status resolver + flex-safe thermal label & A4 print CSS redesign.
+**Impact:** Zero database migrations; both `stylishcase_frontend_cpanel.zip` and `stylishcase_backend_cpanel.zip` updated.
+
+---
+
 ### [2026-12-23] — Exact Product Card Color Swatches & Real Variant Photo Swatches
 
 **What:**

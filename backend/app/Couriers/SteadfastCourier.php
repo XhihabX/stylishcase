@@ -90,19 +90,22 @@ class SteadfastCourier implements CourierInterface
 
     public function parseWebhook(array $payload): ?string
     {
-        $status = $payload['status'] ?? $payload['delivery_status'] ?? $payload['notification_type'] ?? null;
+        $status = $payload['delivery_status'] ?? $payload['status'] ?? $payload['notification_type'] ?? null;
         if (!$status) {
             return null;
         }
 
-        return match (strtolower($status)) {
-            'pending', 'in_review'              => 'pending',
-            'picked_up', 'pickup'              => 'picked_up',
-            'in_transit', 'holding', 'partial'  => 'in_transit',
-            'delivered', 'complete', 'completed'=> 'delivered',
-            'cancelled', 'delivery_failed'     => 'failed',
-            'return_in_transit', 'returned'    => 'returned',
-            default                             => null,
+        return match (strtolower(trim((string) $status))) {
+            'pending', 'in_review', 'unknown', 'unknown_approval_pending' => 'pending',
+            'picked_up', 'pickup'                                         => 'picked_up',
+            'in_transit', 'hold', 'holding', 'partial',
+            'delivered_approval_pending',
+            'partial_delivered_approval_pending',
+            'cancelled_approval_pending'                                  => 'in_transit',
+            'delivered', 'partial_delivered', 'complete', 'completed'     => 'delivered',
+            'cancelled', 'delivery_failed'                                => 'failed',
+            'return_in_transit', 'returned'                               => 'returned',
+            default                                                       => null,
         };
     }
 
@@ -114,25 +117,43 @@ class SteadfastCourier implements CourierInterface
 
     /**
      * Extended status check returning parsed status and response details.
+     * Supports fallback across tracking code, consignment ID, and invoice number.
      */
-    public function checkStatusDetails(string $trackingNumber): array
+    public function checkStatusDetails(string $trackingNumber, ?string $consignmentId = null, ?string $invoice = null): array
     {
-        try {
-            $data = $this->client->getStatusByTrackingCode($trackingNumber);
-            $rawStatus = $data['delivery_status'] ?? $data['status'] ?? null;
-            $parsedStatus = $this->parseWebhook(['status' => $rawStatus]);
-
-            return [
-                'status'         => $parsedStatus,
-                'raw_status'     => $rawStatus,
-                'consignment_id' => (string) ($data['consignment_id'] ?? ''),
-                'cod_amount'     => isset($data['cod_amount']) ? (float) $data['cod_amount'] : null,
-                'delivery_fee'   => isset($data['delivery_fee']) ? (float) $data['delivery_fee'] : null,
-                'response'       => $data,
-            ];
-        } catch (\Throwable $e) {
-            // Silently handle exception during polling
-            return [];
+        $attempts = [];
+        if (trim($trackingNumber) !== '') {
+            $attempts[] = fn () => $this->client->getStatusByTrackingCode(trim($trackingNumber));
         }
+        if ($consignmentId && trim($consignmentId) !== '') {
+            $attempts[] = fn () => $this->client->getStatusByConsignment(trim($consignmentId));
+        }
+        if ($invoice && trim($invoice) !== '') {
+            $attempts[] = fn () => $this->client->getStatusByInvoice(trim($invoice));
+        }
+
+        foreach ($attempts as $attempt) {
+            try {
+                $data = $attempt();
+                $rawStatus = $data['delivery_status'] ?? (is_string($data['status'] ?? null) ? $data['status'] : null);
+                if (!$rawStatus) {
+                    continue;
+                }
+                $parsedStatus = $this->parseWebhook(['delivery_status' => $rawStatus]);
+
+                return [
+                    'status'         => $parsedStatus,
+                    'raw_status'     => (string) $rawStatus,
+                    'consignment_id' => (string) ($data['consignment_id'] ?? $consignmentId ?? ''),
+                    'cod_amount'     => isset($data['cod_amount']) ? (float) $data['cod_amount'] : null,
+                    'delivery_fee'   => isset($data['delivery_fee']) ? (float) $data['delivery_fee'] : null,
+                    'response'       => $data,
+                ];
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        return [];
     }
 }

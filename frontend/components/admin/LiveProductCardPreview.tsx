@@ -83,7 +83,7 @@ export default function LiveProductCardPreview({
               )}
 
               {hasDiscount && discountPercentage > 0 && (
-                <span className="absolute top-2.5 left-2.5 bg-[#0E3A2F] text-white text-[10px] font-extrabold tracking-wide px-2.5 py-0.5 rounded-full shadow-sm z-10">
+                <span className="absolute top-2.5 left-2.5 bg-[#DC2626] text-white text-[10.5px] font-extrabold tracking-wide px-2.5 py-0.5 rounded-full shadow-[0_3px_10px_rgba(220,38,38,0.40)] ring-1 ring-white/40 z-10">
                   -{discountPercentage}%
                 </span>
               )}

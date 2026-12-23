@@ -4,6 +4,7 @@ import { useOrder, useUpdateOrderStatus, useUpdateAdminNotes, useMarkPaid, useCr
 import { useAdminFeedback } from "@/components/admin/AdminFeedbackProvider";
 import { formatCurrency, getImageUrl, PLACEHOLDER_PRODUCT_SVG } from "@/lib/utils";
 import { getVariantAttributes, getVariantImage } from "@/lib/utils/variantUtils";
+import { resolveSteadfastParcelStatus, formatSyncTimeAgo } from "@/lib/utils/steadfastStatus";
 import { EditOrderModal } from "../edit-order-modal";
 import { BdCourierModal } from "../bd-courier-modal";
 import OrderInvoiceModal from "@/components/storefront/OrderInvoiceModal";
@@ -69,6 +70,28 @@ export default function OrderDetailsPage() {
       setAdminNote(order.admin_notes);
     }
   }, [order?.admin_notes]);
+
+  // Auto-sync live Steadfast parcel status when opening an active shipped order (> 2 min stale)
+  useEffect(() => {
+    const sh = order?.shipment;
+    if (!sh || sh.courier !== "steadfast") return;
+    if (["delivered", "returned", "failed"].includes(String(sh.status || "").toLowerCase())) return;
+    const lastSynced = sh.last_synced_at ? new Date(sh.last_synced_at).getTime() : 0;
+    if (Date.now() - lastSynced < 120000) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { apiClient } = await import("@/lib/api/client");
+        await apiClient.post(`/shipments/${sh.id}/refresh`);
+        if (!cancelled) refetch();
+      } catch {
+        // Silent background refresh
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [order?.shipment?.id, order?.shipment?.status, order?.shipment?.last_synced_at, order?.shipment?.courier, refetch]);
 
   if (isLoading) return <div className="flex justify-center p-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   if (!order) return <div className="p-12 text-center text-muted-foreground">Order not found.</div>;
@@ -377,8 +400,24 @@ export default function OrderDetailsPage() {
               )}
             </div>
 
-            {order.shipment ? (
+            {order.shipment ? (() => {
+              const sfParcel = resolveSteadfastParcelStatus(order.shipment);
+              const sfSyncAgo = formatSyncTimeAgo(order.shipment.last_synced_at);
+              return (
               <div className="space-y-3 text-xs">
+                <div className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border ${sfParcel.badgeClass}`}>
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${sfParcel.dotClass}`} />
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider opacity-80 block">Live Parcel Status</span>
+                      <span className="text-xs font-extrabold">{sfParcel.label}</span>
+                    </div>
+                  </div>
+                  {sfSyncAgo && (
+                    <span className="text-[10px] font-mono opacity-80">Synced {sfSyncAgo}</span>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-2 gap-2 p-3 bg-white/[0.02] border border-white/5 rounded-xl">
                   <div>
                     <span className="text-[11px] text-muted-foreground block">Consignment ID</span>
@@ -444,7 +483,8 @@ export default function OrderDetailsPage() {
                   <RefreshCw className="h-3.5 w-3.5" /> Refresh Status from Steadfast
                 </button>
               </div>
-            ) : (
+              );
+            })() : (
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">
                   Order is unbooked. Click below to automatically send recipient info and COD amount to Steadfast Courier.

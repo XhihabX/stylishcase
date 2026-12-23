@@ -176,7 +176,12 @@ class ShipmentService
                 $shipment->delivered_at = now();
             }
 
-            $shipment->courier_response = array_merge((array)$shipment->courier_response, ['last_webhook' => $payload]);
+            $rawWebhookStatus = $payload['delivery_status'] ?? $payload['status'] ?? $payload['notification_type'] ?? $newStatus;
+            $shipment->courier_response = array_merge((array)$shipment->courier_response, [
+                'last_webhook'            => $payload,
+                'live_status'             => (string) $rawWebhookStatus,
+                'live_status_updated_at'  => now()->toIso8601String(),
+            ]);
             $shipment->save();
 
             // Synchronize with Order Status if auto-deliver toggle is enabled (default: true)
@@ -211,20 +216,27 @@ class ShipmentService
 
     /**
      * Poll courier API directly to sync pending shipments.
+     * Returns true if the normalized or raw live status changed.
      */
-    public function syncShipmentStatus(Shipment $shipment): void
+    public function syncShipmentStatus(Shipment $shipment): bool
     {
         if (in_array($shipment->status, ['delivered', 'returned', 'failed'])) {
-            return;
+            return false;
         }
 
         $adapter = $this->resolveAdapter($shipment->courier);
+        $changed = false;
 
         if ($adapter instanceof SteadfastCourier) {
-            $details = $adapter->checkStatusDetails($shipment->tracking_number ?? $shipment->tracking_code ?? '');
+            $details = $adapter->checkStatusDetails(
+                (string) ($shipment->tracking_number ?? $shipment->tracking_code ?? ''),
+                $shipment->consignment_id ? (string) $shipment->consignment_id : null,
+                $shipment->invoice ? (string) $shipment->invoice : ($shipment->order?->order_number ? (string) $shipment->order->order_number : null)
+            );
             $newStatus = $details['status'] ?? null;
+            $rawStatus = $details['raw_status'] ?? null;
 
-            DB::transaction(function () use ($shipment, $newStatus, $details) {
+            DB::transaction(function () use ($shipment, $newStatus, $rawStatus, $details, &$changed) {
                 $shipment = Shipment::where('id', $shipment->id)->lockForUpdate()->first();
                 if (!$shipment) {
                     return;
@@ -242,7 +254,20 @@ class ShipmentService
                     $shipment->cod_amount = $details['cod_amount'];
                 }
 
+                if ($rawStatus) {
+                    $prevRaw = is_array($shipment->courier_response) ? ($shipment->courier_response['live_status'] ?? null) : null;
+                    if ($prevRaw !== $rawStatus) {
+                        $changed = true;
+                    }
+                    $shipment->courier_response = array_merge((array) $shipment->courier_response, [
+                        'live_status'            => $rawStatus,
+                        'live_status_updated_at' => now()->toIso8601String(),
+                        'last_status_check'      => $details['response'] ?? null,
+                    ]);
+                }
+
                 if ($newStatus && $newStatus !== $shipment->status) {
+                    $changed = true;
                     $shipment->status = $newStatus;
                     if ($newStatus === 'delivered') {
                         $shipment->delivered_at = now();
@@ -274,11 +299,13 @@ class ShipmentService
 
                 $shipment->save();
             });
+            return $changed;
         } else {
             $newStatus = $adapter->checkStatus($shipment->tracking_number);
-            DB::transaction(function () use ($shipment, $newStatus) {
+            DB::transaction(function () use ($shipment, $newStatus, &$changed) {
                 $shipment->last_synced_at = now();
                 if ($newStatus && $newStatus !== $shipment->status) {
+                    $changed = true;
                     $shipment->status = $newStatus;
                     if ($newStatus === 'delivered') {
                         $shipment->delivered_at = now();
@@ -308,6 +335,7 @@ class ShipmentService
                 }
                 $shipment->save();
             });
+            return $changed;
         }
     }
 }

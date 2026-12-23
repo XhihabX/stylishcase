@@ -46,7 +46,7 @@ function Code128BarcodeSvg({ value }: { value: string }) {
     <svg
       viewBox={`0 0 ${totalWidth} 36`}
       width="100%"
-      height="32"
+      height="22"
       preserveAspectRatio="none"
       role="img"
       aria-label={`Barcode ${clean}`}
@@ -82,8 +82,8 @@ function ScannableQrSvg({ value }: { value: string }) {
   return (
     <svg
       viewBox={`-2 -2 ${size + 4} ${size + 4}`}
-      width="54"
-      height="54"
+      width="42"
+      height="42"
       role="img"
       aria-label={`QR Code ${payload}`}
       style={{ display: "block", background: "#fff" }}
@@ -141,12 +141,15 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
             flex-direction: column;
             overflow: hidden;
             box-shadow: 0 2px 12px rgba(0,0,0,.15);
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
             width: 2.9in;
             height: 2.9in;
             color: #111;
-            font-family: Arial, sans-serif;
+            font-family: Arial, Helvetica, sans-serif;
             margin: 0 auto;
-            padding: 10px;
+            padding: 6px;
+            box-sizing: border-box;
         }
         .sf-label-box p, .sf-label-box span, .sf-label-box div { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -154,43 +157,39 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 5px 8px;
+            padding: 2px 4px 4px;
             background: #fff;
             border-bottom: 1.5px solid #111;
             flex-shrink: 0;
         }
-        .lbl-merchant { text-align: right; color: #111; line-height: 1.3; }
+        .lbl-merchant { text-align: right; color: #111; line-height: 1.15; min-width: 0; }
         .lbl-merchant .m-name {
-            font-size: 15px;
+            font-size: 13px;
             font-weight: 800;
             display: block;
-            max-width: 160px;
+            max-width: 180px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .lbl-merchant .m-id { font-size: 10px; color: #555; }
+        .lbl-merchant .m-id { font-size: 8.5px; color: #4b5563; font-weight: 600; }
 
         .lbl-barcode {
             background: #f9fafb;
             border-bottom: 1px solid #e5e7eb;
             text-align: center;
-            padding: 5px 6px 3px;
+            padding: 3px 6px 2px;
             flex-shrink: 0;
         }
-        .lbl-barcode img {
-            max-width: 100%;
-            height: 32px;
-            object-fit: contain;
-            display: block;
-            margin: 0 auto;
-        }
         .lbl-barcode-id {
-            font-size: 11px;
-            letter-spacing: 3px;
-            color: #374151;
-            margin-top: 2px;
+            font-size: 9.5px;
+            letter-spacing: 2px;
+            color: #111827;
+            margin-top: 1px;
             font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .lbl-mid {
@@ -200,114 +199,136 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
             border-bottom: 1px solid #e5e7eb;
         }
         .lbl-qr {
-            padding: 5px 6px;
+            padding: 3px 5px;
             display: flex;
             align-items: center;
             justify-content: center;
             border-right: 1px solid #e5e7eb;
             background: #f9fafb;
+            flex-shrink: 0;
         }
-        .lbl-qr img { width: 72px; height: 72px; display: block; }
         .lbl-meta {
             flex: 1;
-            padding: 4px 7px;
+            min-width: 0;
+            padding: 3px 6px;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 3px;
+            gap: 1.5px;
         }
         .lbl-meta-row {
             display: flex;
             justify-content: space-between;
-            line-height: 1.4;
+            align-items: baseline;
+            gap: 4px;
+            line-height: 1.25;
         }
         .lbl-meta-row .k {
             color: #64748b;
             font-weight: 700;
             text-transform: uppercase;
-            font-size: 8.5px;
-            letter-spacing: 0.3px;
+            font-size: 7.5px;
+            letter-spacing: 0.25px;
+            flex-shrink: 0;
         }
-        .lbl-meta-row .v { font-weight: 800; color: #111; font-size: 10.5px; }
+        .lbl-meta-row .v {
+            font-weight: 800;
+            color: #111;
+            font-size: 9px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: right;
+        }
 
         .lbl-customer {
-            padding: 4px 8px;
-            flex-shrink: 0;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            padding: 3px 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 1.5px;
             border-bottom: 1px solid #e5e7eb;
         }
         .lbl-customer .c-row {
             display: flex;
-            align-items: baseline;
+            align-items: flex-start;
             gap: 4px;
-            line-height: 1.5;
+            line-height: 1.22;
+            min-width: 0;
         }
         .lbl-customer .c-row .ck {
-            font-size: 8.5px;
+            font-size: 7.5px;
             font-weight: 700;
             color: #64748b;
             text-transform: uppercase;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.25px;
             flex-shrink: 0;
-            min-width: 55px;
+            width: 40px;
+            padding-top: 1px;
         }
-        .lbl-customer .c-row .cv { font-size: 10.5px; font-weight: 700; color: #111; }
-
-        .lbl-customer.has-note { padding-top: 3px; padding-bottom: 3px; }
-        .lbl-customer.has-note .c-row { line-height: 1.4; }
-        .lbl-customer .c-row--note { align-items: flex-start; }
-        
-        .lbl-with-note .lbl-header { padding-top: 6px; padding-bottom: 6px; }
-        .lbl-with-note .lbl-cod { margin-top: 4px; margin-bottom: 4px; }
-        .lbl-customer.has-note .c-row:not(.c-row--note):not(.c-row--item) .cv {
+        .lbl-customer .c-row .cv {
+            flex: 1;
+            min-width: 0;
+            font-size: 9px;
+            font-weight: 700;
+            color: #111;
+            word-break: break-word;
             display: -webkit-box;
-            -webkit-line-clamp: 2;
+            -webkit-line-clamp: 1;
             -webkit-box-orient: vertical;
             overflow: hidden;
+        }
+        .lbl-customer .c-row--addr .cv {
+            -webkit-line-clamp: 2;
+        }
+        .lbl-customer .c-row--item .cv {
+            font-size: 8.5px;
+            font-weight: 700;
+            color: #0f172a;
         }
         .lbl-customer .c-row--note .cv {
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
+            font-size: 8px;
             font-weight: 600;
             font-style: italic;
-            line-height: 1.25;
+            color: #374151;
         }
 
         .lbl-cod {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 4px 8px;
+            padding: 3px 7px;
             background: #fff;
-            border: 2px solid #111;
-            margin: 4px 8px;
+            border: 1.5px solid #111;
+            margin: 3px 4px 2px;
             flex-shrink: 0;
         }
         .lbl-cod .cod-label {
-            font-size: 9.5px;
+            font-size: 8.5px;
             font-weight: 800;
             color: #374151;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
             text-transform: uppercase;
         }
-        .lbl-cod .cod-value { font-size: 16px; font-weight: 900; color: #111; }
+        .lbl-cod .cod-value { font-size: 13.5px; font-weight: 900; color: #111; }
 
         .lbl-footer {
-            margin-top: auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 4px 8px;
+            padding: 2px 4px 0;
             background: #fff;
             border-top: 1px solid #d1d5db;
             flex-shrink: 0;
         }
-        .lbl-time { font-size: 9px; color: #6b7280; }
-        .lbl-powered { display: flex; align-items: center; gap: 4px; }
-        .lbl-powered__logo { display: block; width: auto; height: 13px; }
+        .lbl-time { font-size: 7.5px; color: #6b7280; white-space: nowrap; }
+        .lbl-powered { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+        .lbl-powered__logo { display: block; width: auto; height: 10px; }
         .lbl-powered__logo path { fill: #000; }
-        .lbl-powered p { font-size: 8px; color: #9ca3af; margin:0; }
+        .lbl-powered p { font-size: 7px; color: #6b7280; margin:0; }
 
         @media print {
             body * { visibility: hidden; }
@@ -319,6 +340,7 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
             }
             .sf-label-box {
                 border: none !important;
+                border-radius: 0 !important;
                 box-shadow: none !important;
             }
             @page { size: 2.9in 2.9in; margin: 0; }
@@ -326,11 +348,10 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
       `}</style>
       <div id="printable-area" className="sf-label-box lbl-with-note">
         <div className="lbl-header">
-            <div style={{ width: '40px', height: '40px', backgroundColor: '#a3a3a3', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="9" cy="21" r="1"></circle>
-                    <circle cx="20" cy="21" r="1"></circle>
-                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            <div style={{ width: '24px', height: '24px', backgroundColor: '#0E3A2F', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
                 </svg>
             </div>
             
@@ -360,11 +381,7 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
                 </div>
                 <div className="lbl-meta-row">
                     <span className="k">Delivery</span>
-                    <span className="v">Home</span>
-                </div>
-                <div className="lbl-meta-row">
-                    <span className="k">Weight</span>
-                    <span className="v">N/G</span>
+                    <span className="v">Home · COD</span>
                 </div>
             </div>
         </div>
@@ -378,19 +395,19 @@ export const SteadfastLabel = ({ printableLabelOrder }: { printableLabelOrder: a
                 <span className="ck">Phone</span>
                 <span className="cv">{phone}</span>
             </div>
-            <div className="c-row">
-                <span className="ck">Address</span>
+            <div className="c-row c-row--addr">
+                <span className="ck">Addr</span>
                 <span className="cv">{address}</span>
             </div>
             {itemsSummary && (
-            <div className="c-row">
+            <div className="c-row c-row--item">
                 <span className="ck">Items</span>
-                <span className="cv" style={{ fontWeight: 700 }}>{itemsSummary}</span>
+                <span className="cv">{itemsSummary}</span>
             </div>
             )}
             <div className="c-row c-row--note">
                 <span className="ck">Note</span>
-                <span className="cv">📞 {printableLabelOrder.notes || "Call before arrival"}</span>
+                <span className="cv">{printableLabelOrder.notes || "Call before arrival"}</span>
             </div>
         </div>
 
